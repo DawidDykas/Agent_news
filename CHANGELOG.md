@@ -2,6 +2,17 @@
 
 
 
+## v0.2.0 (2025-11-28)
+
+### Feature
+
+* feat: Adding scrapper pipline - markdown out ([`07e60ac`](https://github.com/DawidDykas/Agent_news/commit/07e60ac452fd32c60c4bcd0b3f5b8b07317aa23b))
+
+### Fix
+
+* fix: Format code with Black ([`732bbe0`](https://github.com/DawidDykas/Agent_news/commit/732bbe0a31c226f940393def3cd8b7995cdcfd43))
+
+
 ## v0.1.1 (2025-11-28)
 
 ### Fix
