@@ -1,19 +1,3 @@
-# Configuration file for the Sphinx documentation builder.
-import os
-import sys
-from pathlib import Path
-
-sys.path.insert(0, str(Path('..', 'app').resolve()))
-
-# -- Project information -----------------------------------------------------
-project = 'Agent_AI'
-author = 'Dawid Dykas'
-
-# Configuration file for the Sphinx documentation builder.
-#
-# For the full list of built-in configuration values, see the documentation:
-# https://www.sphinx-doc.org/en/master/usage/configuration.html
-
 import re
 
 from sphinx import addnodes
@@ -52,7 +36,7 @@ html_theme_options = {
 }
 
 # -- Options for AutoAPI extension -------------------------------------------
-autoapi_dirs = ["../../src"]
+autoapi_dirs = ["../app/src"]
 # autoapi_generate_api_docs = False
 
 # -- Options for intersphinx extension ---------------------------------------
