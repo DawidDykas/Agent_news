@@ -1,0 +1,30 @@
+src.utils.scrapping
+===================
+
+.. py:module:: src.utils.scrapping
+
+
+Functions
+---------
+
+.. autoapisummary::
+
+   src.utils.scrapping.main
+
+
+Module Contents
+---------------
+
+.. py:function:: main(URL: str = 'https://www.nbcnews.com/business')
+   :async:
+
+
+   Main function to scrape the business section of NBC News website
+
+   :param URL: URL of the website to scrape
+   :type URL: str
+
+   :returns: HTML content of the scraped website
+   :rtype: str
+
+
