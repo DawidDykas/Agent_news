@@ -1,0 +1,71 @@
+name: Simulation branch workflow
+
+on:
+  push:
+    branches:
+      - main
+  workflow_dispatch:
+
+jobs:
+  build-test-lint-release:
+    runs-on: ubuntu-latest
+
+    steps:
+      # 1. Checkout repository
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      # 2. Set up Python
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.13"
+
+      # 3. Install build tools
+      - name: Install build tools
+        run: |
+          python -m pip install --upgrade pip
+          pip install build hatchling
+
+      - name: Install dependencies
+        run: |
+          pip install ".[dev]"
+          
+      # # 5. Run tests
+      # - name: Run tests
+      #   run: |
+      #     python -m pytest simulation/test_simulator_with_reconstruction.py
+
+      # 6. Run linters and type checks
+      # Autodocumentation with Sphinx autoapi
+      - name: Build documentation
+        run: |
+          chmod +x build_docs.sh
+          ./scrips/build_docs.sh
+
+
+      - name: Run Ruff
+        run: |
+          ruff --diff .
+
+      - name: Run Black
+        run: |
+          black --diff .
+
+      - name: Run Mypy
+        run: |
+          mypy .
+
+      # 7. Python Semantic Release
+      - name: Python Semantic Release
+        id: release
+        uses: python-semantic-release/python-semantic-release@v9.8.0
+        with:
+          github_token: ${{ secrets.GITHUB_TOKEN }}
+
+      # 8. Publish to GitHub Releases if released
+      - name: Publish to GitHub Releases
+        if: steps.release.outputs.released == 'true'
+        uses: python-semantic-release/upload-to-gh-release@main
+        with:
+          github_token: ${{ secrets.GITHUB_TOKEN }}
