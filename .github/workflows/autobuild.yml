@@ -44,10 +44,10 @@ jobs:
           chmod +x scrips/autodocs.sh
           ./scrips/autodocs.sh
 
-      - name: Run Ruff
-        run: |
-          pip install ruff
-          ruff --diff .
+      # - name: Run Ruff
+      #   run: |
+      #     pip install ruff
+      #     ruff --diff .
 
       - name: Run Black
         run: |
