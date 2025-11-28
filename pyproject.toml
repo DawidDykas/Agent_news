@@ -22,6 +22,12 @@ upload_to_pypi = false
 requires = ["hatchling"]
 build-backend = "hatchling.build"
 
+[dependency-groups]
+dev = [
+    "black>=25.11.0",
+    "ruff>=0.14.6",
+]
+
 [tool.hatch.build.targets.wheel]
 packages = ["Firmowy_defektoskop"]
 
