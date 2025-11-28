@@ -40,8 +40,7 @@ jobs:
       # Autodocumentation with Sphinx autoapi
       - name: Build documentation
         run: |
-          chmod +x autodocs.sh
-          ./scrips/autodocs.sh
+          bash scrapper/scripts/autodocs.sh
 
 
       - name: Run Ruff
