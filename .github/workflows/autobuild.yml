@@ -41,8 +41,8 @@ jobs:
       - name: Build documentation
         run: |
           # bash scripts/autodocs.sh
-          chmod +x scripts/autodocs.sh
-          ./scripts/autodocs.sh
+          chmod +x scrips/autodocs.sh
+          ./scrips/autodocs.sh
 
       - name: Run Ruff
         run: |
