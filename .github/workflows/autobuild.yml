@@ -56,6 +56,16 @@ jobs:
           pip install black
           black --diff .
 
+          
+      - name: Commit and push Black changes
+        run: |
+          git config user.name "github-actions"
+          git config user.email "github-actions@github.com"
+          git add .
+          git commit -m "fix: Format code with Black" || echo "fix: No changes to commit"
+          git push
+
+          
       # 7. Python Semantic Release
       - name: Python Semantic Release
         id: release
