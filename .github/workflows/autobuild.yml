@@ -46,11 +46,13 @@ jobs:
 
       - name: Run Ruff
         run: |
-          python -m ruff --diff .
+          pip install ruff
+          ruff --diff .
 
       - name: Run Black
         run: |
-          python -m black --diff .
+          pip install black
+          black --diff .
 
       - name: Run Mypy
         run: |
