@@ -2,6 +2,19 @@
 
 
 
+## v0.1.1 (2025-11-28)
+
+### Fix
+
+* fix: Format code with Black ([`229eb51`](https://github.com/DawidDykas/Agent_news/commit/229eb5138ec43c6325ff7275a125de168e57ba36))
+
+### Unknown
+
+* Implement auto-commit for Black code formatting
+
+Add step to commit and push code formatted with Black ([`b10382d`](https://github.com/DawidDykas/Agent_news/commit/b10382db5569b89a4c5a4f655d3d73baacde3535))
+
+
 ## v0.1.0 (2025-11-28)
 
 ### Feature
