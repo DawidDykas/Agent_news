@@ -62,8 +62,7 @@ class ArticleService:
             for item in items
         ]
 
-        params = PageParams(limit=limit, offset=offset)
-        return Page(items=feed_items, total=total, params=params)
+        return Page(items=feed_items, total=total, limit=limit, offset=offset)
 
     def get_by_id(self, article_id: UUID) -> Article | None:
         return self.session.get(Article, article_id)

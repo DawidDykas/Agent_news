@@ -22,9 +22,9 @@ def get_personalized_feed(
     offset: int = Query(0, ge=0),
     category_id: UUID | None = None,
     user_id: str = Depends(get_current_user_id),
-    service: ArticleService = Depends(ArticleService),
     db: Session = Depends(get_db),
-):
+    service: ArticleService = Depends(get_article_service),
+) -> ArticleFeedResponse:
     page = service.get_feed(
         user_id=user_id,
         limit=limit,

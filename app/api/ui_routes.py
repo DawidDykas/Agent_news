@@ -22,7 +22,16 @@ router = APIRouter(tags=["ui"])
 async def dashboard_page(request: Request, db: Session = Depends(get_db)):
     from app.ui.templates import templates
     stats = await get_dashboard_stats(db)
-    return templates.TemplateResponse("dashboard.html", {"request": request, "stats": stats})
+    stats_dict = {
+        'active_sources': stats.active_sources,
+        'articles_24h': stats.articles_24h,
+        'unresolved_alerts': stats.unresolved_alerts,
+        'ai_tokens': stats.ai_tokens,
+    }
+    # Render template manually to avoid Jinja2 cache issues with unhashable context
+    template = templates.get_template("dashboard.html")
+    html = template.render(request=request, stats=stats_dict)
+    return HTMLResponse(content=html)
 
 
 @router.get("/dashboard/partial", response_class=HTMLResponse)
@@ -308,9 +317,10 @@ async def settings_page(request: Request, db: Session = Depends(get_db)):
 
 
 async def get_dashboard_stats(db: Session):
+    from datetime import datetime, timedelta
     sources_count = db.execute(select(func.count(Source.id)).where(Source.status == SourceStatus.ACTIVE)).scalar()
     articles_24h = db.execute(
-        select(func.count(Article.id)).where(Article.fetched_at >= func.now() - func.interval(days=1))
+        select(func.count(Article.id)).where(Article.fetched_at >= datetime.now() - timedelta(days=1))
     ).scalar()
     alerts_count = db.execute(select(func.count(Source.id)).where(Source.consecutive_failures > 0)).scalar()
     

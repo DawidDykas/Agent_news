@@ -41,8 +41,7 @@ class UserPreferenceService:
             for item in items
         ]
 
-        params = PageParams(limit=limit, offset=offset)
-        return Page(items=schema_items, total=total, params=params)
+        return Page(items=schema_items, total=total, limit=limit, offset=offset)
 
     def get_preference(self, user_id: str, category_id: UUID) -> UserPreference:
         pref = self.repo.get_by_user_and_category(user_id, category_id)
