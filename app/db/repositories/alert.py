@@ -1,0 +1,67 @@
+from sqlalchemy import func, select
+from sqlalchemy.orm import Session
+
+from app.db.models.alert import Alert, AlertSeverity, AlertType
+from app.db.repositories.base import BaseRepository
+
+
+class AlertRepository(BaseRepository[Alert]):
+    def __init__(self, session: Session) -> None:
+        super().__init__(session, Alert)
+
+    def list_with_filters(
+        self,
+        *,
+        offset: int = 0,
+        limit: int = 100,
+        source_id: str | None = None,
+        alert_type: AlertType | None = None,
+        severity: AlertSeverity | None = None,
+        is_resolved: bool | None = None,
+        order_by: str | None = None,
+    ) -> tuple[list[Alert], int]:
+        stmt = select(Alert)
+
+        if source_id:
+            stmt = stmt.where(Alert.source_id == source_id)
+        if alert_type:
+            stmt = stmt.where(Alert.alert_type == alert_type)
+        if severity:
+            stmt = stmt.where(Alert.severity == severity)
+        if is_resolved is not None:
+            stmt = stmt.where(Alert.is_resolved == is_resolved)
+
+        order_column = getattr(Alert, order_by, None) if order_by else Alert.created_at
+        if order_column is not None:
+            stmt = stmt.order_by(order_column.desc())
+
+        return self.paginate(offset=offset, limit=limit, order_by=order_column)
+
+    def get_unresolved_count(self, source_id: str | None = None) -> int:
+        stmt = select(func.count(Alert.id)).where(Alert.is_resolved.is_(False))
+        if source_id:
+            stmt = stmt.where(Alert.source_id == source_id)
+        return self.session.execute(stmt).scalar_one()
+
+    def mark_resolved(self, alert_id: str) -> Alert | None:
+        alert = self.get(alert_id)
+        if alert:
+            alert.is_resolved = True
+            alert.resolved_at = func.now()
+            self.session.flush()
+        return alert
+
+    def create_alert(
+        self,
+        *,
+        alert_type: AlertType,
+        severity: AlertSeverity,
+        message: str,
+        source_id: str | None = None,
+    ) -> Alert:
+        return self.create(
+            alert_type=alert_type,
+            severity=severity,
+            message=message,
+            source_id=source_id,
+        )

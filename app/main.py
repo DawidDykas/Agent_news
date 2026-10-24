@@ -1,0 +1,81 @@
+from contextlib import asynccontextmanager
+
+from fastapi import FastAPI
+from fastapi.middleware.cors import CORSMiddleware
+from fastapi.routing import APIRoute
+
+from app.api.errors import register_exception_handlers
+from app.api.v1.routes import alerts, categories, health, sources
+from app.config import get_settings
+from app.logging import setup_logging
+
+
+def add_routes_with_prefix(app: FastAPI, router, prefix: str) -> None:
+    """Manually add routes from a router with a prefix."""
+    for route in router.routes:
+        if hasattr(route, "path"):
+            new_route = APIRoute(
+                path=f"{prefix}{route.path}",
+                endpoint=route.endpoint,
+                methods=route.methods,
+                response_model=route.response_model,
+                name=route.name,
+                tags=route.tags,
+                dependencies=route.dependencies,
+                summary=route.summary,
+                description=route.description,
+                response_description=route.response_description,
+                response_class=route.response_class,
+                status_code=route.status_code,
+                operation_id=route.operation_id,
+                deprecated=route.deprecated,
+            )
+            app.router.routes.append(new_route)
+
+
+@asynccontextmanager
+async def lifespan(app: FastAPI):
+    setup_logging()
+    yield
+
+
+def create_app() -> FastAPI:
+    settings = get_settings()
+
+    app = FastAPI(
+        title=settings.app_name,
+        description="News aggregation and AI summarization system",
+        version="0.3.0",
+        debug=settings.debug,
+        lifespan=lifespan,
+    )
+
+    app.add_middleware(
+        CORSMiddleware,
+        allow_origins=["*"],
+        allow_credentials=True,
+        allow_methods=["*"],
+        allow_headers=["*"],
+    )
+
+    register_exception_handlers(app)
+
+    # Manually add routes with /api/v1 prefix
+    add_routes_with_prefix(app, health.router, "/api/v1")
+    add_routes_with_prefix(app, sources.router, "/api/v1")
+    add_routes_with_prefix(app, categories.router, "/api/v1")
+    add_routes_with_prefix(app, alerts.router, "/api/v1")
+
+    @app.get("/")
+    async def root():
+        return {
+            "name": settings.app_name,
+            "version": "0.3.0",
+            "docs": "/docs",
+            "health": "/api/v1/health/live",
+        }
+
+    return app
+
+
+app = create_app()

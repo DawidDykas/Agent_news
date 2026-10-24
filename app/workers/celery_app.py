@@ -1,0 +1,62 @@
+from celery import Celery
+from celery.signals import worker_process_init, worker_process_shutdown
+
+from app.config import get_settings
+from app.db.session import engine
+from app.logging import setup_logging
+
+settings = get_settings()
+
+
+def create_celery_app() -> Celery:
+    celery = Celery("agent_news")
+
+    celery.conf.update(
+        broker_url=settings.celery_broker_url,
+        result_backend=settings.celery_result_backend,
+        task_serializer=settings.celery.task_serializer,
+        result_serializer=settings.celery.result_serializer,
+        accept_content=settings.celery.accept_content,
+        timezone=settings.celery.timezone,
+        enable_utc=settings.celery.enable_utc,
+        task_track_started=settings.celery.task_track_started,
+        task_time_limit=settings.celery.task_time_limit,
+        task_soft_time_limit=settings.celery.task_soft_time_limit,
+        worker_prefetch_multiplier=settings.celery.worker_prefetch_multiplier,
+        worker_max_tasks_per_child=settings.celery.worker_max_tasks_per_child,
+        task_routes={
+            "app.workers.tasks.health.ping": {"queue": "default"},
+            "app.workers.tasks.fetch.*": {"queue": "fetch"},
+            "app.workers.tasks.ai.*": {"queue": "ai"},
+        },
+        beat_schedule={
+            "health-ping-every-minute": {
+                "task": "app.workers.tasks.health.ping",
+                "schedule": 60.0,
+            },
+        },
+        task_default_queue="default",
+        task_create_missing_queues=True,
+    )
+
+    celery.autodiscover_tasks(["app.workers.tasks"])
+
+    return celery
+
+
+celery_app = create_celery_app()
+
+
+@worker_process_init.connect
+def init_worker(**kwargs) -> None:
+    setup_logging()
+
+
+@worker_process_shutdown.connect
+def shutdown_worker(**kwargs) -> None:
+    engine.dispose()
+
+
+@celery_app.task(bind=True, ignore_result=True)
+def debug_task(self) -> None:
+    pass

@@ -1,0 +1,138 @@
+from functools import lru_cache
+
+from pydantic import PostgresDsn, RedisDsn, SecretStr
+from pydantic_settings import BaseSettings, SettingsConfigDict
+
+
+class DatabaseSettings(BaseSettings):
+    host: str = "localhost"
+    port: int = 5432
+    user: str = "agent_news"
+    password: SecretStr = "agent_news"
+    name: str = "agent_news"
+    pool_size: int = 10
+    max_overflow: int = 20
+    pool_timeout: int = 30
+    pool_recycle: int = 3600
+
+    @property
+    def url(self) -> PostgresDsn:
+        return PostgresDsn.build(
+            scheme="postgresql+psycopg",
+            username=self.user,
+            password=self.password.get_secret_value(),
+            host=self.host,
+            port=self.port,
+            path=self.name,
+        )
+
+    @property
+    def async_url(self) -> PostgresDsn:
+        return PostgresDsn.build(
+            scheme="postgresql+asyncpg",
+            username=self.user,
+            password=self.password.get_secret_value(),
+            host=self.host,
+            port=self.port,
+            path=self.name,
+        )
+
+
+class RedisSettings(BaseSettings):
+    host: str = "localhost"
+    port: int = 6379
+    password: SecretStr | None = None
+    db: int = 0
+
+    @property
+    def url(self) -> RedisDsn:
+        password_part = f":{self.password.get_secret_value()}@" if self.password else ""
+        return RedisDsn.build(
+            scheme="redis",
+            username="",
+            password=password_part.rstrip("@"),
+            host=self.host,
+            port=self.port,
+            path=f"/{self.db}",
+        )
+
+
+class CelerySettings(BaseSettings):
+    broker_url: RedisDsn | None = None
+    result_backend: RedisDsn | None = None
+    task_serializer: str = "json"
+    result_serializer: str = "json"
+    accept_content: list[str] = ["json"]
+    timezone: str = "UTC"
+    enable_utc: bool = True
+    task_track_started: bool = True
+    task_time_limit: int = 300
+    task_soft_time_limit: int = 240
+    worker_prefetch_multiplier: int = 4
+    worker_max_tasks_per_child: int = 1000
+
+
+class AISettings(BaseSettings):
+    default_provider: str = "ollama"
+    default_model: str = "llama3.1"
+    openai_api_key: SecretStr | None = None
+    anthropic_api_key: SecretStr | None = None
+    ollama_base_url: str = "http://localhost:11434"
+    request_timeout: int = 120
+    max_tokens: int = 4000
+    temperature: float = 0.3
+
+
+class ScraperSettings(BaseSettings):
+    default_fetch_interval_minutes: int = 60
+    request_timeout: int = 30
+    max_concurrent_fetches: int = 10
+    user_agent: str = "AgentNews/1.0 (+https://github.com/DawidDykas/Agent_news)"
+
+
+class Settings(BaseSettings):
+    model_config = SettingsConfigDict(
+        env_file=".env",
+        env_file_encoding="utf-8",
+        case_sensitive=False,
+        extra="ignore",
+        env_nested_delimiter="__",
+    )
+
+    app_name: str = "Agent News"
+    environment: str = "development"
+    debug: bool = True
+    secret_key: SecretStr = "dev-secret-change-in-production"
+    log_level: str = "INFO"
+    log_format: str = "json"
+
+    database: DatabaseSettings = DatabaseSettings()
+    redis: RedisSettings = RedisSettings()
+    celery: CelerySettings = CelerySettings()
+    ai: AISettings = AISettings()
+    scraper: ScraperSettings = ScraperSettings()
+
+    @property
+    def database_url(self) -> PostgresDsn:
+        return self.database.url
+
+    @property
+    def redis_url(self) -> RedisDsn:
+        return self.redis.url
+
+    @property
+    def celery_broker_url(self) -> RedisDsn:
+        if self.celery.broker_url:
+            return self.celery.broker_url
+        return self.redis.url
+
+    @property
+    def celery_result_backend(self) -> RedisDsn:
+        if self.celery.result_backend:
+            return self.celery.result_backend
+        return self.redis.url
+
+
+@lru_cache
+def get_settings() -> Settings:
+    return Settings()

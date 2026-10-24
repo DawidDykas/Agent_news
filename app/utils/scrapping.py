@@ -1,5 +1,5 @@
-import asyncio
 from crawl4ai import *
+
 
 async def main(URL: str = "https://www.nbcnews.com/business"):
     """
@@ -10,12 +10,12 @@ async def main(URL: str = "https://www.nbcnews.com/business"):
 
     Returns:
         str: HTML content of the scraped website
-    """ 
+    """
     async with AsyncWebCrawler() as crawler:
-        result = await crawler.arun(
-            url = URL,
+        return await crawler.arun(
+            url=URL,
         )
-        return result
+
 
 # if __name__ == "__main__":
 #     results =  asyncio.run(main())

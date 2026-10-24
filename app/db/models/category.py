@@ -1,0 +1,21 @@
+from sqlalchemy import JSON, String, Text
+from sqlalchemy.orm import Mapped, mapped_column, relationship
+
+from app.db.base import Base, TimestampMixin, UUIDMixin
+
+
+class Category(Base, UUIDMixin, TimestampMixin):
+    __tablename__ = "categories"
+
+    name: Mapped[str] = mapped_column(String(100), unique=True, nullable=False, index=True)
+    description: Mapped[str | None] = mapped_column(Text, nullable=True)
+    keywords: Mapped[list[str]] = mapped_column(JSON, default=list, nullable=False)
+    color: Mapped[str | None] = mapped_column(String(7), nullable=True)
+    icon: Mapped[str | None] = mapped_column(String(50), nullable=True)
+    is_active: Mapped[bool] = mapped_column(default=True, nullable=False)
+
+    article_categories = relationship("ArticleCategory", back_populates="category", lazy="dynamic")
+    user_preferences = relationship("UserPreference", back_populates="category", lazy="dynamic")
+
+    def __repr__(self) -> str:
+        return f"<Category(id={self.id}, name={self.name})>"
