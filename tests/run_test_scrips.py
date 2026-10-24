@@ -1,10 +1,10 @@
-import os
 import glob
-import sys
+import os
 import subprocess
+import sys
 
-def run(path: str = "scrips_tests"):
 
+def run(path: str = "scrips_tests") -> None:
     """
     Runs all python files found in the given path as separate subprocesses.
 
@@ -18,12 +18,12 @@ def run(path: str = "scrips_tests"):
     for file in glob.glob(parent):
         if file.endswith("__init__.py"):
             continue
-        print(f"Running {file}")
         subprocess.run([sys.executable, file], check=True)
+
 
 if __name__ == "__main__":
     path = "tests/scrips_tests"
     if os.path.exists(path):
         run(path)
     else:
-        print(f"Path {path} does not exist")
+        pass

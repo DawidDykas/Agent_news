@@ -1,9 +1,9 @@
 import re
 
+import autoapi
 from sphinx import addnodes
 from sphinx.util.docfields import TypedField
 
-import autoapi
 version = ".".join(str(x) for x in autoapi.__version_info__[:2])
 release = autoapi.__version__
 
@@ -67,7 +67,7 @@ def parse_event(env, sig, signode):
     return name
 
 
-def setup(app):
+def setup(app) -> None:
     app.add_object_type(
         "confval",
         "confval",
@@ -82,5 +82,9 @@ def setup(app):
         can_collapse=True,
     )
     app.add_object_type(
-        "event", "event", "pair: %s; event", parse_event, doc_field_types=[fdesc]
+        "event",
+        "event",
+        "pair: %s; event",
+        parse_event,
+        doc_field_types=[fdesc],
     )

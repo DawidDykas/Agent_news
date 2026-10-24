@@ -1,36 +1,62 @@
 [project]
-name = "crawlapp"
-version = "0.2.0"
-description = "Add your description here"
+name = "agent-news"
+version = "0.3.0"
+description = "News aggregation and AI summarization system"
 readme = "README.md"
 requires-python = ">=3.12"
 dependencies = [
-    "asyncio>=4.0.0",
+    "fastapi>=0.115.0",
+    "uvicorn[standard]>=0.34.0",
+    "pydantic>=2.10.0",
+    "pydantic-settings>=2.8.0",
+    "sqlalchemy>=2.0.36",
+    "psycopg[binary]>=3.2.0",
+    "alembic>=1.14.0",
+    "celery[redis]>=5.4.0",
+    "redis>=5.2.0",
+    "python-multipart>=0.0.9",
+    "python-dotenv>=1.0.0",
+    "httpx>=0.28.0",
     "crawl4ai>=0.7.7",
+    "feedparser>=6.0.11",
+    "langchain-core>=0.3.0",
+    "langchain-openai>=0.2.0",
+    "langchain-anthropic>=0.2.0",
+    "langchain-ollama>=0.2.0",
+    "tenacity>=8.5.0",
+    "structlog>=25.1.0",
+]
+
+[project.optional-dependencies]
+dev = [
+    "pytest>=8.3.0",
+    "pytest-asyncio>=0.23.0",
+    "pytest-cov>=5.0.0",
+    "httpx>=0.28.0",
+    "testcontainers>=4.9.0",
+    "black>=25.1.0",
+    "ruff>=0.8.0",
+    "mypy>=1.13.0",
+    "types-requests>=2.32.0",
+]
+docs = [
     "furo>=2025.9.25",
     "sphinx-autoapi>=3.6.1",
     "sphinx-design>=0.6.1",
 ]
 
-
-[tool.semantic_release]
-branch = ["main", "simulation"]
-version_toml = ["pyproject.toml:project.version"]
-build_command = "python -m pip install --upgrade pip build && python -m build"
-upload_to_pypi = false
-
 [build-system]
 requires = ["hatchling"]
 build-backend = "hatchling.build"
 
-[dependency-groups]
-dev = [
-    "black>=25.11.0",
-    "ruff>=0.14.6",
-]
+[tool.semantic_release]
+branch = ["main"]
+version_toml = ["pyproject.toml:project.version"]
+build_command = "python -m pip install --upgrade pip build && python -m build"
+upload_to_pypi = false
 
 [tool.hatch.build.targets.wheel]
-packages = ["Firmowy_defektoskop"]
+packages = ["app"]
 
 [tool.black]
 line-length = 100
@@ -39,10 +65,40 @@ target-version = ["py312"]
 [tool.ruff]
 line-length = 100
 target-version = "py312"
+select = ["E", "F", "I", "UP", "W", "C90", "ANN", "ARG", "B", "COM", "DTZ", "EXE", "FA", "ISC", "ICN", "LOG", "N", "PD", "PGH", "PIE", "PL", "PT", "Q", "RET", "RSE", "SIM", "T20", "TCH", "TRY", "TID", "UP", "YTT"]
+ignore = ["ANN101", "ANN102", "ARG001", "ARG002", "TRY003"]
+fixable = ["ALL"]
+unfixable = []
+
+[tool.ruff.format]
+quote-style = "double"
+indent-style = "space"
 
 [tool.mypy]
-python_version = "3.10"
+python_version = "3.12"
 warn_return_any = true
 warn_unused_configs = true
 disallow_untyped_defs = false
+ignore_missing_imports = true
+plugins = ["pydantic.mypy"]
 
+[tool.pytest.ini_options]
+asyncio_mode = "auto"
+testpaths = ["tests"]
+python_files = ["test_*.py"]
+python_classes = ["Test*"]
+python_functions = ["test_*"]
+addopts = "-v --tb=short"
+
+[tool.coverage.run]
+source = ["app"]
+omit = ["*/tests/*", "*/migrations/*"]
+
+[tool.coverage.report]
+exclude_lines = [
+    "pragma: no cover",
+    "def __repr__",
+    "raise AssertionError",
+    "raise NotImplementedError",
+    "if __name__ == .__main__.:",
+]
