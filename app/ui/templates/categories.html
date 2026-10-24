@@ -1,0 +1,199 @@
+{% extends "base.html" %}
+
+{% block title %}Kategorie - Agent News{% endblock %}
+
+{% block content %}
+<div class="space-y-6">
+    <!-- Page Header -->
+    <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
+        <div>
+            <h1 class="text-2xl font-bold text-gray-900">Kategorie</h1>
+            <p class="text-gray-600 mt-1">Zarządzaj kategoriami tematycznymi</p>
+        </div>
+        <button 
+            hx-get="/categories/partial?action=create" 
+            hx-target="#modal-container" 
+            hx-swap="innerHTML"
+            class="px-4 py-2 bg-blue-600 text-white rounded-lg font-medium hover:bg-blue-700 transition-colors flex items-center gap-2"
+        >
+            <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="2">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M12 4v16m8-8H4" />
+            </svg>
+            Dodaj kategorię
+        </button>
+    </div>
+
+    <!-- Seed Button -->
+    <div class="bg-white rounded-xl border border-gray-200 p-4 shadow-sm">
+        <button 
+            hx-post="/api/v1/categories/seed"
+            hx-target="#toast-container"
+            class="px-4 py-2 bg-green-600 text-white rounded-lg font-medium hover:bg-green-700 transition-colors flex items-center gap-2"
+        >
+            <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="2">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M12 4v16m8-8H4" />
+            </svg>
+            Zainicjuj domyślne kategorie (9)
+        </button>
+    </div>
+
+    <!-- Categories Grid -->
+    <div class="bg-white rounded-xl border border-gray-200 shadow-sm overflow-hidden">
+        <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-4 p-4" id="categories-grid">
+            {% for category in categories %}
+            <div class="bg-white border border-gray-200 rounded-xl p-5 hover:shadow-md transition-shadow h-full flex flex-col">
+                <div class="flex items-start justify-between mb-3">
+                    <div class="flex items-center gap-3">
+                        {% if category.color %}
+                        <div class="w-10 h-10 rounded-lg flex items-center justify-center" style="background-color: {{ category.color }}20;">
+                            <svg class="w-5 h-5" style="color: {{ category.color }}" fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="2">
+                                <path stroke-linecap="round" stroke-linejoin="round" d="M7 7h.01M7 3h5c.512 0 1.024.195 1.414.586l7 7a2 2 0 010 2.828l-7 7a2 2 0 01-2.828 0l-7-7A1.994 1.994 0 013 12V7a4 4 0 014-4z" />
+                            </svg>
+                        </div>
+                        {% else %}
+                        <div class="w-10 h-10 rounded-lg bg-gray-100 flex items-center justify-center">
+                            <svg class="w-5 h-5 text-gray-500" fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="2">
+                                <path stroke-linecap="round" stroke-linejoin="round" d="M7 7h.01M7 3h5c.512 0 1.024.195 1.414.586l7 7a2 2 0 010 2.828l-7 7a2 2 0 01-2.828 0l-7-7A1.994 1.994 0 013 12V7a4 4 0 014-4z" />
+                            </svg>
+                        </div>
+                        {% endif %}
+                        <div>
+                            <h3 class="font-semibold text-gray-900">{{ category.name }}</h3>
+                            {% if category.icon %}
+                            <span class="text-xs text-gray-500">{{ category.icon }}</span>
+                            {% endif %}
+                        </div>
+                    </div>
+                    <span class="px-2 py-1 text-xs font-medium rounded-full 
+                        {% if category.is_active %}bg-green-100 text-green-700
+                        {% else %}bg-gray-100 text-gray-700{% endif %}">
+                        {% if category.is_active %}Aktywna{% else %}Nieaktywna{% endif %}
+                    </span>
+                </div>
+
+                {% if category.description %}
+                <p class="text-sm text-gray-600 mb-3 line-clamp-2 flex-1">{{ category.description }}</p>
+                {% endif %}
+
+                {% if category.keywords %}
+                <div class="flex flex-wrap gap-1 mb-3">
+                    {% for kw in category.keywords[:5] %}
+                    <span class="px-2 py-0.5 text-xs bg-gray-100 text-gray-600 rounded">{{ kw }}</span>
+                    {% endfor %}
+                    {% if category.keywords|length > 5 %}
+                    <span class="px-2 py-0.5 text-xs text-gray-400">+{{ category.keywords|length - 5 }} więcej</span>
+                    {% endif %}
+                </div>
+                {% endif %}
+
+                <div class="mt-auto pt-3 border-t border-gray-100 flex items-center justify-between">
+                    <span class="text-xs text-gray-500">ID: {{ category.id|string[:8] }}...</span>
+                    <div class="flex gap-2">
+                        <button 
+                            hx-get="/categories/partial?action=edit&id={{ category.id }}" 
+                            hx-target="#modal-container" 
+                            hx-swap="innerHTML"
+                            class="p-2 text-gray-500 hover:text-blue-600 hover:bg-blue-50 rounded-lg transition-colors"
+                            title="Edytuj">
+                            <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="2">
+                                <path stroke-linecap="round" stroke-linejoin="round" d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z" />
+                            </svg>
+                        </button>
+                        <button 
+                            hx-get="/categories/partial?action=toggle&id={{ category.id }}" 
+                            hx-target="#categories-grid"
+                            hx-swap="outerHTML"
+                            class="p-2 text-gray-500 hover:text-green-600 hover:bg-green-50 rounded-lg transition-colors"
+                            title="{% if category.is_active %}Dezaktywuj{% else %}Aktywuj{% endif %}">
+                            <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="2">
+                                <path stroke-linecap="round" stroke-linejoin="round" d="M12 15v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2h10a2 2 0 002-2v-2M7 7l10-10" />
+                            </svg>
+                        </button>
+                        <button 
+                            hx-delete="/api/v1/categories/{{ category.id }}"
+                            hx-target="closest .category-card"
+                            hx-swap="outerHTML swap:0.3s"
+                            hx-confirm="Czy na pewno usunąć tę kategorię?"
+                            class="p-2 text-gray-500 hover:text-red-600 hover:bg-red-50 rounded-lg transition-colors"
+                            title="Usuń">
+                            <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="2">
+                                <path stroke-linecap="round" stroke-linejoin="round" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16" />
+                            </svg>
+                        </button>
+                    </div>
+                </div>
+            </div>
+            {% endfor %}
+        </div>
+
+        {% if not categories %}
+        <div class="text-center py-12">
+            <svg class="w-16 h-16 text-gray-300 mx-auto mb-4" fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="1.5">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M7 7h.01M7 3h5c.512 0 1.024.195 1.414.586l7 7a2 2 0 010 2.828l-7 7a2 2 0 01-2.828 0l-7-7A1.994 1.994 0 013 12V7a4 4 0 014-4z" />
+            </svg>
+            <h3 class="text-lg font-medium text-gray-900 mb-1">Brak kategorii</h3>
+            <p class="text-gray-500 mb-4">Nie dodano jeszcze żadnych kategorii</p>
+            <button 
+                hx-get="/categories/partial?action=create" 
+                hx-target="#modal-container" 
+                hx-swap="innerHTML"
+                class="px-4 py-2 bg-blue-600 text-white rounded-lg font-medium hover:bg-blue-700 transition-colors">
+                Dodaj pierwszą kategorię
+            </button>
+        </div>
+        {% endif %}
+    </div>
+
+    <div id="modal-container"></div>
+    <div id="toast-container" class="fixed bottom-4 right-4 z-50 space-y-2"></div>
+</div>
+
+{% block scripts %}
+<script>
+    // Toast notifications
+    document.body.addEventListener('htmx:afterRequest', (evt) => {
+        if (evt.detail.xhr.status >= 200 && evt.detail.xhr.status < 300) {
+            try {
+                const response = JSON.parse(evt.detail.xhr.responseText);
+                if (response.message) {
+                    showToast(response.message, 'success');
+                }
+            } catch (e) {}
+        } else if (evt.detail.xhr.status >= 400) {
+            try {
+                const response = JSON.parse(evt.detail.xhr.responseText);
+                if (response.error?.message) {
+                    showToast(response.error.message, 'error');
+                }
+            } catch (e) {
+                showToast('Wystąpił błąd', 'error');
+            }
+        }
+    });
+
+    function showToast(message, type = 'info') {
+        const container = document.getElementById('toast-container') || createToastContainer();
+        const toast = document.createElement('div');
+        toast.className = `px-4 py-3 rounded-lg shadow-lg text-white animate-slide-in ${
+            type === 'success' ? 'bg-green-600' : 
+            type === 'error' ? 'bg-red-600' : 
+            type === 'warning' ? 'bg-yellow-600' : 'bg-blue-600'
+        }`;
+        toast.textContent = message;
+        container.appendChild(toast);
+        
+        setTimeout(() => {
+            toast.classList.add('opacity-0', 'transition-opacity', 'duration-300');
+            setTimeout(() => toast.remove(), 300);
+        }, 3000);
+    }
+
+    function createToastContainer() {
+        const container = document.createElement('div');
+        container.id = 'toast-container';
+        container.className = 'fixed bottom-4 right-4 z-50 space-y-2';
+        document.body.appendChild(container);
+        return container;
+    }
+</script>
+{% endblock %}

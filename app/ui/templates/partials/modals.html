@@ -1,0 +1,310 @@
+{# Source Create/Edit Modal #}
+{% if action in ['create', 'edit'] %}
+<div id="modal-container" class="fixed inset-0 z-50 flex items-center justify-center p-4" hx-target="this" hx-swap="outerHTML">
+    <div class="fixed inset-0 bg-black/50" hx-get="/sources/partial" hx-target="#modal-container" hx-swap="outerHTML"></div>
+    
+    <div class="bg-white rounded-xl shadow-xl max-w-2xl w-full max-h-[90vh] overflow-y-auto animate-slide-in">
+        <div class="flex items-center justify-between p-6 border-b border-gray-200">
+            <h2 class="text-xl font-semibold text-gray-900">
+                {% if action == 'create' %}Dodaj źródło{% else %}Edytuj źródło{% endif %}
+            </h2>
+            <button 
+                hx-get="/sources/partial" 
+                hx-target="#modal-container" 
+                hx-swap="outerHTML"
+                class="p-2 text-gray-500 hover:text-gray-700 hover:bg-gray-100 rounded-lg transition-colors">
+                <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="2">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" />
+                </svg>
+            </button>
+        </div>
+
+        <form 
+            hx-post="/api/v1/sources{% if action == 'edit' %}/{{ source.id }}{% endif %}" 
+            hx-target="#toast-container"
+            hx-swap="innerHTML"
+            class="p-6 space-y-6"
+        >
+            <input type="hidden" name="action" value="{{ action }}">
+            {% if action == 'edit' %}
+                <input type="hidden" name="id" value="{{ source.id }}">
+            {% endif %}
+
+            <div>
+                <label for="name" class="block text-sm font-medium text-gray-700 mb-1">Nazwa <span class="text-red-500">*</span></label>
+                <input 
+                    type="text" 
+                    id="name" 
+                    name="name" 
+                    required
+                    value="{{ source.name if action == 'edit' else '' }}"
+                    class="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500"
+                    placeholder="np. TVN24, Onet, Wyborcza"
+                >
+            </div>
+
+            <div>
+                <label for="url" class="block text-sm font-medium text-gray-700 mb-1">URL <span class="text-red-500">*</span></label>
+                <input 
+                    type="url" 
+                    id="url" 
+                    name="url" 
+                    required
+                    value="{{ source.url if action == 'edit' else '' }}"
+                    class="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500"
+                    placeholder="https://example.com/rss"
+                >
+            </div>
+
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                <div>
+                    <label for="source_type" class="block text-sm font-medium text-gray-700 mb-1">Typ <span class="text-red-500">*</span></label>
+                    <select 
+                        id="source_type" 
+                        name="source_type" 
+                        required
+                        class="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500"
+                    >
+                        <option value="rss" {% if action == 'edit' and source.source_type == 'rss' %}selected{% endif %}>RSS</option>
+                        <option value="html" {% if action == 'edit' and source.source_type == 'html' %}selected{% endif %}>HTML</option>
+                        <option value="api" {% if action == 'edit' and source.source_type == 'api' %}selected{% endif %}>API</option>
+                    </select>
+                </div>
+                <div>
+                    <label for="category" class="block text-sm font-medium text-gray-700 mb-1">Kategoria</label>
+                    <select 
+                        id="category" 
+                        name="category" 
+                        class="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500"
+                    >
+                        <option value="">Wybierz kategorię</option>
+                        {% for cat in categories %}
+                        <option value="{{ cat.name }}" {% if action == 'edit' and source.category == cat.name %}selected{% endif %}>
+                            {{ cat.name }}
+                        </option>
+                        {% endfor %}
+                    </select>
+                </div>
+            </div>
+
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                <div>
+                    <label for="fetch_interval_minutes" class="block text-sm font-medium text-gray-700 mb-1">Interwał pobierania (minuty)</label>
+                    <input 
+                        type="number" 
+                        id="fetch_interval_minutes" 
+                        name="fetch_interval_minutes" 
+                        min="1" 
+                        max="10080"
+                        value="{{ source.fetch_interval_minutes if action == 'edit' else 60 }}"
+                        class="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500"
+                    >
+                </div>
+            </div>
+
+            <div>
+                <label class="block text-sm font-medium text-gray-700 mb-1">Nagłówki HTTP (JSON)</label>
+                <textarea 
+                    id="headers" 
+                    name="headers" 
+                    rows="3"
+                    class="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500 font-mono text-sm"
+                    placeholder='{"User-Agent": "Mozilla/5.0...", "Authorization": "Bearer ..."}'
+                >{{ source.headers|tojson if action == 'edit' and source.headers else '{}' }}</textarea>
+                <p class="text-sm text-gray-500 mt-1">Opcjonalne nagłówki HTTP do wysłania przy pobieraniu</p>
+            </div>
+
+            <div>
+                <label class="block text-sm font-medium text-gray-700 mb-1">Selektory CSS (JSON)</label>
+                <textarea 
+                    id="selectors" 
+                    name="selectors" 
+                    rows="3"
+                    class="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500 font-mono text-sm"
+                    placeholder='{"content": "article .content", "title": "h1", "author": ".author"}'
+                >{{ source.selectors|tojson if action == 'edit' and source.selectors else '{}' }}</textarea>
+                <p class="text-sm text-gray-500 mt-1">Selektory CSS do ekstrakcji treści (tylko HTML)</p>
+            </div>
+
+            <div class="flex justify-end gap-3 pt-4 border-t border-gray-200">
+                <button 
+                    type="button"
+                    hx-get="/sources/partial" 
+                    hx-target="#modal-container" 
+                    hx-swap="outerHTML"
+                    class="px-4 py-2 text-gray-700 border border-gray-300 rounded-lg hover:bg-gray-50 transition-colors">
+                    Anuluj
+                </button>
+                <button 
+                    type="submit"
+                    class="px-4 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700 transition-colors font-medium">
+                    {% if action == 'create' %}Dodaj{% else %}Zapisz{% endif %}
+                </button>
+            </div>
+        </form>
+    </div>
+</div>
+{% endif %}
+
+{# Source Test Modal #}
+{% if action == 'test' %}
+<div id="modal-container" class="fixed inset-0 z-50 flex items-center justify-center p-4" hx-target="this" hx-swap="outerHTML">
+    <div class="fixed inset-0 bg-black/50" hx-get="/sources/partial" hx-target="#modal-container" hx-swap="outerHTML"></div>
+    
+    <div class="bg-white rounded-xl shadow-xl max-w-2xl w-full max-h-[90vh] overflow-y-auto animate-slide-in">
+        <div class="flex items-center justify-between p-6 border-b border-gray-200">
+            <h2 class="text-xl font-semibold text-gray-900">Test źródła</h2>
+            <button 
+                hx-get="/sources/partial" 
+                hx-target="#modal-container" 
+                hx-swap="outerHTML"
+                class="p-2 text-gray-500 hover:text-gray-700 hover:bg-gray-100 rounded-lg transition-colors">
+                <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="2">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" />
+                </svg>
+            </button>
+        </div>
+
+        <div class="p-6 space-y-4">
+            <form 
+                hx-post="/api/v1/sources/test" 
+                hx-target="#test-result" 
+                hx-swap="innerHTML"
+                class="space-y-4"
+            >
+                <input type="hidden" name="source_id" value="{{ source.id }}">
+                
+                <div>
+                    <label class="block text-sm font-medium text-gray-700 mb-1">URL do testowania</label>
+                    <input 
+                        type="url" 
+                        name="url" 
+                        value="{{ source.url }}" 
+                        readonly
+                        class="w-full px-3 py-2 border border-gray-300 rounded-lg bg-gray-50 text-gray-600"
+                    >
+                </div>
+
+                <div>
+                    <label class="block text-sm font-medium text-gray-700 mb-1">Typ źródła</label>
+                    <select name="source_type" class="w-full px-3 py-2 border border-gray-300 rounded-lg">
+                        <option value="rss" {% if source.source_type == 'rss' %}selected{% endif %}>RSS</option>
+                        <option value="html" {% if source.source_type == 'html' %}selected{% endif %}>HTML</option>
+                        <option value="api" {% if source.source_type == 'api' %}selected{% endif %}>API</option>
+                    </select>
+                </div>
+
+                <div>
+                    <label class="block text-sm font-medium text-gray-700 mb-1">Nagłówki (JSON)</label>
+                    <textarea 
+                        name="headers" 
+                        rows="3"
+                        class="w-full px-3 py-2 border border-gray-300 rounded-lg font-mono text-sm"
+                        placeholder='{"User-Agent": "Mozilla/5.0..."}'
+                    >{{ source.headers|tojson if source.headers else '{}' }}</textarea>
+                </div>
+
+                <div class="flex justify-end gap-3 pt-4 border-t border-gray-200">
+                    <button 
+                        type="button"
+                        hx-get="/sources/partial" 
+                        hx-target="#modal-container" 
+                        hx-swap="outerHTML"
+                        class="px-4 py-2 text-gray-700 border border-gray-300 rounded-lg hover:bg-gray-50 transition-colors">
+                        Anuluj
+                    </button>
+                    <button 
+                        type="submit"
+                        class="px-4 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700 transition-colors font-medium">
+                        <svg class="w-5 h-5 inline mr-2 animate-spin" fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="2" style="display: none;">
+                            <path stroke-linecap="round" stroke-linejoin="round" d="M4 4v15h16M4 4h16v-4" />
+                        </svg>
+                        Testuj
+                    </button>
+                </div>
+            </form>
+
+            <div id="test-result" class="mt-4 p-4 bg-gray-50 rounded-lg min-h-[100px]">
+                <p class="text-gray-500 text-center">Kliknij "Testuj" aby sprawdzić źródło</p>
+            </div>
+        </div>
+    </div>
+</div>
+{% endif %}
+
+{# Toast notifications #}
+<div id="toast-container" class="fixed bottom-4 right-4 z-50 space-y-2"></div>
+
+<script>
+    // Modal focus management
+    document.body.addEventListener('htmx:afterSwap', (evt) => {
+        if (evt.detail.target.id === 'modal-container') {
+            const firstInput = evt.detail.target.querySelector('input:not([type="hidden"]), select, textarea');
+            if (firstInput) firstInput.focus();
+        }
+    });
+
+    // Close modal on outside click
+    document.body.addEventListener('click', (evt) => {
+        if (evt.target.id === 'modal-container') {
+            const container = document.getElementById('modal-container');
+            if (container) container.innerHTML = '';
+        }
+    });
+
+    // Toast notifications
+    document.body.addEventListener('htmx:afterRequest', (evt) => {
+        if (evt.detail.xhr.status >= 200 && evt.detail.xhr.status < 300) {
+            try {
+                const response = JSON.parse(evt.detail.xhr.responseText);
+                if (response.message) {
+                    showToast(response.message, 'success');
+                }
+            } catch (e) {}
+        } else if (evt.detail.xhr.status >= 400) {
+            try {
+                const response = JSON.parse(evt.detail.xhr.responseText);
+                if (response.error?.message) {
+                    showToast(response.error.message, 'error');
+                }
+            } catch (e) {
+                showToast('Wystąpił błąd', 'error');
+            }
+        }
+    });
+
+    function showToast(message, type = 'info') {
+        const container = document.getElementById('toast-container') || createToastContainer();
+        const toast = document.createElement('div');
+        toast.className = `px-4 py-3 rounded-lg shadow-lg text-white animate-slide-in ${
+            type === 'success' ? 'bg-green-600' : 
+            type === 'error' ? 'bg-red-600' : 
+            type === 'warning' ? 'bg-yellow-600' : 'bg-blue-600'
+        }`;
+        toast.textContent = message;
+        container.appendChild(toast);
+        
+        setTimeout(() => {
+            toast.classList.add('opacity-0', 'transition-opacity', 'duration-300');
+            setTimeout(() => toast.remove(), 300);
+        }, 3000);
+    }
+
+    function createToastContainer() {
+        const container = document.createElement('div');
+        container.id = 'toast-container';
+        container.className = 'fixed bottom-4 right-4 z-50 space-y-2';
+        document.body.appendChild(container);
+        return container;
+    }
+</script>
+
+<style>
+    @keyframes slideIn {
+        from { transform: translateX(100%); opacity: 0; }
+        to { transform: translateX(0); opacity: 1; }
+    }
+    .animate-slide-in {
+        animation: slideIn 0.3s ease-out;
+    }
+</style>

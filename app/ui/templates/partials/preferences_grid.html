@@ -1,0 +1,82 @@
+{# Preferences Grid Partial #}
+<div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-4" id="preferences-grid">
+    {% for pref in preferences %}
+    <div class="preference-card bg-white border border-gray-200 rounded-xl p-5 hover:shadow-md transition-shadow h-full flex flex-col">
+        <div class="flex items-start justify-between mb-3">
+            <div class="flex items-center gap-3">
+                {% if pref.category.color %}
+                <div class="w-10 h-10 rounded-lg flex items-center justify-center" style="background-color: {{ pref.category.color }}20;">
+                    <svg class="w-5 h-5" style="color: {{ pref.category.color }}" fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="2">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M7 7h.01M7 3h5c.512 0 1.024.195 1.414.586l7 7a2 2 0 010 2.828l-7 7a2 2 0 01-2.828 0l-7-7A1.994 1.994 0 013 12V7a4 4 0 014-4z" />
+                    </svg>
+                </div>
+                {% else %}
+                <div class="w-10 h-10 rounded-lg bg-gray-100 flex items-center justify-center">
+                    <svg class="w-5 h-5 text-gray-500" fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="2">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M7 7h.01M7 3h5c.512 0 1.024.195 1.414.586l7 7a2 2 0 010 2.828l-7 7a2 2 0 01-2.828 0l-7-7A1.994 1.994 0 013 12V7a4 4 0 014-4z" />
+                    </svg>
+                </div>
+                {% endif %}
+                <div>
+                    <h3 class="font-semibold text-gray-900">{{ pref.category.name }}</h3>
+                </div>
+            </div>
+            <span class="px-2 py-1 text-xs font-medium rounded-full 
+                {% if pref.category.is_active %}bg-green-100 text-green-700
+                {% else %}bg-gray-100 text-gray-700{% endif %}">
+                {% if pref.category.is_active %}Aktywna{% else %}Nieaktywna{% endif %}
+            </span>
+        </div>
+
+        <div class="mb-4">
+            <label class="block text-sm font-medium text-gray-700 mb-1">Waga preferencji</label>
+            <input 
+                type="range" 
+                min="0" 
+                max="10" 
+                step="0.5" 
+                value="{{ pref.weight }}"
+                onchange="updateWeight('{{ pref.category_id }}', this.value)"
+                class="w-full h-2 bg-gray-200 rounded-lg appearance-none cursor-pointer accent-blue-600"
+            >
+            <div class="flex justify-between text-xs text-gray-500 mt-1">
+                <span>Niska (0)</span>
+                <span class="font-medium">{{ pref.weight }}</span>
+                <span>Wysoka (10)</span>
+            </div>
+        </div>
+
+        <div class="mt-auto pt-3 border-t border-gray-100 flex justify-end">
+            <button 
+                hx-delete="/api/v1/preferences/{{ pref.category_id }}"
+                hx-target="closest .preference-card"
+                hx-swap="outerHTML swap:0.3s"
+                hx-confirm="Czy usunąć tę preferencję?"
+                class="p-2 text-red-500 hover:text-red-700 hover:bg-red-50 rounded-lg transition-colors text-sm"
+            >
+                <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="2">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" />
+                </svg>
+                Usuń
+            </button>
+        </div>
+    </div>
+    {% endfor %}
+</div>
+
+{% if not preferences %}
+<div class="text-center py-12">
+    <svg class="w-16 h-16 text-gray-300 mx-auto mb-4" fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="1.5">
+        <path stroke-linecap="round" stroke-linejoin="round" d="M4.318 6.318a4.5 4.5 0 000 6.364L12 20.364l7.682-7.682a4.5 4.5 0 00-6.364-6.364L12 7.636l-1.318-1.318a4.5 4.5 0 00-6.364 0zM12 3a7.5 7.5 0 110 15 7.5 7.5 0 010-15z" />
+    </svg>
+    <h3 class="text-lg font-medium text-gray-900 mb-1">Brak preferencji</h3>
+    <p class="text-gray-500 mb-4">Nie dodano jeszcze żadnych preferencji</p>
+    <button 
+        hx-get="/preferences/partial?action=create" 
+        hx-target="#modal-container" 
+        hx-swap="innerHTML"
+        class="px-4 py-2 bg-blue-600 text-white rounded-lg font-medium hover:bg-blue-700 transition-colors">
+        Dodaj preferencję
+    </button>
+</div>
+{% endif %}
