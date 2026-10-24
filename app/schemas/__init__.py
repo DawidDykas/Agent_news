@@ -1,3 +1,11 @@
+from app.schemas.ai import (
+    ArticleProcessRequest,
+    ArticleProcessResponse,
+    ArticleProcessStatus,
+    SummaryRegenerateRequest,
+    SummaryResponse,
+    SummaryRead,
+)
 from app.schemas.alert import (
     AlertBase,
     AlertCreate,
@@ -43,4 +51,10 @@ __all__ = [
     "AlertRead",
     "AlertListItem",
     "AlertResolveRequest",
+    "ArticleProcessRequest",
+    "ArticleProcessResponse",
+    "ArticleProcessStatus",
+    "SummaryRegenerateRequest",
+    "SummaryResponse",
+    "SummaryRead",
 ]

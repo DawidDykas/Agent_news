@@ -38,6 +38,10 @@ def create_celery_app() -> Celery:
                 "task": "app.workers.tasks.fetch.fetch_due_sources",
                 "schedule": 300.0,
             },
+            "process-unprocessed-articles-every-10-minutes": {
+                "task": "app.workers.tasks.ai.process_unprocessed_articles",
+                "schedule": 600.0,
+            },
         },
         task_default_queue="default",
         task_create_missing_queues=True,
