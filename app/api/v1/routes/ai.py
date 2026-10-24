@@ -1,4 +1,3 @@
-from typing import Optional
 from uuid import UUID
 
 from fastapi import APIRouter, Depends, Query, status
@@ -6,7 +5,6 @@ from sqlalchemy.orm import Session
 
 from app.api.deps import get_db
 from app.schemas.ai import (
-    ArticleProcessRequest,
     ArticleProcessResponse,
     ArticleProcessStatus,
     SummaryRegenerateRequest,
@@ -24,8 +22,8 @@ router = APIRouter(prefix="/ai", tags=["ai"])
 )
 def trigger_article_processing(
     article_id: UUID,
-    provider: Optional[str] = Query(None),
-    model: Optional[str] = Query(None),
+    provider: str | None = Query(None),
+    model: str | None = Query(None),
 ):
     task = process_article.delay(str(article_id))
     return ArticleProcessResponse(
@@ -36,7 +34,7 @@ def trigger_article_processing(
 
 
 @router.post(
-    "/process-batch", response_model=ArticleProcessResponse, status_code=status.HTTP_202_ACCEPTED
+    "/process-batch", response_model=ArticleProcessResponse, status_code=status.HTTP_202_ACCEPTED,
 )
 def trigger_batch_processing(
     limit: int = Query(50, ge=1, le=200),

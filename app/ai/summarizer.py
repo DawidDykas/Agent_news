@@ -1,18 +1,21 @@
-from typing import Optional
+from typing import TYPE_CHECKING
+
 from langchain_core.output_parsers import JsonOutputParser
-from langchain_core.runnables import Runnable
 from langchain_text_splitters import RecursiveCharacterTextSplitter
 from pydantic import BaseModel, Field
 
-from app.ai.providers import LLMProviderFactory
 from app.ai.prompts import (
-    summarization_prompt,
-    map_reduce_prompt,
     combine_prompt,
     key_points_prompt,
+    map_reduce_prompt,
     sentiment_prompt,
+    summarization_prompt,
 )
+from app.ai.providers import LLMProviderFactory
 from app.config import get_settings
+
+if TYPE_CHECKING:
+    from langchain_core.runnables import Runnable
 
 
 class SummaryResult(BaseModel):
@@ -24,9 +27,9 @@ class SummaryResult(BaseModel):
 class Summarizer:
     def __init__(
         self,
-        provider: Optional[str] = None,
-        model: Optional[str] = None,
-    ):
+        provider: str | None = None,
+        model: str | None = None,
+    ) -> None:
         self.settings = get_settings()
         self.provider = provider or self.settings.ai.default_provider
         self.model = model or self.settings.ai.default_model
@@ -58,7 +61,7 @@ class Summarizer:
             {
                 "title": title,
                 "content": content,
-            }
+            },
         )
         return self._parse_result(result.content)
 
@@ -70,7 +73,7 @@ class Summarizer:
             result = await (map_reduce_prompt | self.llm).ainvoke(
                 {
                     "content": chunk,
-                }
+                },
             )
             chunk_summaries.append(result.content)
 
@@ -79,7 +82,7 @@ class Summarizer:
             {
                 "title": title,
                 "summaries": combined,
-            }
+            },
         )
         return self._parse_result(result.content)
 
@@ -100,7 +103,7 @@ class Summarizer:
             {
                 "title": title,
                 "content": content[:8000],
-            }
+            },
         )
         import json
 
@@ -114,7 +117,7 @@ class Summarizer:
             {
                 "title": title,
                 "content": content[:8000],
-            }
+            },
         )
         sentiment = result.content.strip().lower()
         if sentiment not in ("positive", "negative", "neutral"):
@@ -125,8 +128,8 @@ class Summarizer:
 async def summarize_article(
     title: str,
     content: str,
-    provider: Optional[str] = None,
-    model: Optional[str] = None,
+    provider: str | None = None,
+    model: str | None = None,
 ) -> dict:
     summarizer = Summarizer(provider=provider, model=model)
     return await summarizer.summarize(title, content)
@@ -135,8 +138,8 @@ async def summarize_article(
 async def extract_key_points(
     title: str,
     content: str,
-    provider: Optional[str] = None,
-    model: Optional[str] = None,
+    provider: str | None = None,
+    model: str | None = None,
 ) -> list[str]:
     summarizer = Summarizer(provider=provider, model=model)
     return await summarizer.extract_key_points(title, content)
@@ -145,8 +148,8 @@ async def extract_key_points(
 async def analyze_sentiment(
     title: str,
     content: str,
-    provider: Optional[str] = None,
-    model: Optional[str] = None,
+    provider: str | None = None,
+    model: str | None = None,
 ) -> str:
     summarizer = Summarizer(provider=provider, model=model)
     return await summarizer.analyze_sentiment(title, content)

@@ -12,7 +12,7 @@ __all__ = [
 
 from app.ai.classifier import classify_article
 from app.ai.summarizer import (
-    summarize_article,
-    extract_key_points,
     analyze_sentiment,
+    extract_key_points,
+    summarize_article,
 )

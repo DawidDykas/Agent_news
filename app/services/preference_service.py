@@ -1,4 +1,3 @@
-from typing import Optional
 from uuid import UUID
 
 from sqlalchemy.orm import Session
@@ -6,13 +5,12 @@ from sqlalchemy.orm import Session
 from app.core.exceptions import ConflictError, NotFoundError
 from app.core.pagination import Page, PageParams
 from app.db.models.summary import UserPreference
-from app.db.models.category import Category
 from app.db.repositories.preference import UserPreferenceRepository
-from app.schemas.preference import UserPreferenceCreate, UserPreferenceRead, UserPreferenceListItem
+from app.schemas.preference import UserPreferenceCreate, UserPreferenceListItem, UserPreferenceRead
 
 
 class UserPreferenceService:
-    def __init__(self, session: Session):
+    def __init__(self, session: Session) -> None:
         self.session = session
         self.repo = UserPreferenceRepository(session)
 
@@ -76,7 +74,7 @@ class UserPreferenceService:
         return UserPreferenceRead.model_validate(pref)
 
     def update_preference(
-        self, user_id: str, category_id: UUID, weight: float
+        self, user_id: str, category_id: UUID, weight: float,
     ) -> "UserPreferenceRead":
         pref = self.get_preference(user_id, category_id)
         pref.weight = weight

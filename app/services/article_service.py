@@ -1,17 +1,15 @@
-from typing import Optional, Sequence
 from uuid import UUID
 
-from sqlalchemy import select, func
+from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
 from app.core.pagination import Page, PageParams
 from app.db.models import Article, ArticleCategory
-from app.db.models.category import Category
-from app.schemas.article import ArticleFeedItem, ArticleFeedResponse
+from app.schemas.article import ArticleFeedItem
 
 
 class ArticleService:
-    def __init__(self, session: Session):
+    def __init__(self, session: Session) -> None:
         self.session = session
 
     def get_feed(
@@ -20,9 +18,8 @@ class ArticleService:
         *,
         limit: int = 20,
         offset: int = 0,
-        category_id: Optional[UUID] = None,
+        category_id: UUID | None = None,
     ) -> Page[ArticleFeedItem]:
-        from app.db.models import UserPreference
         from app.db.repositories.preference import UserPreferenceRepository
 
         pref_repo = UserPreferenceRepository(self.session)
@@ -33,13 +30,13 @@ class ArticleService:
         if preferred_category_ids:
             # Join with ArticleCategory to filter by preferred categories
             subquery = select(ArticleCategory.article_id).where(
-                ArticleCategory.category_id.in_(preferred_category_ids)
+                ArticleCategory.category_id.in_(preferred_category_ids),
             )
             stmt = stmt.where(Article.id.in_(subquery))
 
         if category_id:
             subquery = select(ArticleCategory.article_id).where(
-                ArticleCategory.category_id == category_id
+                ArticleCategory.category_id == category_id,
             )
             stmt = stmt.where(Article.id.in_(subquery))
 
@@ -68,5 +65,5 @@ class ArticleService:
         params = PageParams(limit=limit, offset=offset)
         return Page(items=feed_items, total=total, params=params)
 
-    def get_by_id(self, article_id: UUID) -> Optional[Article]:
+    def get_by_id(self, article_id: UUID) -> Article | None:
         return self.session.get(Article, article_id)

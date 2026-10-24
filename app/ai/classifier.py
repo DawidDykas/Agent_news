@@ -1,13 +1,14 @@
-from typing import Optional
-from uuid import UUID
+from typing import TYPE_CHECKING
 
 from langchain_core.output_parsers import JsonOutputParser
-from langchain_core.runnables import Runnable
 from pydantic import BaseModel, Field
 
-from app.ai.providers import LLMProviderFactory
 from app.ai.prompts import classification_prompt
+from app.ai.providers import LLMProviderFactory
 from app.config import get_settings
+
+if TYPE_CHECKING:
+    from langchain_core.runnables import Runnable
 
 
 class CategoryClassification(BaseModel):
@@ -22,9 +23,9 @@ class ClassificationResult(BaseModel):
 class Classifier:
     def __init__(
         self,
-        provider: Optional[str] = None,
-        model: Optional[str] = None,
-    ):
+        provider: str | None = None,
+        model: str | None = None,
+    ) -> None:
         self.settings = get_settings()
         self.provider = provider or self.settings.ai.default_provider
         self.model = model or self.settings.ai.default_model
@@ -42,7 +43,7 @@ class Classifier:
         for cat in categories:
             keywords = ", ".join(cat.get("keywords", [])) if cat.get("keywords") else "brak"
             lines.append(
-                f"- {cat['name']}: {cat.get('description', '')} (słowa kluczowe: {keywords})"
+                f"- {cat['name']}: {cat.get('description', '')} (słowa kluczowe: {keywords})",
             )
         return "\n".join(lines)
 
@@ -59,7 +60,7 @@ class Classifier:
                 "title": title,
                 "content": content[:8000],  # Limit content length
                 "categories": category_list,
-            }
+            },
         )
 
         return [
@@ -71,8 +72,8 @@ async def classify_article(
     title: str,
     content: str,
     categories: list[dict],
-    provider: Optional[str] = None,
-    model: Optional[str] = None,
+    provider: str | None = None,
+    model: str | None = None,
 ) -> list[dict]:
     classifier = Classifier(provider=provider, model=model)
     return await classifier.classify(title, content, categories)

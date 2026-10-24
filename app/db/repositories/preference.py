@@ -1,4 +1,3 @@
-from typing import Optional
 from uuid import UUID
 
 from sqlalchemy import select
@@ -9,10 +8,10 @@ from app.db.repositories.base import BaseRepository
 
 
 class UserPreferenceRepository(BaseRepository[UserPreference]):
-    def __init__(self, session: Session):
+    def __init__(self, session: Session) -> None:
         super().__init__(session, UserPreference)
 
-    def get_by_user_and_category(self, user_id: str, category_id: UUID) -> Optional[UserPreference]:
+    def get_by_user_and_category(self, user_id: str, category_id: UUID) -> UserPreference | None:
         stmt = select(UserPreference).where(
             UserPreference.user_id == user_id,
             UserPreference.category_id == category_id,

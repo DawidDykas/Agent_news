@@ -1,11 +1,10 @@
-from typing import Optional
 from uuid import UUID
 
 from fastapi import APIRouter, Depends, Query
 from sqlalchemy.orm import Session
 
 from app.api.deps import get_current_user_id, get_db
-from app.schemas.article import ArticleFeedItem, ArticleFeedResponse
+from app.schemas.article import ArticleFeedResponse
 from app.services.article_service import ArticleService
 
 router = APIRouter(prefix="/feed", tags=["feed"])
@@ -21,9 +20,9 @@ def get_article_service(db: Session = Depends(get_db)) -> ArticleService:
 def get_personalized_feed(
     limit: int = Query(20, ge=1, le=100),
     offset: int = Query(0, ge=0),
-    category_id: Optional[UUID] = None,
+    category_id: UUID | None = None,
     user_id: str = Depends(get_current_user_id),
-    service: ArticleService = Depends(lambda db: ArticleService(db)),
+    service: ArticleService = Depends(ArticleService),
     db: Session = Depends(get_db),
 ):
     page = service.get_feed(

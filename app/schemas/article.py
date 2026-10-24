@@ -1,7 +1,8 @@
-from typing import Optional, Sequence
-from uuid import UUID
-from pydantic import BaseModel, ConfigDict
+from collections.abc import Sequence
 from datetime import datetime
+from uuid import UUID
+
+from pydantic import BaseModel, ConfigDict
 
 
 class ArticleFeedItem(BaseModel):
@@ -11,10 +12,10 @@ class ArticleFeedItem(BaseModel):
     title: str
     url: str
     source_id: UUID
-    summary: Optional[str] = None
+    summary: str | None = None
     key_points: Sequence[str] = []
-    sentiment: Optional[str] = None
-    published_at: Optional[datetime] = None
+    sentiment: str | None = None
+    published_at: datetime | None = None
     fetched_at: datetime
     categories: Sequence[str] = []
 

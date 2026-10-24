@@ -1,5 +1,5 @@
-from typing import Optional
 from uuid import UUID
+
 from pydantic import BaseModel, ConfigDict, Field
 
 
@@ -30,6 +30,6 @@ class UserPreferenceListItem(BaseModel):
     id: UUID
     user_id: str
     category_id: UUID
-    category_name: Optional[str] = None
+    category_name: str | None = None
     weight: float
     created_at: str

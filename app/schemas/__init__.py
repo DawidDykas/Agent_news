@@ -2,9 +2,9 @@ from app.schemas.ai import (
     ArticleProcessRequest,
     ArticleProcessResponse,
     ArticleProcessStatus,
+    SummaryRead,
     SummaryRegenerateRequest,
     SummaryResponse,
-    SummaryRead,
 )
 from app.schemas.alert import (
     AlertBase,

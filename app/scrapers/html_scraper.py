@@ -180,7 +180,7 @@ class HTMLScraper(Scraper):
                 return elem.get_text(strip=True)
 
         meta = soup.find("meta", attrs={"name": "author"}) or soup.find(
-            "meta", attrs={"property": "article:author"}
+            "meta", attrs={"property": "article:author"},
         )
         if meta:
             return meta.get("content", "").strip()

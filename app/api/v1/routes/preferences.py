@@ -1,20 +1,18 @@
-from typing import Optional
 from uuid import UUID
 
 from fastapi import APIRouter, Depends, Query, status
 from sqlalchemy.orm import Session
 
 from app.api.deps import get_current_user_id, get_db
+from app.schemas.common import Page
 from app.schemas.preference import (
     UserPreferenceCreate,
     UserPreferenceListItem,
     UserPreferenceRead,
     UserPreferenceUpdate,
 )
-from app.schemas.article import ArticleFeedItem, ArticleFeedResponse
-from app.schemas.common import Page
-from app.services.preference_service import UserPreferenceService
 from app.services.article_service import ArticleService
+from app.services.preference_service import UserPreferenceService
 
 router = APIRouter(prefix="/preferences", tags=["preferences"])
 
@@ -26,7 +24,6 @@ def get_preference_service(db: Session = Depends(get_db)) -> UserPreferenceServi
 
 
 def get_article_service(db: Session = Depends(get_db)):
-    from app.services.article_service import ArticleService
 
     return ArticleService(db)
 
@@ -80,7 +77,7 @@ def delete_preference(
     category_id: UUID,
     user_id: str = Depends(get_current_user_id),
     service=Depends(get_preference_service),
-):
+) -> None:
     service.delete_preference(user_id=user_id, category_id=category_id)
 
 

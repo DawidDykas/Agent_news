@@ -1,11 +1,11 @@
-from typing import Optional
 from uuid import UUID
-from pydantic import BaseModel, Field
+
+from pydantic import BaseModel
 
 
 class ArticleProcessRequest(BaseModel):
-    provider: Optional[str] = None
-    model: Optional[str] = None
+    provider: str | None = None
+    model: str | None = None
 
 
 class ArticleProcessResponse(BaseModel):
@@ -17,13 +17,13 @@ class ArticleProcessResponse(BaseModel):
 class ArticleProcessStatus(BaseModel):
     task_id: str
     status: str
-    result: Optional[dict] = None
-    traceback: Optional[str] = None
+    result: dict | None = None
+    traceback: str | None = None
 
 
 class SummaryRegenerateRequest(BaseModel):
-    provider: Optional[str] = None
-    model: Optional[str] = None
+    provider: str | None = None
+    model: str | None = None
 
 
 class SummaryResponse(BaseModel):
@@ -40,8 +40,8 @@ class SummaryRead(BaseModel):
     summary_text: str
     key_points: list[str]
     sentiment: str
-    tokens_used: Optional[int] = None
-    processing_time_ms: Optional[int] = None
+    tokens_used: int | None = None
+    processing_time_ms: int | None = None
     created_at: str
 
     class Config:

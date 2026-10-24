@@ -23,7 +23,7 @@ classification_prompt = ChatPromptTemplate.from_messages(
     [
         ("system", CLASSIFICATION_SYSTEM),
         ("user", CLASSIFICATION_USER),
-    ]
+    ],
 )
 
 
@@ -52,7 +52,7 @@ summarization_prompt = ChatPromptTemplate.from_messages(
     [
         ("system", SUMMARIZATION_SYSTEM),
         ("user", SUMMARIZATION_USER),
-    ]
+    ],
 )
 
 
@@ -68,7 +68,7 @@ map_reduce_prompt = ChatPromptTemplate.from_messages(
     [
         ("system", MAP_REDUCE_SUMMARY_SYSTEM),
         ("user", MAP_REDUCE_SUMMARY_USER),
-    ]
+    ],
 )
 
 
@@ -87,7 +87,7 @@ combine_prompt = ChatPromptTemplate.from_messages(
     [
         ("system", COMBINE_SUMMARY_SYSTEM),
         ("user", COMBINE_SUMMARY_USER),
-    ]
+    ],
 )
 
 
@@ -104,7 +104,7 @@ key_points_prompt = ChatPromptTemplate.from_messages(
     [
         ("system", KEY_POINTS_SYSTEM),
         ("user", KEY_POINTS_USER),
-    ]
+    ],
 )
 
 
@@ -121,5 +121,5 @@ sentiment_prompt = ChatPromptTemplate.from_messages(
     [
         ("system", SENTIMENT_SYSTEM),
         ("user", SENTIMENT_USER),
-    ]
+    ],
 )

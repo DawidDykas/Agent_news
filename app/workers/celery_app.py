@@ -12,8 +12,8 @@ def create_celery_app() -> Celery:
     celery = Celery("agent_news")
 
     celery.conf.update(
-        broker_url=settings.celery_broker_url,
-        result_backend=settings.celery_result_backend,
+        broker_url=str(settings.celery_broker_url),
+        result_backend=str(settings.celery_result_backend),
         task_serializer=settings.celery.task_serializer,
         result_serializer=settings.celery.result_serializer,
         accept_content=settings.celery.accept_content,

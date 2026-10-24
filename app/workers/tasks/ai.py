@@ -2,11 +2,9 @@ import asyncio
 import logging
 import time
 from typing import Any
-from uuid import UUID
 
 from celery import shared_task
 from sqlalchemy import select
-from sqlalchemy.orm import Session
 
 from app.ai.classifier import classify_article
 from app.ai.summarizer import summarize_article
@@ -73,7 +71,7 @@ async def _process_article_async(article_id: str) -> dict[str, Any]:
                     select(ArticleCategory).where(
                         ArticleCategory.article_id == article_id,
                         ArticleCategory.category_id == category.id,
-                    )
+                    ),
                 ).scalar_one_or_none()
                 if not existing:
                     db.add(
@@ -82,7 +80,7 @@ async def _process_article_async(article_id: str) -> dict[str, Any]:
                             category_id=category.id,
                             confidence=cat_data["confidence"],
                             assigned_by="ai",
-                        )
+                        ),
                     )
 
         summary_data = await summarize_article(
@@ -169,7 +167,7 @@ def regenerate_summary(article_id: str, provider: str = None, model: str = None)
 
 
 async def _regenerate_summary_async(
-    article_id: str, provider: str = None, model: str = None
+    article_id: str, provider: str = None, model: str = None,
 ) -> dict[str, Any]:
     db = SessionLocal()
     try:
@@ -190,7 +188,7 @@ async def _regenerate_summary_async(
         from app.db.models import Summary
 
         existing_summary = db.execute(
-            select(Summary).where(Summary.article_id == article_id)
+            select(Summary).where(Summary.article_id == article_id),
         ).scalar_one_or_none()
 
         if existing_summary:
@@ -206,7 +204,7 @@ async def _regenerate_summary_async(
                     summary_text=summary_data.get("summary", ""),
                     key_points=summary_data.get("key_points", []),
                     sentiment=summary_data.get("sentiment", "neutral"),
-                )
+                ),
             )
 
         db.commit()
