@@ -21,6 +21,13 @@ from app.schemas.category import (
     CategoryUpdate,
 )
 from app.schemas.common import BaseSchema, TimestampMixin
+from app.schemas.preference import (
+    UserPreferenceBase,
+    UserPreferenceCreate,
+    UserPreferenceListItem,
+    UserPreferenceRead,
+    UserPreferenceUpdate,
+)
 from app.schemas.source import (
     SourceBase,
     SourceCreate,
@@ -57,4 +64,9 @@ __all__ = [
     "SummaryRegenerateRequest",
     "SummaryResponse",
     "SummaryRead",
+    "UserPreferenceBase",
+    "UserPreferenceCreate",
+    "UserPreferenceUpdate",
+    "UserPreferenceRead",
+    "UserPreferenceListItem",
 ]
