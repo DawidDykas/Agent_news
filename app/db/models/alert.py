@@ -24,7 +24,9 @@ class Alert(Base, UUIDMixin, TimestampMixin):
     __tablename__ = "alerts"
 
     source_id: Mapped[str | None] = mapped_column(
-        ForeignKey("sources.id", ondelete="CASCADE"), nullable=True, index=True
+        ForeignKey("sources.id", ondelete="CASCADE"),
+        nullable=True,
+        index=True,
     )
     alert_type: Mapped[AlertType] = mapped_column(
         Enum(AlertType, native_enum=False, length=50),

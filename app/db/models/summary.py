@@ -8,7 +8,9 @@ class Summary(Base, UUIDMixin, TimestampMixin):
     __tablename__ = "summaries"
 
     article_id: Mapped[str] = mapped_column(
-        ForeignKey("articles.id", ondelete="CASCADE"), nullable=False, index=True
+        ForeignKey("articles.id", ondelete="CASCADE"),
+        nullable=False,
+        index=True,
     )
     model_provider: Mapped[str] = mapped_column(String(50), nullable=False)
     model_name: Mapped[str] = mapped_column(String(100), nullable=False)
@@ -31,7 +33,8 @@ class UserPreference(Base, UUIDMixin, TimestampMixin):
 
     user_id: Mapped[str] = mapped_column(String(255), nullable=False, index=True)
     category_id: Mapped[str] = mapped_column(
-        ForeignKey("categories.id", ondelete="CASCADE"), nullable=False
+        ForeignKey("categories.id", ondelete="CASCADE"),
+        nullable=False,
     )
     weight: Mapped[float] = mapped_column(default=1.0, nullable=False)
 

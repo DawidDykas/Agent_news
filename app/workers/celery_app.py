@@ -34,6 +34,10 @@ def create_celery_app() -> Celery:
                 "task": "app.workers.tasks.health.ping",
                 "schedule": 60.0,
             },
+            "fetch-due-sources-every-5-minutes": {
+                "task": "app.workers.tasks.fetch.fetch_due_sources",
+                "schedule": 300.0,
+            },
         },
         task_default_queue="default",
         task_create_missing_queues=True,

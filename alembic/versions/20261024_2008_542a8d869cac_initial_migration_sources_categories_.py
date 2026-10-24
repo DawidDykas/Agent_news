@@ -59,7 +59,12 @@ def upgrade() -> None:
         sa.Column(
             "status",
             sa.Enum(
-                "ACTIVE", "INACTIVE", "ERROR", name="sourcestatus", native_enum=False, length=20
+                "ACTIVE",
+                "INACTIVE",
+                "ERROR",
+                name="sourcestatus",
+                native_enum=False,
+                length=20,
             ),
             nullable=False,
         ),
@@ -109,7 +114,12 @@ def upgrade() -> None:
         sa.Column(
             "severity",
             sa.Enum(
-                "INFO", "WARNING", "CRITICAL", name="alertseverity", native_enum=False, length=20
+                "INFO",
+                "WARNING",
+                "CRITICAL",
+                name="alertseverity",
+                native_enum=False,
+                length=20,
             ),
             nullable=False,
         ),
@@ -138,11 +148,17 @@ def upgrade() -> None:
         sa.PrimaryKeyConstraint("id", name=op.f("pk_alerts")),
     )
     op.create_index(
-        "ix_alerts_created_severity", "alerts", ["created_at", "severity"], unique=False
+        "ix_alerts_created_severity",
+        "alerts",
+        ["created_at", "severity"],
+        unique=False,
     )
     op.create_index(op.f("ix_alerts_source_id"), "alerts", ["source_id"], unique=False)
     op.create_index(
-        "ix_alerts_source_resolved", "alerts", ["source_id", "is_resolved"], unique=False
+        "ix_alerts_source_resolved",
+        "alerts",
+        ["source_id", "is_resolved"],
+        unique=False,
     )
     op.create_table(
         "articles",
@@ -183,7 +199,10 @@ def upgrade() -> None:
     op.create_index(op.f("ix_articles_published_at"), "articles", ["published_at"], unique=False)
     op.create_index(op.f("ix_articles_source_id"), "articles", ["source_id"], unique=False)
     op.create_index(
-        "ix_articles_source_published", "articles", ["source_id", "published_at"], unique=False
+        "ix_articles_source_published",
+        "articles",
+        ["source_id", "published_at"],
+        unique=False,
     )
     op.create_index(op.f("ix_articles_url"), "articles", ["url"], unique=True)
     op.create_table(
@@ -214,10 +233,16 @@ def upgrade() -> None:
         sa.UniqueConstraint("user_id", "category_id", name="uq_user_preference"),
     )
     op.create_index(
-        op.f("ix_user_preferences_user_id"), "user_preferences", ["user_id"], unique=False
+        op.f("ix_user_preferences_user_id"),
+        "user_preferences",
+        ["user_id"],
+        unique=False,
     )
     op.create_index(
-        "ix_user_preferences_user_weight", "user_preferences", ["user_id", "weight"], unique=False
+        "ix_user_preferences_user_weight",
+        "user_preferences",
+        ["user_id", "weight"],
+        unique=False,
     )
     op.create_table(
         "article_categories",
@@ -277,13 +302,22 @@ def upgrade() -> None:
         sa.PrimaryKeyConstraint("id", name=op.f("pk_processing_logs")),
     )
     op.create_index(
-        op.f("ix_processing_logs_article_id"), "processing_logs", ["article_id"], unique=False
+        op.f("ix_processing_logs_article_id"),
+        "processing_logs",
+        ["article_id"],
+        unique=False,
     )
     op.create_index(
-        op.f("ix_processing_logs_source_id"), "processing_logs", ["source_id"], unique=False
+        op.f("ix_processing_logs_source_id"),
+        "processing_logs",
+        ["source_id"],
+        unique=False,
     )
     op.create_index(
-        "ix_processing_logs_source_status", "processing_logs", ["source_id", "status"], unique=False
+        "ix_processing_logs_source_status",
+        "processing_logs",
+        ["source_id", "status"],
+        unique=False,
     )
     op.create_index(
         "ix_processing_logs_task_created",
@@ -292,7 +326,10 @@ def upgrade() -> None:
         unique=False,
     )
     op.create_index(
-        op.f("ix_processing_logs_task_name"), "processing_logs", ["task_name"], unique=False
+        op.f("ix_processing_logs_task_name"),
+        "processing_logs",
+        ["task_name"],
+        unique=False,
     )
     op.create_table(
         "summaries",
@@ -327,7 +364,10 @@ def upgrade() -> None:
     )
     op.create_index(op.f("ix_summaries_article_id"), "summaries", ["article_id"], unique=False)
     op.create_index(
-        "ix_summaries_article_provider", "summaries", ["article_id", "model_provider"], unique=False
+        "ix_summaries_article_provider",
+        "summaries",
+        ["article_id", "model_provider"],
+        unique=False,
     )
     # ### end Alembic commands ###
 

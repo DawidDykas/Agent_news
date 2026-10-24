@@ -10,7 +10,9 @@ class Article(Base, UUIDMixin, TimestampMixin):
     __tablename__ = "articles"
 
     source_id: Mapped[str] = mapped_column(
-        ForeignKey("sources.id", ondelete="CASCADE"), nullable=False, index=True
+        ForeignKey("sources.id", ondelete="CASCADE"),
+        nullable=False,
+        index=True,
     )
     title: Mapped[str] = mapped_column(Text, nullable=False)
     url: Mapped[str] = mapped_column(Text, unique=True, nullable=False, index=True)
@@ -18,7 +20,9 @@ class Article(Base, UUIDMixin, TimestampMixin):
     summary: Mapped[str | None] = mapped_column(Text, nullable=True)
     author: Mapped[str | None] = mapped_column(String(255), nullable=True)
     published_at: Mapped[Any | None] = mapped_column(
-        DateTime(timezone=True), nullable=True, index=True
+        DateTime(timezone=True),
+        nullable=True,
+        index=True,
     )
     fetched_at: Mapped[Any] = mapped_column(DateTime(timezone=True), nullable=False, default=None)
     language: Mapped[str] = mapped_column(String(10), default="pl", nullable=False)
@@ -43,10 +47,12 @@ class ArticleCategory(Base):
     __tablename__ = "article_categories"
 
     article_id: Mapped[str] = mapped_column(
-        ForeignKey("articles.id", ondelete="CASCADE"), primary_key=True
+        ForeignKey("articles.id", ondelete="CASCADE"),
+        primary_key=True,
     )
     category_id: Mapped[str] = mapped_column(
-        ForeignKey("categories.id", ondelete="CASCADE"), primary_key=True
+        ForeignKey("categories.id", ondelete="CASCADE"),
+        primary_key=True,
     )
     confidence: Mapped[float] = mapped_column(default=1.0, nullable=False)
     assigned_by: Mapped[str] = mapped_column(String(20), default="ai", nullable=False)

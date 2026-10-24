@@ -3,7 +3,6 @@ from sqlalchemy import create_engine
 from sqlalchemy.orm import sessionmaker
 
 from app.config import get_settings
-from app.db.base import Base
 
 
 @pytest.fixture(scope="session")
@@ -13,10 +12,7 @@ def settings():
 
 @pytest.fixture(scope="session")
 def db_engine(settings):
-    engine = create_engine(str(settings.database_url))
-    Base.metadata.create_all(bind=engine)
-    yield engine
-    Base.metadata.drop_all(bind=engine)
+    return create_engine(str(settings.database_url))
 
 
 @pytest.fixture

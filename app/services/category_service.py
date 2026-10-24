@@ -64,7 +64,8 @@ class CategoryService:
         existing = self.repo.get_by_name(data.name)
         if existing:
             raise ConflictError(
-                "Category with this name already exists", details={"name": data.name}
+                "Category with this name already exists",
+                details={"name": data.name},
             )
 
         category = self.repo.create(
@@ -83,7 +84,8 @@ class CategoryService:
             existing = self.repo.get_by_name(data.name)
             if existing and existing.id != category_id:
                 raise ConflictError(
-                    "Category with this name already exists", details={"name": data.name}
+                    "Category with this name already exists",
+                    details={"name": data.name},
                 )
 
         update_data = data.model_dump(exclude_unset=True)

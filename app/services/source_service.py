@@ -77,7 +77,8 @@ class SourceService:
         existing = self.repo.get_by(url=str(data.url))
         if existing:
             raise ConflictError(
-                "Source with this URL already exists", details={"url": str(data.url)}
+                "Source with this URL already exists",
+                details={"url": str(data.url)},
             )
 
         source = self.repo.create(
@@ -98,7 +99,8 @@ class SourceService:
             existing = self.repo.get_by(url=str(data.url))
             if existing and existing.id != source_id:
                 raise ConflictError(
-                    "Source with this URL already exists", details={"url": str(data.url)}
+                    "Source with this URL already exists",
+                    details={"url": str(data.url)},
                 )
 
         update_data = data.model_dump(exclude_unset=True)

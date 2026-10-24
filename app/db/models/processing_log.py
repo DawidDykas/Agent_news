@@ -9,10 +9,14 @@ class ProcessingLog(Base, UUIDMixin, TimestampMixin):
 
     task_name: Mapped[str] = mapped_column(String(100), nullable=False, index=True)
     source_id: Mapped[str | None] = mapped_column(
-        ForeignKey("sources.id", ondelete="SET NULL"), nullable=True, index=True
+        ForeignKey("sources.id", ondelete="SET NULL"),
+        nullable=True,
+        index=True,
     )
     article_id: Mapped[str | None] = mapped_column(
-        ForeignKey("articles.id", ondelete="SET NULL"), nullable=True, index=True
+        ForeignKey("articles.id", ondelete="SET NULL"),
+        nullable=True,
+        index=True,
     )
     status: Mapped[str] = mapped_column(String(20), nullable=False)
     message: Mapped[str | None] = mapped_column(Text, nullable=True)

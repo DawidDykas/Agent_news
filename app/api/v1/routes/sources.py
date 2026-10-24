@@ -88,3 +88,31 @@ def test_source(
     service=Depends(get_source_service),
 ):
     return service.validate_source(request)
+
+
+@router.post("/{source_id}/fetch")
+def trigger_source_fetch(
+    source_id: UUID,
+):
+    from app.workers.tasks.fetch import fetch_source
+
+    task = fetch_source.delay(str(source_id))
+    return {"task_id": task.id, "status": "queued"}
+
+
+@router.post("/fetch-all")
+def trigger_fetch_all():
+    from app.workers.tasks.fetch import fetch_all_active_sources
+
+    task = fetch_all_active_sources.delay()
+    return {"task_id": task.id, "status": "queued"}
+
+
+@router.post("/{source_id}/test-fetch")
+def test_source_fetch(
+    source_id: UUID,
+):
+    from app.workers.tasks.fetch import test_source_fetch
+
+    task = test_source_fetch.delay(str(source_id))
+    return {"task_id": task.id, "status": "queued"}

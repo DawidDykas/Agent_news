@@ -1,0 +1,231 @@
+import asyncio
+import logging
+from datetime import UTC, datetime
+from typing import Any
+
+from celery import shared_task
+from sqlalchemy import select
+from sqlalchemy.orm import Session
+
+from app.config import get_settings
+from app.db.models import Article, SourceStatus
+from app.db.repositories.alert import AlertRepository
+from app.db.repositories.source import SourceRepository
+from app.db.session import SessionLocal
+from app.scrapers import ScrapedArticle, ScraperRegistry
+
+logger = logging.getLogger(__name__)
+
+
+@shared_task(
+    bind=True,
+    name="app.workers.tasks.fetch.fetch_source",
+    autoretry_for=(Exception,),
+    retry_backoff=True,
+    retry_backoff_max=600,
+    retry_kwargs={"max_retries": 3},
+)
+def fetch_source(self, source_id: str) -> dict[str, Any]:
+    return asyncio.run(_fetch_source_async(source_id))
+
+
+async def _fetch_source_async(source_id: str) -> dict[str, Any]:
+    settings = get_settings()
+    db = SessionLocal()
+
+    try:
+        source_repo = SourceRepository(db)
+        alert_repo = AlertRepository(db)
+
+        source = source_repo.get(source_id)
+        if not source:
+            raise ValueError(f"Source {source_id} not found")
+
+        if source.status != SourceStatus.ACTIVE:
+            return {"status": "skipped", "reason": "source not active"}
+
+        if source.consecutive_failures >= source.max_failures_before_alert:
+            source.status = SourceStatus.ERROR
+            db.flush()
+            return {"status": "skipped", "reason": "max failures reached"}
+
+        scraper_cls = ScraperRegistry.get(source.source_type.value)
+        if not scraper_cls:
+            raise ValueError(f"No scraper for source type: {source.source_type.value}")
+
+        scraper = scraper_cls(
+            timeout=settings.scraper.request_timeout,
+            user_agent=settings.scraper.user_agent,
+        )
+
+        if source.selectors and source.source_type.value == "html":
+            scraper.css_selector = source.selectors.get("content")
+            if "exclude" in source.selectors:
+                scraper.exclude_selectors = source.selectors["exclude"]
+
+        articles = await scraper.fetch(source_id, source.url)
+
+        new_articles = 0
+
+        for scraped in articles:
+            article = _store_article(db, source_id, scraped)
+            if article:
+                new_articles += 1
+
+        source_repo.record_success(source_id)
+        source_repo.update_last_fetched(source_id)
+        db.commit()
+
+        logger.info(f"Fetched {len(articles)} articles from {source.name}, new: {new_articles}")
+
+        return {
+            "status": "success",
+            "source_id": source_id,
+            "articles_fetched": len(articles),
+            "articles_new": new_articles,
+        }
+
+    except Exception as e:
+        db.rollback()
+        logger.exception(f"Fetch failed for source {source_id}: {e}")
+
+        source_repo = SourceRepository(db)
+        source_repo.increment_failure(source_id, str(e))
+
+        alert_repo = AlertRepository(db)
+        alert_repo.create_alert(
+            alert_type="fetch_failed",
+            severity=(
+                "warning" if source_repo.get(source_id).consecutive_failures < 3 else "critical"
+            ),
+            message=f"Fetch failed: {str(e)}",
+            source_id=source_id,
+        )
+        db.commit()
+
+        raise
+
+    finally:
+        db.close()
+
+
+def _store_article(db: Session, source_id: str, scraped: ScrapedArticle) -> Article | None:
+    existing = db.execute(
+        select(Article).where(Article.url == scraped.url),
+    ).scalar_one_or_none()
+
+    if existing:
+        existing.content = scraped.content or existing.content
+        existing.summary = scraped.summary or existing.summary
+        existing.author = scraped.author or existing.author
+        existing.published_at = scraped.published_at or existing.published_at
+        existing.metadata = scraped.metadata or existing.metadata
+        existing.fetched_at = datetime.now(UTC)
+        existing.word_count = (
+            len(scraped.content.split()) if scraped.content else existing.word_count
+        )
+        return existing
+
+    article = Article(
+        source_id=source_id,
+        title=scraped.title,
+        url=scraped.url,
+        content=scraped.content,
+        author=scraped.author,
+        published_at=scraped.published_at,
+        fetched_at=datetime.now(UTC),
+        language=scraped.metadata.get("language", "pl") if scraped.metadata else "pl",
+        word_count=len(scraped.content.split()) if scraped.content else 0,
+        raw_html=scraped.metadata.get("raw_html") if scraped.metadata else None,
+        metadata=scraped.metadata,
+    )
+    db.add(article)
+    db.flush()
+    return article
+
+
+@shared_task(name="app.workers.tasks.fetch.fetch_due_sources")
+def fetch_due_sources() -> dict[str, Any]:
+    db = SessionLocal()
+    try:
+        source_repo = SourceRepository(db)
+        due_sources = source_repo.get_due_sources(limit=50)
+
+        if not due_sources:
+            return {"status": "completed", "sources_checked": 0, "sources_triggered": 0}
+
+        triggered = 0
+        for source in due_sources:
+            fetch_source.delay(str(source.id))
+            triggered += 1
+
+        return {
+            "status": "completed",
+            "sources_checked": len(due_sources),
+            "sources_triggered": triggered,
+        }
+    finally:
+        db.close()
+
+
+@shared_task(name="app.workers.tasks.fetch.fetch_all_active")
+def fetch_all_active_sources() -> dict[str, Any]:
+    db = SessionLocal()
+    try:
+        source_repo = SourceRepository(db)
+        sources = source_repo.list(
+            status=SourceStatus.ACTIVE,
+            limit=100,
+        )
+
+        triggered = 0
+        for source in sources:
+            fetch_source.delay(str(source.id))
+            triggered += 1
+
+        return {
+            "status": "completed",
+            "sources_found": len(sources),
+            "sources_triggered": triggered,
+        }
+    finally:
+        db.close()
+
+
+@shared_task(name="app.workers.tasks.fetch.test_source")
+def test_source_fetch(source_id: str) -> dict[str, Any]:
+    return asyncio.run(_test_source_async(source_id))
+
+
+async def _test_source_async(source_id: str) -> dict[str, Any]:
+    db = SessionLocal()
+    try:
+        source_repo = SourceRepository(db)
+        source = source_repo.get(source_id)
+        if not source:
+            return {"success": False, "error": "Source not found"}
+
+        scraper_cls = ScraperRegistry.get(source.source_type.value)
+        if not scraper_cls:
+            return {"success": False, "error": f"No scraper for type: {source.source_type.value}"}
+
+        settings = get_settings()
+        scraper = scraper_cls(
+            timeout=10,
+            user_agent=settings.scraper.user_agent,
+        )
+
+        if source.selectors and source.source_type.value == "html":
+            scraper.css_selector = source.selectors.get("content")
+
+        articles = await scraper.fetch(source_id, source.url)
+
+        return {
+            "success": True,
+            "articles_count": len(articles),
+            "sample": [{"title": a.title[:100], "url": a.url} for a in articles[:3]],
+        }
+    except Exception as e:
+        return {"success": False, "error": str(e)}
+    finally:
+        db.close()
