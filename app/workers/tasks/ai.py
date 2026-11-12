@@ -1,22 +1,56 @@
 import asyncio
 import logging
 import time
+from datetime import UTC, datetime
 from typing import Any
 
-from celery import shared_task
-from sqlalchemy import select
+from sqlalchemy import func, select
 
 from app.ai.classifier import classify_article
 from app.ai.summarizer import summarize_article
 from app.config import get_settings
-from app.db.models import Article, Category, Summary
+from app.db.models import (
+    AppSetting, Article, ArticleCategory, Category, CategorySummary, ReportSchedule, Summary,
+    UserPreference,
+)
 from app.db.repositories.alert import AlertRepository
 from app.db.session import SessionLocal
+from app.workers.celery_app import celery_app
 
 logger = logging.getLogger(__name__)
+ARTICLE_LOCK_TTL_SECONDS = 1800
+SUMMARY_LOCK_TTL_SECONDS = 1800
 
 
-@shared_task(
+def _article_lock(article_id: str):
+    import redis
+
+    client = redis.Redis.from_url(str(get_settings().redis.url), decode_responses=True)
+    key = f"agent-news:ai:article:{article_id}"
+    acquired = bool(client.set(key, "1", nx=True, ex=ARTICLE_LOCK_TTL_SECONDS))
+    return client, key, acquired
+
+
+def _summary_lock(period: str, force: bool = False):
+    import redis
+
+    client = redis.Redis.from_url(str(get_settings().redis.url), decode_responses=True)
+    lock_scope = "manual" if force else "scheduled"
+    key = f"agent-news:ai:category-summaries:{period}:{lock_scope}"
+    acquired = bool(client.set(key, "1", nx=True, ex=SUMMARY_LOCK_TTL_SECONDS))
+    return client, key, acquired
+
+
+def _classification_lock():
+    import redis
+
+    client = redis.Redis.from_url(str(get_settings().redis.url), decode_responses=True)
+    key = "agent-news:ai:title-classification"
+    acquired = bool(client.set(key, "1", nx=True, ex=ARTICLE_LOCK_TTL_SECONDS))
+    return client, key, acquired
+
+
+@celery_app.task(
     bind=True,
     name="app.workers.tasks.ai.process_article",
     autoretry_for=(Exception,),
@@ -24,11 +58,17 @@ logger = logging.getLogger(__name__)
     retry_backoff_max=600,
     retry_kwargs={"max_retries": 3},
 )
-def process_article(self, article_id: str) -> dict[str, Any]:
-    return asyncio.run(_process_article_async(article_id))
+def process_article(self, article_id: str, force: bool = False) -> dict[str, Any]:
+    client, lock_key, acquired = _article_lock(article_id)
+    if not acquired:
+        return {"status": "skipped", "reason": "already queued", "article_id": article_id}
+    try:
+        return asyncio.run(_process_article_async(article_id, force=force))
+    finally:
+        client.delete(lock_key)
 
 
-async def _process_article_async(article_id: str) -> dict[str, Any]:
+async def _process_article_async(article_id: str, force: bool = False) -> dict[str, Any]:
     start_time = time.time()
     db = SessionLocal()
 
@@ -37,7 +77,7 @@ async def _process_article_async(article_id: str) -> dict[str, Any]:
         if not article:
             raise ValueError(f"Article {article_id} not found")
 
-        if article.summary and article.key_points:
+        if article.summary and not force:
             return {
                 "status": "skipped",
                 "reason": "already processed",
@@ -51,45 +91,75 @@ async def _process_article_async(article_id: str) -> dict[str, Any]:
         ]
 
         settings = get_settings()
-        provider = settings.ai.default_provider
-        model = settings.ai.default_model
+        saved = {item.key: item.value for item in db.execute(select(AppSetting)).scalars().all()}
+        provider = saved.get("ai.default_provider", settings.ai.default_provider)
+        model = saved.get("ai.default_model", settings.ai.default_model)
+        language = saved.get("ai.summary_language", settings.ai.summary_language)
 
-        classification = await classify_article(
-            article.title,
-            article.content or "",
-            category_list,
-            provider=provider,
-            model=model,
-        )
+        article_categories = db.execute(
+            select(Category)
+            .join(ArticleCategory, ArticleCategory.category_id == Category.id)
+            .where(ArticleCategory.article_id == article.id),
+        ).scalars().all()
 
-        for cat_data in classification:
-            category = next((c for c in categories if c.name == cat_data["name"]), None)
-            if category:
-                from app.db.models import ArticleCategory
-
-                existing = db.execute(
-                    select(ArticleCategory).where(
-                        ArticleCategory.article_id == article_id,
-                        ArticleCategory.category_id == category.id,
-                    ),
-                ).scalar_one_or_none()
-                if not existing:
-                    db.add(
-                        ArticleCategory(
-                            article_id=article_id,
-                            category_id=category.id,
-                            confidence=cat_data["confidence"],
-                            assigned_by="ai",
+        if not article_categories:
+            classification = await classify_article(
+                article.title,
+                "",
+                category_list,
+                provider=provider,
+                model=model,
+            )
+            for cat_data in classification:
+                category = next((c for c in categories if c.name == cat_data["name"]), None)
+                if category:
+                    existing = db.execute(
+                        select(ArticleCategory).where(
+                            ArticleCategory.article_id == article_id,
+                            ArticleCategory.category_id == category.id,
                         ),
-                    )
+                    ).scalar_one_or_none()
+                    if not existing:
+                        db.add(
+                            ArticleCategory(
+                                article_id=article_id,
+                                category_id=category.id,
+                                confidence=cat_data["confidence"],
+                                assigned_by="ai",
+                            ),
+                        )
+            article.ai_classified_at = datetime.now(UTC)
+            db.commit()
+            article_categories = db.execute(
+                select(Category)
+                .join(ArticleCategory, ArticleCategory.category_id == Category.id)
+                .where(ArticleCategory.article_id == article.id),
+            ).scalars().all()
+        elif article.ai_classified_at is None:
+            article.ai_classified_at = datetime.now(UTC)
+            db.commit()
+
+        preferred_category_ids = set(
+            db.execute(select(UserPreference.category_id).distinct()).scalars().all(),
+        )
+        article_category_ids = {category.id for category in article_categories}
+        if not preferred_category_ids or not (article_category_ids & preferred_category_ids):
+            return {
+                "status": "skipped",
+                "reason": "not_in_preferences",
+                "article_id": article_id,
+                "categories": [c.name for c in article_categories],
+            }
 
         summary_data = await summarize_article(
             article.title,
             article.content or "",
+            provider=provider,
+            model=model,
+            language=language,
         )
 
         article.summary = summary_data.get("summary")
-        article.key_points = summary_data.get("key_points", [])
 
         summary = Summary(
             article_id=article.id,
@@ -110,7 +180,7 @@ async def _process_article_async(article_id: str) -> dict[str, Any]:
         return {
             "status": "success",
             "article_id": article_id,
-            "categories": [c["name"] for c in classification],
+            "categories": [c.name for c in article_categories],
             "summary_length": len(summary_data.get("summary", "")),
             "processing_time_ms": int((time.time() - start_time) * 1000),
         }
@@ -134,34 +204,412 @@ async def _process_article_async(article_id: str) -> dict[str, Any]:
         db.close()
 
 
-@shared_task(name="app.workers.tasks.ai.process_unprocessed")
+async def _classify_pending_titles(limit: int) -> int:
+    db = SessionLocal()
+    classified = 0
+
+    try:
+        settings = get_settings()
+        saved = {item.key: item.value for item in db.execute(select(AppSetting)).scalars().all()}
+        provider = saved.get("ai.default_provider", settings.ai.default_provider)
+        model = saved.get("ai.default_model", settings.ai.default_model)
+
+        categories = db.execute(select(Category).where(Category.is_active)).scalars().all()
+        if not categories:
+            return 0
+        category_list = [
+            {"name": c.name, "description": c.description, "keywords": c.keywords}
+            for c in categories
+        ]
+
+        articles = db.execute(
+            select(Article)
+            .where(Article.ai_classified_at.is_(None))
+            .order_by(Article.fetched_at.asc())
+            .limit(limit),
+        ).scalars().all()
+
+        for article in articles:
+            try:
+                has_categories = db.execute(
+                    select(ArticleCategory.category_id)
+                    .where(ArticleCategory.article_id == article.id)
+                    .limit(1),
+                ).first()
+                if not has_categories:
+                    classification = await classify_article(
+                        article.title,
+                        "",
+                        category_list,
+                        provider=provider,
+                        model=model,
+                    )
+                    for cat_data in classification:
+                        category = next((c for c in categories if c.name == cat_data["name"]), None)
+                        if not category:
+                            continue
+                        existing = db.execute(
+                            select(ArticleCategory).where(
+                                ArticleCategory.article_id == article.id,
+                                ArticleCategory.category_id == category.id,
+                            ),
+                        ).scalar_one_or_none()
+                        if not existing:
+                            db.add(
+                                ArticleCategory(
+                                    article_id=article.id,
+                                    category_id=category.id,
+                                    confidence=cat_data["confidence"],
+                                    assigned_by="ai",
+                                ),
+                            )
+                article.ai_classified_at = datetime.now(UTC)
+                db.commit()
+                classified += 1
+            except Exception as exc:
+                db.rollback()
+                logger.error(
+                    "Title classification failed for article %s: %s",
+                    article.id,
+                    exc,
+                )
+
+        return classified
+    finally:
+        db.close()
+
+
+@celery_app.task(name="app.workers.tasks.ai.process_unprocessed")
 def process_unprocessed_articles(limit: int = 50) -> dict[str, Any]:
+    client, lock_key, lock_acquired = _classification_lock()
+    try:
+        classified = asyncio.run(_classify_pending_titles(limit)) if lock_acquired else 0
+    finally:
+        if lock_acquired:
+            client.delete(lock_key)
+
     db = SessionLocal()
     try:
-        articles = (
-            db.execute(select(Article).where(Article.summary.is_(None)).limit(limit))
-            .scalars()
-            .all()
+        preferred_category_ids = set(
+            db.execute(select(UserPreference.category_id).distinct()).scalars().all(),
         )
+        if not preferred_category_ids:
+            return {
+                "status": "completed",
+                "classified": classified,
+                "articles_found": 0,
+                "articles_queued": 0,
+                "reason": "no preferences",
+            }
 
-        if not articles:
-            return {"status": "completed", "articles_found": 0, "articles_queued": 0}
+        article_ids = db.execute(
+            select(Article.id)
+            .join(ArticleCategory, ArticleCategory.article_id == Article.id)
+            .where(
+                Article.summary.is_(None),
+                Article.ai_classified_at.is_not(None),
+                ArticleCategory.category_id.in_(preferred_category_ids),
+            )
+            .group_by(Article.id)
+            .order_by(func.min(Article.fetched_at).asc())
+            .limit(limit),
+        ).scalars().all()
+
+        if not article_ids:
+            return {
+                "status": "completed",
+                "classified": classified,
+                "articles_found": 0,
+                "articles_queued": 0,
+            }
+
+        priorities = dict(
+            db.execute(
+                select(
+                    ArticleCategory.article_id,
+                    func.max(Category.processing_priority),
+                )
+                .join(Category, Category.id == ArticleCategory.category_id)
+                .where(
+                    ArticleCategory.article_id.in_(article_ids),
+                    ArticleCategory.category_id.in_(preferred_category_ids),
+                )
+                .group_by(ArticleCategory.article_id),
+            ).all(),
+        )
 
         from app.workers.tasks.ai import process_article
 
-        for article in articles:
-            process_article.delay(str(article.id))
+        for article_id in article_ids:
+            process_article.apply_async(
+                args=[str(article_id)],
+                priority=priorities.get(article_id, 5),
+            )
 
         return {
             "status": "completed",
-            "articles_found": len(articles),
-            "articles_queued": len(articles),
+            "classified": classified,
+            "articles_found": len(article_ids),
+            "articles_queued": len(article_ids),
         }
     finally:
         db.close()
 
 
-@shared_task(name="app.workers.tasks.ai.regenerate_summary")
+@celery_app.task(name="app.workers.tasks.ai.generate_category_summaries")
+def generate_category_summaries(period: str = "24h", force: bool = False) -> dict[str, Any]:
+    client, lock_key, acquired = _summary_lock(period, force=force)
+    if not acquired:
+        return {"status": "skipped", "reason": "already queued", "period": period}
+    try:
+        result = asyncio.run(_generate_category_summaries_async(period, force=force))
+        result["force"] = force
+        return result
+    finally:
+        client.delete(lock_key)
+
+
+async def _generate_category_summaries_async(
+    period: str, force: bool = False
+) -> dict[str, Any]:
+    db = SessionLocal()
+    try:
+        settings = get_settings()
+        saved = {item.key: item.value for item in db.execute(select(AppSetting)).scalars().all()}
+        provider = saved.get("ai.default_provider", settings.ai.default_provider)
+        model = saved.get("ai.default_model", settings.ai.default_model)
+        categories = db.execute(select(Category).where(Category.is_active)).scalars().all()
+        since = __import__("datetime").datetime.now(__import__("datetime").UTC)
+        if period == "24h":
+            since -= __import__("datetime").timedelta(hours=24)
+        elif period == "7d":
+            since -= __import__("datetime").timedelta(days=7)
+        for category in categories:
+            articles = db.execute(
+                select(Article)
+                .join(ArticleCategory)
+                .where(
+                    ArticleCategory.category_id == category.id,
+                    Article.fetched_at >= since,
+                )
+                .order_by(Article.fetched_at.desc())
+                .limit(50)
+            ).scalars().all()
+            if not articles:
+                continue
+            existing = db.execute(
+                select(CategorySummary).where(
+                    CategorySummary.category_id == category.id,
+                    CategorySummary.period == period,
+                )
+            ).scalar_one_or_none()
+            article_ids = sorted(str(article.id) for article in articles)
+            if existing and not force and existing.article_ids == article_ids:
+                continue
+            content = "\n\n".join(f"{a.title}\n{a.summary or a.content or ''}" for a in articles)
+            result = await summarize_article(
+                category.name,
+                content[:2800],
+                provider=provider,
+                model=model,
+                language=saved.get("ai.summary_language", settings.ai.summary_language),
+            )
+            if existing:
+                existing.summary_text = result.get("summary", "")
+                existing.key_points = result.get("key_points", [])
+                existing.article_ids = article_ids
+            else:
+                db.add(CategorySummary(
+                    category_id=category.id,
+                    period=period,
+                    summary_text=result.get("summary", ""),
+                    key_points=result.get("key_points", []),
+                    article_ids=article_ids,
+                ))
+        preferences = db.execute(
+            select(UserPreference).where(UserPreference.user_id == "anonymous")
+        ).scalars().all()
+        preference_weights = {
+            str(preference.category_id): preference.weight for preference in preferences
+        }
+        weighted = []
+        for category in categories:
+            category_summary = db.execute(
+                select(CategorySummary).where(
+                    CategorySummary.category_id == category.id,
+                    CategorySummary.period == period,
+                )
+            ).scalar_one_or_none()
+            if category_summary:
+                weighted.append((
+                    preference_weights.get(str(category.id), 0),
+                    category.processing_priority,
+                    category.name,
+                    category_summary.summary_text,
+                ))
+        if weighted:
+            aggregate_input = "\n\n".join(
+                (
+                    f"[Preferencja użytkownika: {preference_weight}/10] "
+                    f"[Priorytet kategorii: {priority}] {name}: {text}"
+                    if preference_weight > 0
+                    else f"[Priorytet kategorii: {priority}] {name}: {text}"
+                )
+                for preference_weight, priority, name, text in
+                sorted(weighted, key=lambda item: (item[0], item[1]), reverse=True)
+            )
+            aggregate_article_ids = sorted(
+                article_id
+                for summary in db.execute(
+                    select(CategorySummary).where(
+                        CategorySummary.period == period,
+                        CategorySummary.category_id.is_not(None),
+                    )
+                ).scalars()
+                for article_id in summary.article_ids
+            )
+            existing = db.execute(
+                select(CategorySummary).where(
+                    CategorySummary.category_id.is_(None),
+                    CategorySummary.period == period,
+                )
+            ).scalar_one_or_none()
+            if existing and not force and existing.article_ids == aggregate_article_ids:
+                db.commit()
+                return {
+                    "status": "skipped",
+                    "reason": "article list unchanged",
+                    "period": period,
+                    "categories_processed": 0,
+                }
+            result = await summarize_article(
+                "Raport zbiorczy",
+                aggregate_input[:2800],
+                provider=provider,
+                model=model,
+                language=saved.get("ai.summary_language", settings.ai.summary_language),
+            )
+            if existing:
+                existing.summary_text = result.get("summary", "")
+                existing.key_points = result.get("key_points", [])
+                existing.article_ids = aggregate_article_ids
+            else:
+                db.add(CategorySummary(
+                    category_id=None,
+                    period=period,
+                    summary_text=result.get("summary", ""),
+                    key_points=result.get("key_points", []),
+                    article_ids=aggregate_article_ids,
+                ))
+        db.commit()
+        return {"status": "success", "period": period, "categories_processed": len(categories)}
+    finally:
+        db.close()
+
+
+@celery_app.task(name="app.workers.tasks.ai.send_report_email")
+def send_report_email(recipient: str | None = None, period: str = "24h") -> dict[str, Any]:
+    from email.message import EmailMessage
+    import smtplib
+
+    db = SessionLocal()
+    try:
+        summaries = db.execute(
+            select(CategorySummary).where(CategorySummary.period == period)
+        ).scalars().all()
+        settings = get_settings()
+        saved = {item.key: item.value for item in db.execute(select(AppSetting)).scalars().all()}
+        recipient = recipient or saved.get("email.recipient") or settings.email.recipient
+        if not recipient:
+            schedule = db.execute(select(ReportSchedule).limit(1)).scalar_one_or_none()
+            recipient = schedule.recipient if schedule else None
+        if not recipient:
+            raise ValueError("Brak adresu odbiorcy raportu (ustaw SMTP_TO)")
+        message = EmailMessage()
+        message["Subject"] = f"Agent News - raport {period}"
+        message["From"] = saved.get("email.sender") or settings.email.sender
+        message["To"] = recipient
+        message.set_content("\n\n".join(
+            f"{s.category.name if s.category else 'Wszystkie'}\n{s.summary_text}"
+            for s in summaries
+        ) or "Brak podsumowań dla wybranego okresu.")
+        host = saved.get("email.host") or settings.email.host
+        port = int(saved.get("email.port") or settings.email.port)
+        username = saved.get("email.username") or settings.email.username
+        password = saved.get("email.password") or (
+            settings.email.password.get_secret_value() if settings.email.password else ""
+        )
+        use_tls = (saved.get("email.use_tls") or str(settings.email.use_tls)).lower() == "true"
+        with smtplib.SMTP(host, port, timeout=30) as smtp:
+            if use_tls:
+                smtp.starttls()
+            if username:
+                smtp.login(username, password)
+            smtp.send_message(message)
+        return {"status": "sent", "recipient": recipient, "period": period}
+    finally:
+        db.close()
+
+
+@celery_app.task(name="app.workers.tasks.ai.send_due_reports")
+def send_due_reports() -> dict[str, Any]:
+    from datetime import UTC, datetime, timedelta
+    db = SessionLocal()
+    try:
+        now = datetime.now(UTC)
+        schedules = db.execute(
+            select(ReportSchedule).where(
+                ReportSchedule.enabled, ReportSchedule.next_send_at <= now
+            )
+        ).scalars().all()
+        for schedule in schedules:
+            from celery import chain
+
+            logger.info(
+                "Queueing scheduled report recipient=%s period=%s",
+                schedule.recipient,
+                schedule.period,
+            )
+            chain(
+                generate_category_summaries.si(schedule.period),
+                send_report_email.si(schedule.recipient, schedule.period),
+            ).delay()
+            schedule.next_send_at = now + timedelta(minutes=schedule.interval_minutes)
+        db.commit()
+        return {"status": "queued", "reports": len(schedules)}
+    finally:
+        db.close()
+
+
+@celery_app.task(name="app.workers.tasks.ai.generate_scheduled_summaries")
+def generate_scheduled_summaries() -> dict[str, Any]:
+    from datetime import UTC, datetime, timedelta
+
+    db = SessionLocal()
+    try:
+        saved = {item.key: item.value for item in db.execute(select(AppSetting)).scalars().all()}
+        if saved.get("summary.schedule.enabled", "false").lower() != "true":
+            return {"status": "disabled"}
+        interval = max(15, int(saved.get("summary.schedule.interval_minutes", "1440")))
+        now = datetime.now(UTC)
+        next_run_raw = saved.get("summary.schedule.next_run_at")
+        if next_run_raw and datetime.fromisoformat(next_run_raw) > now:
+            return {"status": "not_due"}
+        period = saved.get("summary.schedule.period", "24h")
+        setting = db.get(AppSetting, "summary.schedule.next_run_at")
+        next_run = now + timedelta(minutes=interval)
+        if setting:
+            setting.value = next_run.isoformat()
+        else:
+            db.add(AppSetting(key="summary.schedule.next_run_at", value=next_run.isoformat()))
+        db.commit()
+        generate_category_summaries.delay(period, force=False)
+        return {"status": "queued", "period": period, "next_run_at": next_run.isoformat()}
+    finally:
+        db.close()
+
+
+@celery_app.task(name="app.workers.tasks.ai.regenerate_summary")
 def regenerate_summary(article_id: str, provider: str = None, model: str = None) -> dict[str, Any]:
     return asyncio.run(_regenerate_summary_async(article_id, provider, model))
 
@@ -180,10 +628,15 @@ async def _regenerate_summary_async(
             article.content or "",
             provider=provider,
             model=model,
+            language=(
+                {
+                    item.key: item.value
+                    for item in db.execute(select(AppSetting)).scalars().all()
+                }.get("ai.summary_language", get_settings().ai.summary_language)
+            ),
         )
 
         article.summary = summary_data.get("summary")
-        article.key_points = summary_data.get("key_points", [])
 
         from app.db.models import Summary
 
