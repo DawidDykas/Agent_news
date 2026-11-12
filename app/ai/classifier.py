@@ -1,4 +1,5 @@
 from typing import TYPE_CHECKING
+import logging
 
 from langchain_core.output_parsers import JsonOutputParser
 from pydantic import BaseModel, Field
@@ -6,6 +7,8 @@ from pydantic import BaseModel, Field
 from app.ai.prompts import classification_prompt
 from app.ai.providers import LLMProviderFactory
 from app.config import get_settings
+
+logger = logging.getLogger(__name__)
 
 if TYPE_CHECKING:
     from langchain_core.runnables import Runnable
@@ -17,7 +20,7 @@ class CategoryClassification(BaseModel):
 
 
 class ClassificationResult(BaseModel):
-    categories: list[CategoryClassification] = Field(min_length=1)
+    categories: list[CategoryClassification] = Field(max_length=5)
 
 
 class Classifier:
@@ -63,8 +66,27 @@ class Classifier:
             },
         )
 
+        categories_result = result if isinstance(result, list) else result.get("categories", [])
+        validated = ClassificationResult.model_validate({"categories": categories_result})
+        available_names = {category["name"]: category["name"] for category in categories}
+        normalized_names = {name.casefold(): name for name in available_names}
+        unknown_names = set()
+        known_categories = []
+        for category in validated.categories:
+            canonical_name = normalized_names.get(category.name.strip().casefold())
+            if canonical_name is None:
+                unknown_names.add(category.name)
+                continue
+            known_categories.append(
+                category.model_copy(update={"name": canonical_name}),
+            )
+        if unknown_names:
+            logger.warning(
+                "Model returned unknown categories; ignoring them: %s",
+                sorted(unknown_names),
+            )
         return [
-            {"name": c["name"], "confidence": c["confidence"]} for c in result.get("categories", [])
+            category.model_dump() for category in known_categories
         ]
 
 
