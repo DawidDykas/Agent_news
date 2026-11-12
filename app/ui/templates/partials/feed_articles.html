@@ -81,11 +81,10 @@
                 </svg>
                 Czytaj oryginał
             </a>
-            <button 
-                hx-post="/api/v1/ai/process/{{ article.id }}"
-                hx-target="#toast-container"
+            <button
+                onclick="processFeedArticle('{{ article.id }}', this)"
                 class="px-4 py-2 bg-purple-600 text-white rounded-lg font-medium hover:bg-purple-700 transition-colors text-sm flex items-center gap-2"
-                {% if article.summary %}disabled{% endif %}>
+                >
                 <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="2">
                     <path stroke-linecap="round" stroke-linejoin="round" d="M13 10V3L4 14h7v7l9-11h-7z" />
                 </svg>

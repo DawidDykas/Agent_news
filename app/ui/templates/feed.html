@@ -119,11 +119,10 @@
                         </svg>
                         Czytaj oryginał
                     </a>
-                    <button 
-                        hx-post="/api/v1/ai/process/{{ article.id }}"
-                        hx-target="#toast-container"
+                    <button
+                        onclick="processFeedArticle('{{ article.id }}', this)"
                         class="px-4 py-2 bg-purple-600 text-white rounded-lg font-medium hover:bg-purple-700 transition-colors text-sm flex items-center gap-2"
-                        {% if article.summary %}disabled{% endif %}>
+                        >
                         <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="2">
                             <path stroke-linecap="round" stroke-linejoin="round" d="M13 10V3L4 14h7v7l9-11h-7z" />
                         </svg>
@@ -174,7 +173,7 @@
         </p>
         <div class="flex gap-2">
             <button 
-                hx-get="/feed/partial?limit={{ pagination.limit }}&offset={{ [0, pagination.offset - pagination.limit]|max }}&category={{ request.args.get('category', '') }}"
+                hx-get="/feed/partial?limit={{ pagination.limit }}&offset={{ [0, pagination.offset - pagination.limit]|max }}&category={{ request.query_params.get('category', '') }}"
                 hx-target="#feed-container"
                 hx-push-url="true"
                 class="px-3 py-1.5 text-sm border border-gray-300 rounded-lg text-gray-700 hover:bg-gray-50 disabled:opacity-50 disabled:cursor-not-allowed"
@@ -182,7 +181,7 @@
                 Poprzednie
             </button>
             <button 
-                hx-get="/feed/partial?limit={{ pagination.limit }}&offset={{ pagination.offset + pagination.limit }}&category={{ request.args.get('category', '') }}"
+                hx-get="/feed/partial?limit={{ pagination.limit }}&offset={{ pagination.offset + pagination.limit }}&category={{ request.query_params.get('category', '') }}"
                 hx-target="#feed-container"
                 hx-push-url="true"
                 class="px-3 py-1.5 text-sm border border-gray-300 rounded-lg text-gray-700 hover:bg-gray-50 disabled:opacity-50 disabled:cursor-not-allowed"
@@ -212,52 +211,40 @@
     <div id="toast-container" class="fixed bottom-4 right-4 z-50 space-y-2"></div>
 </div>
 
+{% endblock %}
+
 {% block scripts %}
 <script>
-    // Toast notifications
-    document.body.addEventListener('htmx:afterRequest', (evt) => {
-        if (evt.detail.xhr.status >= 200 && evt.detail.xhr.status < 300) {
-            try {
-                const response = JSON.parse(evt.detail.xhr.responseText);
-                if (response.message) {
-                    showToast(response.message, 'success');
+    async function processFeedArticle(articleId, button) {
+        const original = button.textContent.trim();
+        button.disabled = true;
+        button.textContent = 'Kolejka...';
+        try {
+            const response = await fetch(`/api/v1/ai/process/${articleId}?force=true`, {method: 'POST'});
+            const data = await response.json();
+            if (!response.ok) throw new Error(data.detail || 'Nie można rozpocząć przetwarzania');
+            let status = 'PENDING';
+            while (['PENDING', 'STARTED', 'RETRY'].includes(status)) {
+                const taskResponse = await fetch(`/api/v1/ai/task/${data.task_id}`);
+                const task = await taskResponse.json();
+                status = task.status;
+                button.textContent = status === 'STARTED' ? 'Przetwarzanie...' : 'W kolejce...';
+                if (status === 'SUCCESS') {
+                    button.textContent = 'Gotowe';
+                    setTimeout(() => window.location.reload(), 500);
+                    return;
                 }
-            } catch (e) {}
-        } else if (evt.detail.xhr.status >= 400) {
-            try {
-                const response = JSON.parse(evt.detail.xhr.responseText);
-                if (response.error?.message) {
-                    showToast(response.error.message, 'error');
-                }
-            } catch (e) {
-                showToast('Wystąpił błąd', 'error');
+                if (status === 'FAILURE') throw new Error(task.traceback || 'Przetwarzanie zakończone błędem');
+                await new Promise(resolve => setTimeout(resolve, 1000));
             }
+        } catch (error) {
+            button.textContent = error.message;
+            setTimeout(() => {
+                button.textContent = original;
+                button.disabled = false;
+            }, 5000);
         }
-    });
-
-    function showToast(message, type = 'info') {
-        const container = document.getElementById('toast-container') || createToastContainer();
-        const toast = document.createElement('div');
-        toast.className = `px-4 py-3 rounded-lg shadow-lg text-white animate-slide-in ${
-            type === 'success' ? 'bg-green-600' : 
-            type === 'error' ? 'bg-red-600' : 
-            type === 'warning' ? 'bg-yellow-600' : 'bg-blue-600'
-        }`;
-        toast.textContent = message;
-        document.getElementById('toast-container').appendChild(toast);
-        
-        setTimeout(() => {
-            toast.classList.add('opacity-0', 'transition-opacity', 'duration-300');
-            setTimeout(() => toast.remove(), 300);
-        }, 3000);
     }
 
-    function createToastContainer() {
-        const container = document.createElement('div');
-        container.id = 'toast-container';
-        container.className = 'fixed bottom-4 right-4 z-50 space-y-2';
-        document.body.appendChild(container);
-        return container;
-    }
 </script>
 {% endblock %}
