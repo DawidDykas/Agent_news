@@ -291,6 +291,27 @@ The UI includes:
 - **Settings** — AI provider/model, summary language, SMTP, report schedules,
   and processing options.
 
+### Screenshots
+
+| Dashboard | Personalized feed |
+| --- | --- |
+| ![Dashboard](docs/screenshots/dashboard.png) | ![Personalized feed](docs/screenshots/feed.png) |
+| **Articles** | **AI settings** |
+| ![Articles](docs/screenshots/articles.png) | ![AI settings](docs/screenshots/settings.png) |
+
+<details>
+<summary>More screenshots</summary>
+
+| Sources | Categories |
+| --- | --- |
+| ![Sources](docs/screenshots/sources.png) | ![Categories](docs/screenshots/categories.png) |
+| **Preferences** | **Summaries** |
+| ![Preferences](docs/screenshots/preferences.png) | ![Summaries](docs/screenshots/summaries.png) |
+| **Article detail** | |
+| ![Article detail](docs/screenshots/article-detail.png) | |
+
+</details>
+
 ## REST API
 
 Interactive documentation is available at `/docs`. The API is organized under
