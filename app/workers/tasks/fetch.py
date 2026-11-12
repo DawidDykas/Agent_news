@@ -3,7 +3,6 @@ import logging
 from datetime import UTC, datetime
 from typing import Any
 
-from celery import shared_task
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
@@ -13,11 +12,12 @@ from app.db.repositories.alert import AlertRepository
 from app.db.repositories.source import SourceRepository
 from app.db.session import SessionLocal
 from app.scrapers import ScrapedArticle, ScraperRegistry
+from app.workers.celery_app import celery_app
 
 logger = logging.getLogger(__name__)
 
 
-@shared_task(
+@celery_app.task(
     bind=True,
     name="app.workers.tasks.fetch.fetch_source",
     autoretry_for=(Exception,),
@@ -25,11 +25,11 @@ logger = logging.getLogger(__name__)
     retry_backoff_max=600,
     retry_kwargs={"max_retries": 3},
 )
-def fetch_source(self, source_id: str) -> dict[str, Any]:
-    return asyncio.run(_fetch_source_async(source_id))
+def fetch_source(self, source_id: str, force: bool = False) -> dict[str, Any]:
+    return asyncio.run(_fetch_source_async(source_id, force=force))
 
 
-async def _fetch_source_async(source_id: str) -> dict[str, Any]:
+async def _fetch_source_async(source_id: str, force: bool = False) -> dict[str, Any]:
     settings = get_settings()
     db = SessionLocal()
 
@@ -41,10 +41,10 @@ async def _fetch_source_async(source_id: str) -> dict[str, Any]:
         if not source:
             raise ValueError(f"Source {source_id} not found")
 
-        if source.status != SourceStatus.ACTIVE:
+        if not force and source.status != SourceStatus.ACTIVE:
             return {"status": "skipped", "reason": "source not active"}
 
-        if source.consecutive_failures >= source.max_failures_before_alert:
+        if not force and source.consecutive_failures >= source.max_failures_before_alert:
             source.status = SourceStatus.ERROR
             db.flush()
             return {"status": "skipped", "reason": "max failures reached"}
@@ -116,10 +116,9 @@ def _store_article(db: Session, source_id: str, scraped: ScrapedArticle) -> Arti
 
     if existing:
         existing.content = scraped.content or existing.content
-        existing.summary = scraped.summary or existing.summary
         existing.author = scraped.author or existing.author
         existing.published_at = scraped.published_at or existing.published_at
-        existing.metadata = scraped.metadata or existing.metadata
+        existing.article_meta = scraped.metadata or existing.article_meta
         existing.fetched_at = datetime.now(UTC)
         existing.word_count = (
             len(scraped.content.split()) if scraped.content else existing.word_count
@@ -137,14 +136,14 @@ def _store_article(db: Session, source_id: str, scraped: ScrapedArticle) -> Arti
         language=scraped.metadata.get("language", "pl") if scraped.metadata else "pl",
         word_count=len(scraped.content.split()) if scraped.content else 0,
         raw_html=scraped.metadata.get("raw_html") if scraped.metadata else None,
-        metadata=scraped.metadata,
+        article_meta=scraped.metadata,
     )
     db.add(article)
     db.flush()
     return article
 
 
-@shared_task(name="app.workers.tasks.fetch.fetch_due_sources")
+@celery_app.task(name="app.workers.tasks.fetch.fetch_due_sources")
 def fetch_due_sources() -> dict[str, Any]:
     db = SessionLocal()
     try:
@@ -168,7 +167,7 @@ def fetch_due_sources() -> dict[str, Any]:
         db.close()
 
 
-@shared_task(name="app.workers.tasks.fetch.fetch_all_active")
+@celery_app.task(name="app.workers.tasks.fetch.fetch_all_active")
 def fetch_all_active_sources() -> dict[str, Any]:
     db = SessionLocal()
     try:
@@ -192,7 +191,7 @@ def fetch_all_active_sources() -> dict[str, Any]:
         db.close()
 
 
-@shared_task(name="app.workers.tasks.fetch.test_source")
+@celery_app.task(name="app.workers.tasks.fetch.test_source")
 def test_source_fetch(source_id: str) -> dict[str, Any]:
     return asyncio.run(_test_source_async(source_id))
 

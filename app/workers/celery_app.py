@@ -9,7 +9,14 @@ settings = get_settings()
 
 
 def create_celery_app() -> Celery:
-    celery = Celery("agent_news")
+    celery = Celery(
+        "agent_news",
+        include=[
+            "app.workers.tasks.health",
+            "app.workers.tasks.fetch",
+            "app.workers.tasks.ai",
+        ],
+    )
 
     celery.conf.update(
         broker_url=str(settings.celery_broker_url),
@@ -27,6 +34,8 @@ def create_celery_app() -> Celery:
         task_routes={
             "app.workers.tasks.health.ping": {"queue": "default"},
             "app.workers.tasks.fetch.*": {"queue": "fetch"},
+            "app.workers.tasks.ai.send_due_reports": {"queue": "reports"},
+            "app.workers.tasks.ai.send_report_email": {"queue": "reports"},
             "app.workers.tasks.ai.*": {"queue": "ai"},
         },
         beat_schedule={
@@ -39,15 +48,27 @@ def create_celery_app() -> Celery:
                 "schedule": 300.0,
             },
             "process-unprocessed-articles-every-10-minutes": {
-                "task": "app.workers.tasks.ai.process_unprocessed_articles",
-                "schedule": 600.0,
+                "task": "app.workers.tasks.ai.process_unprocessed",
+                "schedule": 60.0,
+            },
+            "category-summaries-every-day": {
+                "task": "app.workers.tasks.ai.generate_category_summaries",
+                "schedule": 86400.0,
+            },
+            "send-due-reports-every-minute": {
+                "task": "app.workers.tasks.ai.send_due_reports",
+                "schedule": 60.0,
+            },
+            "generate-scheduled-summaries-every-minute": {
+                "task": "app.workers.tasks.ai.generate_scheduled_summaries",
+                "schedule": 60.0,
             },
         },
         task_default_queue="default",
         task_create_missing_queues=True,
     )
 
-    celery.autodiscover_tasks(["app.workers.tasks"])
+    celery.autodiscover_tasks(["app.workers"], related_name="tasks")
 
     return celery
 
