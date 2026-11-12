@@ -1,0 +1,304 @@
+# Agent News
+
+Agent News is a self-hosted news aggregation and AI summarization platform. It
+collects articles from RSS feeds and HTML pages, classifies them by title,
+filters them against user preferences, and generates summaries only for relevant
+content.
+
+The project ships with a FastAPI backend, a server-rendered web UI, Celery
+workers for background processing, and a Docker Compose stack for local or
+single-node deployment.
+
+## Highlights
+
+- **Multi-source ingestion** — RSS feeds and HTML pages, with per-source fetch
+  intervals and health tracking.
+- **Title-first AI classification** — the model first classifies article titles,
+  so expensive summarization is not run for every article.
+- **Preference-aware summarization** — summaries are generated only for articles
+  whose categories match configured user preferences.
+- **Multiple AI providers** — Ollama, OpenCode Go, OpenAI, and Anthropic through
+  a common LangChain provider factory.
+- **Personalized feed** — articles are filtered by the current user's preferred
+  categories.
+- **Category summaries and email reports** — scheduled digests delivered through
+  SMTP, with Mailpit available for local testing.
+- **Web UI and REST API** — dashboard, source management, category management,
+  preferences, article feed, AI settings, and OpenAPI documentation.
+- **Background processing** — Celery workers and Celery Beat handle fetching,
+  classification, summarization, reports, and health checks.
+
+## Architecture
+
+```text
+RSS / HTML sources
+        |
+        v
+  fetch workers -----> PostgreSQL
+        |                  |
+        |                  v
+        |         title classification
+        |                  |
+        |                  v
+        |          preference filter
+        |                  |
+        |                  v
+        |            AI summarization
+        |                  |
+        +----------> feed / reports / API
+                           |
+                     Redis + Celery
+```
+
+Main components:
+
+| Component | Responsibility |
+| --- | --- |
+| FastAPI (`app/`) | REST API, HTML UI, settings, health checks |
+| Celery worker | Fetches sources, classifies titles, summarizes articles |
+| Celery Beat | Schedules periodic fetch, processing, and report tasks |
+| Redis | Celery broker/result backend and distributed locks |
+| PostgreSQL | Sources, articles, categories, preferences, summaries, reports |
+| Ollama | Optional local LLM runtime |
+| Mailpit | Local SMTP catcher for development |
+
+## Tech stack
+
+- Python 3.12+ / FastAPI / Uvicorn
+- SQLAlchemy 2.x and Alembic
+- Celery with Redis
+- LangChain with OpenAI-compatible, Anthropic, and Ollama integrations
+- Jinja2, HTMX, and Tailwind CSS
+- Docker Compose
+
+## Project layout
+
+```text
+app/
+  ai/             AI classifiers, summarizers, prompts, provider factory
+  api/            REST API routes and server-rendered UI routes
+  core/           Shared exceptions, pagination, and utilities
+  db/             SQLAlchemy models, repositories, and sessions
+  schemas/        Pydantic request/response schemas
+  scrapers/       RSS and HTML scrapers
+  services/       Application services
+  ui/             Jinja2 templates and static assets
+  workers/        Celery app and background tasks
+alembic/          Database migrations
+tests/            Unit and integration tests
+docs/             Sphinx documentation
+```
+
+## Getting started
+
+### Prerequisites
+
+- Docker Engine with Docker Compose
+- Optional: NVIDIA GPU and Container Toolkit for local Ollama inference
+- Optional: Python 3.12+ and `uv` for development outside Docker
+
+### Start the stack
+
+```bash
+git clone https://github.com/DawidDykas/Agent_news.git
+cd Agent_news
+cp .env.example .env
+```
+
+Edit `.env` locally and fill in the values you need (AI provider credentials,
+SMTP settings, and secrets). Never commit `.env` or real credentials.
+
+```bash
+docker compose up -d --build
+```
+
+The API container applies Alembic migrations before starting. Workers and Beat
+wait for the API health check, so they do not start against an uninitialized
+service.
+
+### URLs
+
+| Service | URL |
+| --- | --- |
+| Web UI | http://localhost:8000 |
+| OpenAPI docs | http://localhost:8000/docs |
+| Liveness | http://localhost:8000/api/v1/health/live |
+| Readiness | http://localhost:8000/api/v1/health/ready |
+| Mailpit UI | http://localhost:8025 |
+
+### Stop the stack
+
+```bash
+docker compose down
+```
+
+Use `docker compose down -v` only when you intentionally want to remove local
+persistent volumes. This deletes stored application data.
+
+## AI processing pipeline
+
+1. **Fetch** — Celery fetches due sources and stores new articles.
+2. **Classify titles** — unclassified articles are sent to the configured model
+   using their title only. The resulting categories are persisted.
+3. **Apply preferences** — the worker checks whether an article's categories
+   intersect the configured user preferences.
+4. **Summarize relevant articles** — only matching articles are summarized.
+   Non-matching articles remain classified but are not summarized.
+5. **Store results** — the summary, key points, sentiment, provider, and model
+   metadata are saved for the feed and reports.
+
+The classification and summarization stages are protected by Redis locks to
+avoid duplicate work when multiple workers or overlapping schedules run.
+
+Celery Beat runs the pipeline automatically. The manual "process" action in the
+UI is optional.
+
+### Supported providers
+
+Provider, model, and summary language are configured in the web UI. Supported
+provider types are:
+
+- **Ollama** — local inference, no external API key required.
+- **OpenCode Go** — uses the OpenCode Go inference endpoint and API key.
+- **OpenAI** — API key required.
+- **Anthropic** — API key required.
+
+Provider credentials are read from environment variables and are never stored in
+the README or templates.
+
+## Configuration
+
+Configuration is provided through environment variables. Start from
+`.env.example` and keep real values in a local `.env` file.
+
+Common settings:
+
+| Variable | Purpose |
+| --- | --- |
+| `APP_NAME` | Application name shown in the UI and API |
+| `DEBUG` | Enable or disable debug mode |
+| `SECRET_KEY` | Application secret; use a strong local value |
+| `AI__SUMMARY_LANGUAGE` | Summary language (`en`, `pl`, or `zh`) |
+| `AI__TEMPERATURE` | Sampling temperature for AI calls |
+| `AI__DEFAULT_MODEL` | Initial default model |
+| `AI__OLLAMA_BASE_URL` | Ollama base URL |
+| `AI__OPENCODE_BASE_URL` | OpenCode-compatible inference base URL |
+| `AI__OPENCODE_API_KEY` | OpenCode API key |
+| `AI__OPENCODE_REASONING_EFFORT` | Reasoning effort for supported models |
+| `OPENAI_API_KEY` | OpenAI API key, if used |
+| `ANTHROPIC_API_KEY` | Anthropic API key, if used |
+| `EMAIL__HOST` / `EMAIL__PORT` | SMTP server and port |
+| `EMAIL__USERNAME` / `EMAIL__PASSWORD` | SMTP credentials |
+| `EMAIL__SENDER` / `EMAIL__RECIPIENT` | Report sender and recipient |
+| `CELERY_CONCURRENCY` | Worker concurrency |
+| `OLLAMA_NUM_PARALLEL` | Ollama parallel request limit |
+
+Database and Redis connection settings are also environment-driven; see
+`.env.example` for the complete list. The Compose defaults are intended for
+local development only and must be replaced for any shared or production
+deployment.
+
+## Web UI
+
+The UI includes:
+
+- **Dashboard** — processing stats, source health, and AI usage.
+- **Sources** — add, edit, test, toggle, and fetch RSS/HTML sources.
+- **Categories** — manage the category taxonomy used by classification.
+- **Preferences** — choose which categories drive the personalized feed and
+  which articles are eligible for summarization.
+- **Feed** — articles filtered by the current user's preferences.
+- **Articles** — article list, detail view, and processing status.
+- **Summaries** — generated category summaries.
+- **Settings** — AI provider/model, summary language, SMTP, report schedules,
+  and processing options.
+
+## REST API
+
+Interactive documentation is available at `/docs`. The API is organized under
+`/api/v1` and includes:
+
+- Health and readiness checks
+- Source management and test fetches
+- Category and preference management
+- Article feed and article details
+- AI processing, model discovery, queue status, and summary regeneration
+- Category summaries and report delivery
+- Alerts and dashboard statistics
+
+The UI uses the same API and adds HTML partial endpoints for HTMX updates.
+
+## Development
+
+### Local environment
+
+```bash
+uv sync --extra dev
+```
+
+Run the API locally:
+
+```bash
+uv run uvicorn app.main:app --reload
+```
+
+The application still needs the configured background services (database,
+Redis, and optionally Ollama/SMTP) to be reachable.
+
+### Tests
+
+```bash
+uv run pytest
+```
+
+The default pytest configuration uses `tests/` and enables async tests.
+
+### Linting and formatting
+
+```bash
+uv run ruff check .
+uv run ruff format --check .
+```
+
+### Migrations
+
+```bash
+uv run alembic upgrade head
+```
+
+Create a new migration after changing SQLAlchemy models:
+
+```bash
+uv run alembic revision --autogenerate -m "describe change"
+```
+
+### Docker rebuilds
+
+The application code is copied into the image at build time. After changing
+Python code, rebuild the affected services:
+
+```bash
+docker compose up -d --build
+```
+
+## Operations
+
+- Inspect logs: `docker compose logs -f api worker beat`
+- Check Celery workers: `docker compose exec worker celery -A app.workers.celery_app inspect ping`
+- Mailpit captures development email and exposes it at http://localhost:8025.
+- The API health check is used by Compose and by the container health check.
+
+## Security notes
+
+- Keep `.env` local. Do not commit API keys, SMTP passwords, database passwords,
+  or application secrets.
+- The UI and API do not include authentication by default. Put the application
+  behind a reverse proxy or add an authentication layer before exposing it to a
+  network.
+- CORS and the optional `X-User-ID` header are development conveniences. Review
+  both before deploying to a shared environment.
+- Rotate any credential that has ever been committed or shared.
+
+## License
+
+Apache License 2.0. See [LICENSE](LICENSE).
