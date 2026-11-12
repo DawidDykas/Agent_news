@@ -44,8 +44,10 @@ class Source(Base, UUIDMixin, TimestampMixin):
     headers: Mapped[dict | None] = mapped_column(JSON, nullable=True)
     selectors: Mapped[dict | None] = mapped_column(JSON, nullable=True)
 
-    articles = relationship("Article", back_populates="source", lazy="dynamic")
-    alerts = relationship("Alert", back_populates="source", lazy="dynamic")
+    articles = relationship(
+        "Article", back_populates="source", lazy="dynamic", passive_deletes=True,
+    )
+    alerts = relationship("Alert", back_populates="source", lazy="dynamic", passive_deletes=True)
 
     __table_args__ = (
         Index("ix_sources_status_type", "status", "source_type"),

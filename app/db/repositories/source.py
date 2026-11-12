@@ -51,7 +51,13 @@ class SourceRepository(BaseRepository[Source]):
         if order_column is not None:
             stmt = stmt.order_by(order_column.desc())
 
-        return self.paginate(offset=offset, limit=limit, order_by=order_column)
+        total = self.session.execute(
+            select(func.count()).select_from(stmt.subquery()),
+        ).scalar_one()
+
+        items = list(self.session.execute(stmt.offset(offset).limit(limit)).scalars().all())
+
+        return items, total
 
     def get_due_sources(self, limit: int = 100) -> list[Source]:
         stmt = (
@@ -63,7 +69,9 @@ class SourceRepository(BaseRepository[Source]):
             .where(
                 or_(
                     Source.last_fetched_at.is_(None),
-                    Source.last_fetched_at + func.make_interval(mins=Source.fetch_interval_minutes)
+                    Source.last_fetched_at + func.make_interval(
+                        0, 0, 0, 0, 0, Source.fetch_interval_minutes
+                    )
                     <= func.now(),
                 ),
             )

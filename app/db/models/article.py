@@ -1,3 +1,4 @@
+from datetime import UTC, datetime
 from typing import Any
 
 from sqlalchemy import JSON, DateTime, ForeignKey, Index, String, Text
@@ -29,10 +30,19 @@ class Article(Base, UUIDMixin, TimestampMixin):
     word_count: Mapped[int | None] = mapped_column(nullable=True)
     raw_html: Mapped[str | None] = mapped_column(Text, nullable=True)
     article_meta: Mapped[dict | None] = mapped_column(JSON, nullable=True)
+    ai_classified_at: Mapped[Any | None] = mapped_column(
+        DateTime(timezone=True),
+        nullable=True,
+        index=True,
+    )
 
     source = relationship("Source", back_populates="articles")
-    categories = relationship("ArticleCategory", back_populates="article", lazy="dynamic")
-    summaries = relationship("Summary", back_populates="article", lazy="dynamic")
+    categories = relationship(
+        "ArticleCategory", back_populates="article", lazy="dynamic", passive_deletes=True,
+    )
+    summaries = relationship(
+        "Summary", back_populates="article", lazy="dynamic", passive_deletes=True,
+    )
 
     __table_args__ = (
         Index("ix_articles_source_published", "source_id", "published_at"),
@@ -56,7 +66,11 @@ class ArticleCategory(Base):
     )
     confidence: Mapped[float] = mapped_column(default=1.0, nullable=False)
     assigned_by: Mapped[str] = mapped_column(String(20), default="ai", nullable=False)
-    assigned_at: Mapped[Any] = mapped_column(DateTime(timezone=True), nullable=False, default=None)
+    assigned_at: Mapped[Any] = mapped_column(
+        DateTime(timezone=True),
+        nullable=False,
+        default=lambda: datetime.now(UTC),
+    )
 
     article = relationship("Article", back_populates="categories")
     category = relationship("Category", back_populates="article_categories")

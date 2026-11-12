@@ -12,6 +12,7 @@ class AlertType(enum.StrEnum):
     PARSE_ERROR = "parse_error"
     RATE_LIMIT = "rate_limit"
     CONFIGURATION_ERROR = "configuration_error"
+    PROCESSING_ERROR = "processing_error"
 
 
 class AlertSeverity(enum.StrEnum):
