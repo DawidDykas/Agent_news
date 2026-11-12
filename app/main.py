@@ -6,7 +6,18 @@ from fastapi.routing import APIRoute
 
 from app.api import ui_routes
 from app.api.errors import register_exception_handlers
-from app.api.v1.routes import ai, alerts, categories, feed, health, preferences, sources, tasks
+from app.api.v1.routes import (
+    ai,
+    alerts,
+    articles,
+    categories,
+    dashboard,
+    feed,
+    health,
+    preferences,
+    sources,
+    tasks,
+)
 from app.config import get_settings
 from app.logging import setup_logging
 
@@ -61,16 +72,20 @@ def create_app() -> FastAPI:
 
     register_exception_handlers(app)
 
-    # Manually add routes with /api/v1 prefix
+    # API routes with /api/v1 prefix
     add_routes_with_prefix(app, health.router, "/api/v1")
     add_routes_with_prefix(app, sources.router, "/api/v1")
     add_routes_with_prefix(app, categories.router, "/api/v1")
     add_routes_with_prefix(app, alerts.router, "/api/v1")
     add_routes_with_prefix(app, feed.router, "/api/v1")
+    add_routes_with_prefix(app, articles.router, "/api/v1")
     add_routes_with_prefix(app, preferences.router, "/api/v1")
     add_routes_with_prefix(app, tasks.router, "/api/v1")
     add_routes_with_prefix(app, ai.router, "/api/v1")
-    add_routes_with_prefix(app, ui_routes.router, "/api/v1")
+    add_routes_with_prefix(app, dashboard.router, "/api/v1")
+
+    # UI routes at root level (for HTML pages)
+    add_routes_with_prefix(app, ui_routes.router, "")
 
     @app.get("/")
     async def root():

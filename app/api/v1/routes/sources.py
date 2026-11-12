@@ -96,8 +96,8 @@ def trigger_source_fetch(
 ):
     from app.workers.tasks.fetch import fetch_source
 
-    task = fetch_source.delay(str(source_id))
-    return {"task_id": task.id, "status": "queued"}
+    task = fetch_source.delay(str(source_id), True)
+    return {"task_id": task.id, "status": "queued", "message": "Pobieranie źródła rozpoczęte"}
 
 
 @router.post("/fetch-all")
@@ -105,7 +105,11 @@ def trigger_fetch_all():
     from app.workers.tasks.fetch import fetch_all_active_sources
 
     task = fetch_all_active_sources.delay()
-    return {"task_id": task.id, "status": "queued"}
+    return {
+        "task_id": task.id,
+        "status": "queued",
+        "message": "Pobieranie wszystkich źródeł rozpoczęte",
+    }
 
 
 @router.post("/{source_id}/test-fetch")
@@ -115,4 +119,4 @@ def test_source_fetch(
     from app.workers.tasks.fetch import test_source_fetch
 
     task = test_source_fetch.delay(str(source_id))
-    return {"task_id": task.id, "status": "queued"}
+    return {"task_id": task.id, "status": "queued", "message": "Testowe pobieranie rozpoczęte"}

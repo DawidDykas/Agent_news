@@ -20,6 +20,13 @@ class ArticleFeedItem(BaseModel):
     categories: Sequence[str] = []
 
 
+class ArticleDetail(ArticleFeedItem):
+    content: str | None = None
+    author: str | None = None
+    language: str = "pl"
+    word_count: int | None = None
+
+
 class ArticleFeedResponse(BaseModel):
     items: Sequence[ArticleFeedItem]
     total: int

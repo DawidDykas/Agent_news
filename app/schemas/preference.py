@@ -1,3 +1,4 @@
+from datetime import datetime
 from uuid import UUID
 
 from pydantic import BaseModel, ConfigDict, Field
@@ -21,7 +22,7 @@ class UserPreferenceUpdate(BaseModel):
 class UserPreferenceRead(UserPreferenceBase):
     id: UUID
     user_id: str
-    created_at: str
+    created_at: datetime
 
 
 class UserPreferenceListItem(BaseModel):
@@ -32,4 +33,4 @@ class UserPreferenceListItem(BaseModel):
     category_id: UUID
     category_name: str | None = None
     weight: float
-    created_at: str
+    created_at: datetime

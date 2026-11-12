@@ -11,6 +11,8 @@ class CategoryBase(BaseSchema):
     keywords: list[str] = Field(default_factory=list)
     color: str | None = Field(None, pattern=r"^#[0-9A-Fa-f]{6}$")
     icon: str | None = Field(None, max_length=50)
+    processing_interval_minutes: int = Field(default=60, ge=5, le=10080)
+    processing_priority: int = Field(default=5, ge=0, le=10)
 
 
 class CategoryCreate(CategoryBase):
@@ -24,6 +26,8 @@ class CategoryUpdate(BaseSchema):
     color: str | None = Field(None, pattern=r"^#[0-9A-Fa-f]{6}$")
     icon: str | None = Field(None, max_length=50)
     is_active: bool | None = None
+    processing_interval_minutes: int | None = Field(None, ge=5, le=10080)
+    processing_priority: int | None = Field(None, ge=0, le=10)
 
 
 class CategoryRead(CategoryBase, TimestampMixin):
@@ -40,3 +44,5 @@ class CategoryListItem(BaseSchema):
     icon: str | None
     is_active: bool
     article_count: int = 0
+    processing_interval_minutes: int = 60
+    processing_priority: int = 5

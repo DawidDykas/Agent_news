@@ -1,6 +1,7 @@
+from datetime import datetime
 from uuid import UUID
 
-from pydantic import BaseModel
+from pydantic import BaseModel, ConfigDict
 
 
 class ArticleProcessRequest(BaseModel):
@@ -17,7 +18,7 @@ class ArticleProcessResponse(BaseModel):
 class ArticleProcessStatus(BaseModel):
     task_id: str
     status: str
-    result: dict | None = None
+    result: object | None = None
     traceback: str | None = None
 
 
@@ -33,6 +34,8 @@ class SummaryResponse(BaseModel):
 
 
 class SummaryRead(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+
     id: UUID
     article_id: UUID
     model_provider: str
@@ -42,7 +45,4 @@ class SummaryRead(BaseModel):
     sentiment: str
     tokens_used: int | None = None
     processing_time_ms: int | None = None
-    created_at: str
-
-    class Config:
-        from_attributes = True
+    created_at: datetime
