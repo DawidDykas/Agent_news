@@ -9,6 +9,14 @@ The project ships with a FastAPI backend, a server-rendered web UI, Celery
 workers for background processing, and a Docker Compose stack for local or
 single-node deployment.
 
+[![Python 3.12+](https://img.shields.io/badge/python-3.12%2B-3776AB?logo=python&logoColor=white)](https://www.python.org/)
+[![FastAPI](https://img.shields.io/badge/FastAPI-0.115%2B-009688?logo=fastapi&logoColor=white)](https://fastapi.tiangolo.com/)
+[![Docker Compose](https://img.shields.io/badge/Docker-Compose-2496ED?logo=docker&logoColor=white)](https://docs.docker.com/compose/)
+[![Celery](https://img.shields.io/badge/Celery-Redis-37814A?logo=celery&logoColor=white)](https://docs.celeryq.dev/)
+[![License: Apache 2.0](https://img.shields.io/badge/license-Apache%202.0-blue)](LICENSE)
+[![GitHub last commit](https://img.shields.io/github/last-commit/DawidDykas/Agent_news)](https://github.com/DawidDykas/Agent_news/commits/main)
+[![GitHub repo size](https://img.shields.io/github/repo-size/DawidDykas/Agent_news)](https://github.com/DawidDykas/Agent_news)
+
 ## Highlights
 
 - **Multi-source ingestion** — RSS feeds and HTML pages, with per-source fetch
@@ -30,24 +38,21 @@ single-node deployment.
 
 ## Architecture
 
-```text
-RSS / HTML sources
-        |
-        v
-  fetch workers -----> PostgreSQL
-        |                  |
-        |                  v
-        |         title classification
-        |                  |
-        |                  v
-        |          preference filter
-        |                  |
-        |                  v
-        |            AI summarization
-        |                  |
-        +----------> feed / reports / API
-                           |
-                     Redis + Celery
+```mermaid
+flowchart LR
+    S[RSS / HTML sources] --> F[Celery fetch workers]
+    F --> DB[(PostgreSQL)]
+    DB --> C[Title classification]
+    C --> P{Matches preferences?}
+    P -- yes --> SUM[AI summarization]
+    P -- no --> KEEP[Keep classified only]
+    SUM --> DB
+    DB --> UI[FastAPI UI / REST API]
+    DB --> R[Category summaries and reports]
+    R --> SMTP[SMTP / Mailpit]
+    F -.-> REDIS[(Redis)]
+    C -.-> REDIS
+    SUM -.-> REDIS
 ```
 
 Main components:
@@ -61,6 +66,56 @@ Main components:
 | PostgreSQL | Sources, articles, categories, preferences, summaries, reports |
 | Ollama | Optional local LLM runtime |
 | Mailpit | Local SMTP catcher for development |
+
+### Package map
+
+```mermaid
+flowchart TD
+    subgraph Entrypoints
+        API[FastAPI REST API]
+        UI[Server-rendered UI]
+        W[Celery workers and Beat]
+    end
+
+    subgraph Application
+        SVC[Services]
+        AI[AI pipeline]
+        SCH[Pydantic schemas]
+    end
+
+    subgraph Infrastructure
+        DB[(PostgreSQL)]
+        REDIS[(Redis)]
+        LLM[LLM providers]
+        SMTP[SMTP]
+    end
+
+    API --> SVC
+    UI --> SVC
+    W --> SVC
+    W --> AI
+    SVC --> SCH
+    SVC --> DB
+    SVC --> AI
+    SVC --> REDIS
+    SVC --> SMTP
+    AI --> LLM
+    W --> REDIS
+```
+
+### Data model
+
+```mermaid
+erDiagram
+    SOURCE ||--o{ ARTICLE : publishes
+    ARTICLE ||--o{ ARTICLE_CATEGORY : tagged_with
+    CATEGORY ||--o{ ARTICLE_CATEGORY : groups
+    CATEGORY ||--o{ USER_PREFERENCE : selected_in
+    ARTICLE ||--o{ SUMMARY : summarized_by
+    CATEGORY ||--o{ CATEGORY_SUMMARY : aggregates
+    ARTICLE ||--o{ PROCESSING_LOG : logs
+    SOURCE ||--o{ ALERT : raises
+```
 
 ## Tech stack
 
@@ -146,6 +201,29 @@ persistent volumes. This deletes stored application data.
    Non-matching articles remain classified but are not summarized.
 5. **Store results** — the summary, key points, sentiment, provider, and model
    metadata are saved for the feed and reports.
+
+```mermaid
+sequenceDiagram
+    autonumber
+    participant Beat as Celery Beat
+    participant Worker
+    participant Redis
+    participant DB as PostgreSQL
+    participant LLM
+
+    Beat->>Worker: process_unprocessed()
+    Worker->>Redis: acquire title-classification lock
+    Worker->>DB: load unclassified titles
+    Worker->>LLM: classify titles only
+    LLM-->>Worker: category assignments
+    Worker->>DB: persist classifications
+    Worker->>DB: load articles matching preferences
+    Worker->>Redis: acquire summarization lock
+    Worker->>LLM: summarize article
+    LLM-->>Worker: summary and key points
+    Worker->>DB: persist summary metadata
+    Worker->>Redis: release locks
+```
 
 The classification and summarization stages are protected by Redis locks to
 avoid duplicate work when multiple workers or overlapping schedules run.
