@@ -75,11 +75,13 @@ class AlertService:
             message=message,
             source_id=str(source_id) if source_id else None,
         )
+        self.session.commit()
         return AlertRead.model_validate(alert)
 
     def resolve_alert(self, alert_id: UUID) -> AlertRead:
         self.get_alert(alert_id)
         resolved = self.repo.mark_resolved(alert_id)
+        self.session.commit()
         return AlertRead.model_validate(resolved)
 
     def get_unresolved_count(self, source_id: UUID | None = None) -> int:

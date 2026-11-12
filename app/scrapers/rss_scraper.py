@@ -5,6 +5,7 @@ from uuid import UUID
 
 import feedparser
 import httpx
+from bs4 import BeautifulSoup
 
 from app.scrapers.base import ScrapedArticle, Scraper, ScraperRegistry
 
@@ -79,6 +80,8 @@ class RSSScraper(Scraper):
         if not title or not link:
             return None
 
+        title = self._clean_text(title)
+
         content = None
         if hasattr(entry, "content"):
             content = entry.content[0].value if entry.content else None
@@ -86,6 +89,7 @@ class RSSScraper(Scraper):
             content = entry.summary
         elif hasattr(entry, "description"):
             content = entry.description
+        content = self._clean_text(content) if content else None
 
         author = getattr(entry, "author", None)
 
@@ -113,6 +117,10 @@ class RSSScraper(Scraper):
             published_at=published_at,
             metadata=metadata,
         )
+
+    @staticmethod
+    def _clean_text(value: str) -> str:
+        return BeautifulSoup(value, "html.parser").get_text(" ", strip=True)
 
 
 @ScraperRegistry.register("atom")

@@ -70,6 +70,7 @@ class UserPreferenceService:
             category_id=data.category_id,
             weight=data.weight,
         )
+        self.session.commit()
         return UserPreferenceRead.model_validate(pref)
 
     def update_preference(
@@ -77,13 +78,14 @@ class UserPreferenceService:
     ) -> "UserPreferenceRead":
         pref = self.get_preference(user_id, category_id)
         pref.weight = weight
-        self.session.flush()
+        self.session.commit()
         return UserPreferenceRead.model_validate(pref)
 
     def delete_preference(self, user_id: str, category_id: UUID) -> None:
         deleted = self.repo.delete_by_user_and_category(user_id, category_id)
         if not deleted:
             raise NotFoundError("UserPreference", f"{user_id}:{category_id}")
+        self.session.commit()
 
     def get_user_categories(self, user_id: str) -> list[UUID]:
         prefs = self.repo.list_by_user(user_id, limit=100)

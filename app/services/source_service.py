@@ -90,6 +90,7 @@ class SourceService:
             headers=data.headers,
             selectors=data.selectors,
         )
+        self.session.commit()
         return SourceRead.model_validate(source)
 
     def update_source(self, source_id: UUID, data: SourceUpdate) -> SourceRead:
@@ -104,12 +105,16 @@ class SourceService:
                 )
 
         update_data = data.model_dump(exclude_unset=True)
+        if update_data.get("url") is not None:
+            update_data["url"] = str(update_data["url"])
         updated = self.repo.update(source, **update_data)
+        self.session.commit()
         return SourceRead.model_validate(updated)
 
     def delete_source(self, source_id: UUID) -> None:
         source = self.get_source(source_id)
         self.repo.delete(source)
+        self.session.commit()
 
     def toggle_source(self, source_id: UUID) -> SourceRead:
         source = self.get_source(source_id)
@@ -117,6 +122,7 @@ class SourceService:
             SourceStatus.INACTIVE if source.status == SourceStatus.ACTIVE else SourceStatus.ACTIVE
         )
         updated = self.repo.update(source, status=new_status)
+        self.session.commit()
         return SourceRead.model_validate(updated)
 
     def validate_source(self, request: SourceTestRequest) -> SourceTestResult:

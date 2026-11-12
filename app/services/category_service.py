@@ -75,6 +75,7 @@ class CategoryService:
             color=data.color,
             icon=data.icon,
         )
+        self.session.commit()
         return CategoryRead.model_validate(category)
 
     def update_category(self, category_id: UUID, data: CategoryUpdate) -> CategoryRead:
@@ -90,128 +91,130 @@ class CategoryService:
 
         update_data = data.model_dump(exclude_unset=True)
         updated = self.repo.update(category, **update_data)
+        self.session.commit()
         return CategoryRead.model_validate(updated)
 
     def delete_category(self, category_id: UUID) -> None:
         category = self.get_category(category_id)
         self.repo.delete(category)
+        self.session.commit()
 
     def seed_default_categories(self) -> list[CategoryRead]:
         defaults = [
             {
-                "name": "Polityka",
+                "name": "Politics",
                 "color": "#DC2626",
                 "icon": "landmark",
-                "keywords": ["polityka", "sejm", "senat", "rząd", "prezydent", "wybory", "partia"],
+                "keywords": ["politics", "parliament", "senate", "government", "president", "election", "party"],
             },
             {
-                "name": "Gospodarka",
+                "name": "Economy",
                 "color": "#059669",
                 "icon": "trending-up",
                 "keywords": [
-                    "gospodarka",
-                    "ekonomia",
-                    "PKB",
-                    "inflacja",
-                    "bezrobocie",
-                    "budżet",
-                    "podatki",
+                    "economy",
+                    "economics",
+                    "GDP",
+                    "inflation",
+                    "unemployment",
+                    "budget",
+                    "taxes",
                 ],
             },
             {
-                "name": "Technologia",
+                "name": "Technology",
                 "color": "#2563EB",
                 "icon": "cpu",
                 "keywords": [
-                    "technologia",
+                    "technology",
                     "AI",
-                    "sztuczna inteligencja",
+                    "artificial intelligence",
                     "software",
-                    "aplikacja",
+                    "application",
                     "startup",
-                    "cyberbezpieczeństwo",
+                    "cybersecurity",
                 ],
             },
             {
-                "name": "Nauka",
+                "name": "Science",
                 "color": "#7C3AED",
                 "icon": "flask-conical",
                 "keywords": [
-                    "nauka",
-                    "badania",
-                    "odkrycie",
-                    "publikacja",
-                    "uniwersytet",
-                    "laboratorium",
+                    "science",
+                    "research",
+                    "discovery",
+                    "publication",
+                    "university",
+                    "laboratory",
                 ],
             },
             {
-                "name": "Sport",
+                "name": "Sports",
                 "color": "#EA580C",
                 "icon": "trophy",
                 "keywords": [
-                    "sport",
-                    "piłka nożna",
+                    "sports",
+                    "football",
                     "tenis",
-                    "olimpiada",
-                    "mecz",
-                    "zawodnik",
-                    "liga",
+                    "Olympics",
+                    "match",
+                    "athlete",
+                    "league",
                 ],
             },
             {
-                "name": "Kultura",
+                "name": "Culture",
                 "color": "#DB2777",
                 "icon": "music",
                 "keywords": [
-                    "kultura",
+                    "culture",
                     "film",
-                    "muzyka",
-                    "teatr",
-                    "wystawa",
-                    "książka",
-                    "festiwal",
+                    "music",
+                    "theater",
+                    "exhibition",
+                    "book",
+                    "festival",
                 ],
             },
             {
-                "name": "Świat",
+                "name": "World",
                 "color": "#0891B2",
                 "icon": "globe",
                 "keywords": [
-                    "świat",
-                    "międzynarodowe",
-                    "zagranica",
-                    "dyplomacja",
-                    "konflikt",
-                    "somit",
+                    "world",
+                    "international",
+                    "abroad",
+                    "diplomacy",
+                    "conflict",
+                    "summit",
                 ],
             },
             {
-                "name": "Biznes",
+                "name": "Business",
                 "color": "#166534",
                 "icon": "briefcase",
                 "keywords": [
-                    "biznes",
-                    "firma",
-                    "korporacja",
-                    "inwestycje",
-                    "akcje",
-                    "fuzje",
-                    "przejęcia",
+                    "business",
+                    "company",
+                    "corporation",
+                    "investments",
+                    "stocks",
+                    "mergers",
+                    "acquisitions",
                 ],
             },
             {
-                "name": "Zdrowie",
+                "name": "Health",
                 "color": "#DC2626",
                 "icon": "heart-pulse",
                 "keywords": [
-                    "zdrowie",
-                    "medycyna",
-                    "szpital",
-                    "leczenie",
-                    "choroba",
-                    "profilaktyka",
-                    "zdrowie publiczne",
+                    "health",
+                    "medicine",
+                    "hospital",
+                    "treatment",
+                    "disease",
+                    "prevention",
+                    "public health",
                 ],
             },
         ]
@@ -231,4 +234,5 @@ class CategoryService:
                     self.session.flush()
                 created.append(existing)
 
+        self.session.commit()
         return [CategoryRead.model_validate(c) for c in created]
