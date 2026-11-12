@@ -1,18 +1,17 @@
 {# Source Create/Edit Modal #}
 {% if action in ['create', 'edit'] %}
-<div id="modal-container" class="fixed inset-0 z-50 flex items-center justify-center p-4" hx-target="this" hx-swap="outerHTML">
-    <div class="fixed inset-0 bg-black/50" hx-get="/sources/partial" hx-target="#modal-container" hx-swap="outerHTML"></div>
+<div class="fixed inset-0 z-50 flex items-center justify-center p-4 modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="modal-title">
+    <div class="fixed inset-0 bg-black/50" onclick="document.getElementById('modal-container').innerHTML=''"></div>
     
-    <div class="bg-white rounded-xl shadow-xl max-w-2xl w-full max-h-[90vh] overflow-y-auto animate-slide-in">
+    <div class="relative z-10 bg-white rounded-xl shadow-xl max-w-2xl w-full max-h-[90vh] overflow-y-auto animate-slide-in">
         <div class="flex items-center justify-between p-6 border-b border-gray-200">
-            <h2 class="text-xl font-semibold text-gray-900">
+            <h2 id="modal-title" class="text-xl font-semibold text-gray-900">
                 {% if action == 'create' %}Dodaj źródło{% else %}Edytuj źródło{% endif %}
             </h2>
             <button 
-                hx-get="/sources/partial" 
-                hx-target="#modal-container" 
-                hx-swap="outerHTML"
-                class="p-2 text-gray-500 hover:text-gray-700 hover:bg-gray-100 rounded-lg transition-colors">
+                onclick="document.getElementById('modal-container').innerHTML=''"
+                class="p-2 text-gray-500 hover:text-gray-700 hover:bg-gray-100 rounded-lg transition-colors"
+                aria-label="Zamknij">
                 <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="2">
                     <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" />
                 </svg>
@@ -20,8 +19,8 @@
         </div>
 
         <form 
-            hx-post="/api/v1/sources{% if action == 'edit' %}/{{ source.id }}{% endif %}" 
-            hx-target="#toast-container"
+            hx-post="/sources/form"
+            hx-target="#modal-container"
             hx-swap="innerHTML"
             class="p-6 space-y-6"
         >
@@ -40,7 +39,7 @@
                     value="{{ source.name if action == 'edit' else '' }}"
                     class="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500"
                     placeholder="np. TVN24, Onet, Wyborcza"
-                >
+                    autofocus>
             </div>
 
             <div>
@@ -52,8 +51,7 @@
                     required
                     value="{{ source.url if action == 'edit' else '' }}"
                     class="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500"
-                    placeholder="https://example.com/rss"
-                >
+                    placeholder="https://example.com/rss">
             </div>
 
             <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
@@ -97,8 +95,7 @@
                         min="1" 
                         max="10080"
                         value="{{ source.fetch_interval_minutes if action == 'edit' else 60 }}"
-                        class="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500"
-                    >
+                        class="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500">
                 </div>
             </div>
 
@@ -109,8 +106,7 @@
                     name="headers" 
                     rows="3"
                     class="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500 font-mono text-sm"
-                    placeholder='{"User-Agent": "Mozilla/5.0...", "Authorization": "Bearer ..."}'
-                >{{ source.headers|tojson if action == 'edit' and source.headers else '{}' }}</textarea>
+                    placeholder='{"User-Agent": "Mozilla/5.0...", "Authorization": "Bearer ..."}'>{{ source.headers|tojson if action == 'edit' and source.headers else '{}' }}</textarea>
                 <p class="text-sm text-gray-500 mt-1">Opcjonalne nagłówki HTTP do wysłania przy pobieraniu</p>
             </div>
 
@@ -121,17 +117,14 @@
                     name="selectors" 
                     rows="3"
                     class="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500 font-mono text-sm"
-                    placeholder='{"content": "article .content", "title": "h1", "author": ".author"}'
-                >{{ source.selectors|tojson if action == 'edit' and source.selectors else '{}' }}</textarea>
+                    placeholder='{"content": "article .content", "title": "h1", "author": ".author"}'>{{ source.selectors|tojson if action == 'edit' and source.selectors else '{}' }}</textarea>
                 <p class="text-sm text-gray-500 mt-1">Selektory CSS do ekstrakcji treści (tylko HTML)</p>
             </div>
 
             <div class="flex justify-end gap-3 pt-4 border-t border-gray-200">
                 <button 
                     type="button"
-                    hx-get="/sources/partial" 
-                    hx-target="#modal-container" 
-                    hx-swap="outerHTML"
+                    onclick="document.getElementById('modal-container').innerHTML=''"
                     class="px-4 py-2 text-gray-700 border border-gray-300 rounded-lg hover:bg-gray-50 transition-colors">
                     Anuluj
                 </button>
@@ -148,17 +141,16 @@
 
 {# Source Test Modal #}
 {% if action == 'test' %}
-<div id="modal-container" class="fixed inset-0 z-50 flex items-center justify-center p-4" hx-target="this" hx-swap="outerHTML">
-    <div class="fixed inset-0 bg-black/50" hx-get="/sources/partial" hx-target="#modal-container" hx-swap="outerHTML"></div>
+<div class="fixed inset-0 z-50 flex items-center justify-center p-4 modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="modal-title">
+    <div class="fixed inset-0 bg-black/50" onclick="document.getElementById('modal-container').innerHTML=''"></div>
     
-    <div class="bg-white rounded-xl shadow-xl max-w-2xl w-full max-h-[90vh] overflow-y-auto animate-slide-in">
+    <div class="relative z-10 bg-white rounded-xl shadow-xl max-w-2xl w-full max-h-[90vh] overflow-y-auto animate-slide-in">
         <div class="flex items-center justify-between p-6 border-b border-gray-200">
-            <h2 class="text-xl font-semibold text-gray-900">Test źródła</h2>
+            <h2 id="modal-title" class="text-xl font-semibold text-gray-900">Test źródła</h2>
             <button 
-                hx-get="/sources/partial" 
-                hx-target="#modal-container" 
-                hx-swap="outerHTML"
-                class="p-2 text-gray-500 hover:text-gray-700 hover:bg-gray-100 rounded-lg transition-colors">
+                onclick="document.getElementById('modal-container').innerHTML=''"
+                class="p-2 text-gray-500 hover:text-gray-700 hover:bg-gray-100 rounded-lg transition-colors"
+                aria-label="Zamknij">
                 <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="2">
                     <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" />
                 </svg>
@@ -167,7 +159,7 @@
 
         <div class="p-6 space-y-4">
             <form 
-                hx-post="/api/v1/sources/test" 
+                hx-post="/sources/test" 
                 hx-target="#test-result" 
                 hx-swap="innerHTML"
                 class="space-y-4"
@@ -181,8 +173,7 @@
                         name="url" 
                         value="{{ source.url }}" 
                         readonly
-                        class="w-full px-3 py-2 border border-gray-300 rounded-lg bg-gray-50 text-gray-600"
-                    >
+                        class="w-full px-3 py-2 border border-gray-300 rounded-lg bg-gray-50 text-gray-600">
                 </div>
 
                 <div>
@@ -200,23 +191,20 @@
                         name="headers" 
                         rows="3"
                         class="w-full px-3 py-2 border border-gray-300 rounded-lg font-mono text-sm"
-                        placeholder='{"User-Agent": "Mozilla/5.0..."}'
-                    >{{ source.headers|tojson if source.headers else '{}' }}</textarea>
+                        placeholder='{"User-Agent": "Mozilla/5.0..."}'>{{ source.headers|tojson if source.headers else '{}' }}</textarea>
                 </div>
 
                 <div class="flex justify-end gap-3 pt-4 border-t border-gray-200">
                     <button 
                         type="button"
-                        hx-get="/sources/partial" 
-                        hx-target="#modal-container" 
-                        hx-swap="outerHTML"
+                        onclick="document.getElementById('modal-container').innerHTML=''"
                         class="px-4 py-2 text-gray-700 border border-gray-300 rounded-lg hover:bg-gray-50 transition-colors">
                         Anuluj
                     </button>
                     <button 
                         type="submit"
                         class="px-4 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700 transition-colors font-medium">
-                        <svg class="w-5 h-5 inline mr-2 animate-spin" fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="2" style="display: none;">
+                        <svg class="w-5 h-5 inline mr-2 animate-spin hidden" fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="2">
                             <path stroke-linecap="round" stroke-linejoin="round" d="M4 4v15h16M4 4h16v-4" />
                         </svg>
                         Testuj
@@ -232,79 +220,205 @@
 </div>
 {% endif %}
 
-{# Toast notifications #}
-<div id="toast-container" class="fixed bottom-4 right-4 z-50 space-y-2"></div>
+{# Category Create/Edit Modal #}
+{% if action in ['category_create', 'category_edit'] %}
+<div class="fixed inset-0 z-50 flex items-center justify-center p-4 modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="modal-title">
+    <div class="fixed inset-0 bg-black/50" onclick="document.getElementById('modal-container').innerHTML=''"></div>
+    
+    <div class="relative z-10 bg-white rounded-xl shadow-xl max-w-xl w-full max-h-[90vh] overflow-y-auto animate-slide-in">
+        <div class="flex items-center justify-between p-6 border-b border-gray-200">
+            <h2 id="modal-title" class="text-xl font-semibold text-gray-900">
+                {% if action == 'category_create' %}Dodaj kategorię{% else %}Edytuj kategorię{% endif %}
+            </h2>
+            <button 
+                onclick="document.getElementById('modal-container').innerHTML=''"
+                class="p-2 text-gray-500 hover:text-gray-700 hover:bg-gray-100 rounded-lg transition-colors"
+                aria-label="Zamknij">
+                <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="2">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" />
+                </svg>
+            </button>
+        </div>
 
-<script>
-    // Modal focus management
-    document.body.addEventListener('htmx:afterSwap', (evt) => {
-        if (evt.detail.target.id === 'modal-container') {
-            const firstInput = evt.detail.target.querySelector('input:not([type="hidden"]), select, textarea');
-            if (firstInput) firstInput.focus();
-        }
-    });
+        <form 
+            hx-post="/categories/form"
+            hx-target="#modal-container"
+            hx-swap="innerHTML"
+            class="p-6 space-y-6"
+        >
+            <input type="hidden" name="action" value="{{ action }}">
+            {% if action == 'category_edit' %}
+                <input type="hidden" name="id" value="{{ category.id }}">
+            {% endif %}
 
-    // Close modal on outside click
-    document.body.addEventListener('click', (evt) => {
-        if (evt.target.id === 'modal-container') {
-            const container = document.getElementById('modal-container');
-            if (container) container.innerHTML = '';
-        }
-    });
+            <div>
+                <label for="name" class="block text-sm font-medium text-gray-700 mb-1">Nazwa <span class="text-red-500">*</span></label>
+                <input 
+                    type="text" 
+                    id="name" 
+                    name="name" 
+                    required
+                    value="{{ category.name if action == 'category_edit' else '' }}"
+                    class="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500"
+                    placeholder="np. Technologia, Sport, Polityka"
+                    autofocus>
+            </div>
 
-    // Toast notifications
-    document.body.addEventListener('htmx:afterRequest', (evt) => {
-        if (evt.detail.xhr.status >= 200 && evt.detail.xhr.status < 300) {
-            try {
-                const response = JSON.parse(evt.detail.xhr.responseText);
-                if (response.message) {
-                    showToast(response.message, 'success');
-                }
-            } catch (e) {}
-        } else if (evt.detail.xhr.status >= 400) {
-            try {
-                const response = JSON.parse(evt.detail.xhr.responseText);
-                if (response.error?.message) {
-                    showToast(response.error.message, 'error');
-                }
-            } catch (e) {
-                showToast('Wystąpił błąd', 'error');
-            }
-        }
-    });
+            <div>
+                <label for="description" class="block text-sm font-medium text-gray-700 mb-1">Opis</label>
+                <textarea 
+                    id="description" 
+                    name="description" 
+                    rows="3"
+                    class="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500"
+                    placeholder="Opis kategorii...">{{ category.description if action == 'category_edit' else '' }}</textarea>
+            </div>
 
-    function showToast(message, type = 'info') {
-        const container = document.getElementById('toast-container') || createToastContainer();
-        const toast = document.createElement('div');
-        toast.className = `px-4 py-3 rounded-lg shadow-lg text-white animate-slide-in ${
-            type === 'success' ? 'bg-green-600' : 
-            type === 'error' ? 'bg-red-600' : 
-            type === 'warning' ? 'bg-yellow-600' : 'bg-blue-600'
-        }`;
-        toast.textContent = message;
-        container.appendChild(toast);
-        
-        setTimeout(() => {
-            toast.classList.add('opacity-0', 'transition-opacity', 'duration-300');
-            setTimeout(() => toast.remove(), 300);
-        }, 3000);
-    }
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                <div>
+                    <label for="color" class="block text-sm font-medium text-gray-700 mb-1">Kolor</label>
+                    <input 
+                        type="color" 
+                        id="color" 
+                        name="color" 
+                        value="{{ category.color if action == 'category_edit' else '#3b82f6' }}"
+                        class="w-full h-10 px-3 py-2 border border-gray-300 rounded-lg cursor-pointer">
+                </div>
+                <div>
+                    <label for="icon" class="block text-sm font-medium text-gray-700 mb-1">Ikona (emoji)</label>
+                    <input 
+                        type="text" 
+                        id="icon" 
+                        name="icon" 
+                        maxlength="2"
+                        value="{{ category.icon if action == 'category_edit' else '' }}"
+                        class="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500"
+                        placeholder="📰">
+                </div>
+            </div>
 
-    function createToastContainer() {
-        const container = document.createElement('div');
-        container.id = 'toast-container';
-        container.className = 'fixed bottom-4 right-4 z-50 space-y-2';
-        document.body.appendChild(container);
-        return container;
-    }
-</script>
+            <div>
+                <label for="keywords" class="block text-sm font-medium text-gray-700 mb-1">Słowa kluczowe (po przecinku)</label>
+                <input 
+                    type="text" 
+                    id="keywords" 
+                    name="keywords" 
+                    value="{{ category.keywords|join(', ') if action == 'category_edit' and category.keywords else '' }}"
+                    class="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500"
+                    placeholder="ai, sztuczna inteligencja, machine learning">
+                <p class="text-sm text-gray-500 mt-1">Słowa kluczowe do automatycznego kategoryzowania artykułów</p>
+            </div>
 
-<style>
-    @keyframes slideIn {
-        from { transform: translateX(100%); opacity: 0; }
-        to { transform: translateX(0); opacity: 1; }
-    }
-    .animate-slide-in {
-        animation: slideIn 0.3s ease-out;
-    }
-</style>
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                <div>
+                    <label for="processing_priority" class="block text-sm font-medium text-gray-700 mb-1">Priorytet (0-10)</label>
+                    <input type="number" id="processing_priority" name="processing_priority" min="0" max="10"
+                        value="{{ category.processing_priority if action == 'category_edit' else 5 }}"
+                        class="w-full px-3 py-2 border border-gray-300 rounded-lg">
+                </div>
+                <div>
+                    <label for="processing_interval_minutes" class="block text-sm font-medium text-gray-700 mb-1">Interwał (minuty)</label>
+                    <input type="number" id="processing_interval_minutes" name="processing_interval_minutes" min="5" max="10080"
+                        value="{{ category.processing_interval_minutes if action == 'category_edit' else 60 }}"
+                        class="w-full px-3 py-2 border border-gray-300 rounded-lg">
+                </div>
+            </div>
+
+            <div class="flex items-center gap-2">
+                <input 
+                    type="checkbox" 
+                    id="is_active" 
+                    name="is_active" 
+                    {% if action == 'category_edit' and category.is_active %}checked{% elif action == 'category_create' %}checked{% endif %}
+                    class="w-4 h-4 text-blue-600 border-gray-300 rounded focus:ring-blue-500">
+                <label for="is_active" class="text-sm text-gray-700">Aktywna</label>
+            </div>
+
+            <div class="flex justify-end gap-3 pt-4 border-t border-gray-200">
+                <button 
+                    type="button"
+                    onclick="document.getElementById('modal-container').innerHTML=''"
+                    class="px-4 py-2 text-gray-700 border border-gray-300 rounded-lg hover:bg-gray-50 transition-colors">
+                    Anuluj
+                </button>
+                <button 
+                    type="submit"
+                    class="px-4 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700 transition-colors font-medium">
+                    {% if action == 'category_create' %}Dodaj{% else %}Zapisz{% endif %}
+                </button>
+            </div>
+        </form>
+    </div>
+</div>
+{% endif %}
+
+{# Preference Create Modal #}
+{% if action == 'preference_create' %}
+<div class="fixed inset-0 z-50 flex items-center justify-center p-4 modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="modal-title">
+    <div class="fixed inset-0 bg-black/50" onclick="document.getElementById('modal-container').innerHTML=''"></div>
+    
+    <div class="relative z-10 bg-white rounded-xl shadow-xl max-w-xl w-full max-h-[90vh] overflow-y-auto animate-slide-in">
+        <div class="flex items-center justify-between p-6 border-b border-gray-200">
+            <h2 id="modal-title" class="text-xl font-semibold text-gray-900">Dodaj preferencję</h2>
+            <button 
+                onclick="document.getElementById('modal-container').innerHTML=''"
+                class="p-2 text-gray-500 hover:text-gray-700 hover:bg-gray-100 rounded-lg transition-colors"
+                aria-label="Zamknij">
+                <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="2">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" />
+                </svg>
+            </button>
+        </div>
+
+        <form 
+            hx-post="/preferences/form"
+            hx-target="#modal-container"
+            hx-swap="innerHTML"
+            class="p-6 space-y-6"
+        >
+            <div>
+                <label for="category_id" class="block text-sm font-medium text-gray-700 mb-1">Kategoria <span class="text-red-500">*</span></label>
+                <select 
+                    id="category_id" 
+                    name="category_id" 
+                    required
+                    class="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500"
+                >
+                    <option value="">Wybierz kategorię</option>
+                    {% for cat in categories %}
+                    <option value="{{ cat.id }}">{{ cat.name }}</option>
+                    {% endfor %}
+                </select>
+            </div>
+
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                <div>
+                    <label for="weight" class="block text-sm font-medium text-gray-700 mb-1">Waga (1-10)</label>
+                    <input 
+                        type="number" 
+                        id="weight" 
+                        name="weight" 
+                        min="1" 
+                        max="10"
+                        value="5"
+                        class="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500">
+                </div>
+            </div>
+
+            <div class="flex justify-end gap-3 pt-4 border-t border-gray-200">
+                <button 
+                    type="button"
+                    onclick="document.getElementById('modal-container').innerHTML=''"
+                    class="px-4 py-2 text-gray-700 border border-gray-300 rounded-lg hover:bg-gray-50 transition-colors">
+                    Anuluj
+                </button>
+                <button 
+                    type="submit"
+                    class="px-4 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700 transition-colors font-medium">
+                    Dodaj
+                </button>
+            </div>
+        </form>
+    </div>
+</div>
+{% endif %}

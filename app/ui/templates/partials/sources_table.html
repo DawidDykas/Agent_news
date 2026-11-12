@@ -1,139 +1,170 @@
-{# Sources table partial for HTMX #}
-<table class="w-full">
-    <thead class="bg-gray-50 border-b border-gray-200">
-        <tr>
-            <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Nazwa</th>
-            <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">URL</th>
-            <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Typ</th>
-            <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Kategoria</th>
-            <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Status</th>
-            <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Ostatnio pobrane</th>
-            <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Błędy</th>
-            <th class="px-6 py-3 text-right text-xs font-medium text-gray-500 uppercase tracking-wider pr-6">Akcje</th>
-        </tr>
-    </thead>
-    <tbody id="sources-table-body" class="divide-y divide-gray-200">
-        {% for source in sources %}
-        <tr class="hover:bg-gray-50">
-            <td class="px-6 py-4">
-                <div class="font-medium text-gray-900">{{ source.name }}</div>
-            </td>
-            <td class="px-6 py-4">
-                <div class="text-gray-500 text-sm truncate max-w-xs">{{ source.url }}</div>
-            </td>
-            <td class="px-6 py-4">
-                <span class="inline-flex px-2 py-1 text-xs font-medium rounded-full 
-                    {% if source.source_type == 'rss' %}bg-blue-100 text-blue-700
-                    {% elif source.source_type == 'html' %}bg-purple-100 text-purple-700
-                    {% else %}bg-gray-100 text-gray-700{% endif %}">
-                    {{ source.source_type.upper() }}
-                </span>
-            </td>
-            <td class="px-6 py-4 text-gray-500 text-sm">{{ source.category or '-' }}</td>
-            <td class="px-6 py-4">
-                <span class="inline-flex px-2 py-1 text-xs font-medium rounded-full 
-                    {% if source.status == 'active' %}bg-green-100 text-green-700
-                    {% elif source.status == 'inactive' %}bg-gray-100 text-gray-700
-                    {% else %}bg-red-100 text-red-700{% endif %}">
-                    {% if source.status == 'active' %}Aktywne
-                    {% elif source.status == 'inactive' %}Nieaktywne
-                    {% else %}Błąd{% endif %}
-                </span>
-            </td>
-            <td class="px-6 py-4 text-gray-500 text-sm">
-                {% if source.last_fetched_at %}
-                    {{ source.last_fetched_at.strftime('%Y-%m-%d %H:%M') }}
+{# Sources list partial for HTMX - swapped into #sources-list #}
+<div id="sources-list"
+     hx-get="/sources/partial"
+     hx-trigger="sourcesUpdated from:body"
+     hx-swap="outerHTML"
+     hx-include="#source-search, #source-type-filter, #source-status-filter">
+    <div class="overflow-x-auto">
+        <table class="w-full">
+            <thead class="bg-gray-50 border-b border-gray-200">
+                <tr>
+                    <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Nazwa</th>
+                    <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">URL</th>
+                    <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Typ</th>
+                    <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Kategoria</th>
+                    <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Status</th>
+                    <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Ostatnio pobrane</th>
+                    <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Błędy</th>
+                    <th class="px-6 py-3 text-right text-xs font-medium text-gray-500 uppercase tracking-wider pr-6">Akcje</th>
+                </tr>
+            </thead>
+            <tbody id="sources-table-body" class="divide-y divide-gray-200">
+                {% if sources %}
+                    {% for source in sources %}
+                    <tr class="hover:bg-gray-50">
+                        <td class="px-6 py-4">
+                            <div class="font-medium text-gray-900">{{ source.name }}</div>
+                        </td>
+                        <td class="px-6 py-4">
+                            <div class="text-gray-500 text-sm truncate max-w-xs">{{ source.url }}</div>
+                        </td>
+                        <td class="px-6 py-4">
+                            <span class="inline-flex px-2 py-1 text-xs font-medium rounded-full 
+                                {% if source.source_type == 'rss' %}bg-blue-100 text-blue-700
+                                {% elif source.source_type == 'html' %}bg-purple-100 text-purple-700
+                                {% else %}bg-gray-100 text-gray-700{% endif %}">
+                                {{ source.source_type.upper() }}
+                            </span>
+                        </td>
+                        <td class="px-6 py-4 text-gray-500 text-sm">{{ source.category or '-' }}</td>
+                        <td class="px-6 py-4">
+                            <span class="inline-flex px-2 py-1 text-xs font-medium rounded-full 
+                                {% if source.status == 'active' %}bg-green-100 text-green-700
+                                {% elif source.status == 'inactive' %}bg-gray-100 text-gray-700
+                                {% else %}bg-red-100 text-red-700{% endif %}">
+                                {% if source.status == 'active' %}Aktywne
+                                {% elif source.status == 'inactive' %}Nieaktywne
+                                {% else %}Błąd{% endif %}
+                            </span>
+                        </td>
+                        <td class="px-6 py-4 text-gray-500 text-sm">
+                            {% if source.last_fetched_at %}
+                                {{ source.last_fetched_at.strftime('%Y-%m-%d %H:%M') }}
+                            {% else %}
+                                Nigdy
+                            {% endif %}
+                        </td>
+                        <td class="px-6 py-4">
+                            <span class="{% if source.consecutive_failures > 0 %}text-red-600 font-medium{% else %}text-gray-500{% endif %}">
+                                {{ source.consecutive_failures }} / {{ source.max_failures_before_alert }}
+                            </span>
+                        </td>
+                        <td class="px-6 py-4 text-right pr-6">
+                            <div class="flex items-center justify-end gap-2">
+                                <button 
+                                    hx-post="/api/v1/sources/{{ source.id }}/fetch"
+                                    hx-swap="none"
+                                    class="p-2 text-gray-500 hover:text-blue-600 hover:bg-blue-50 rounded-lg transition-colors"
+                                    title="Pobierz teraz">
+                                    <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="2">
+                                        <path stroke-linecap="round" stroke-linejoin="round" d="M4 4v15h16M4 4h16v-4" />
+                                    </svg>
+                                </button>
+                                <button 
+                                    hx-get="/sources/partial?action=test&id={{ source.id }}" 
+                                    hx-target="#modal-container" 
+                                    hx-swap="innerHTML"
+                                    class="p-2 text-gray-500 hover:text-blue-600 hover:bg-blue-50 rounded-lg transition-colors"
+                                    title="Testuj">
+                                    <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="2">
+                                        <path stroke-linecap="round" stroke-linejoin="round" d="M9 12l2 2 4-4m6 11l-3-3 2-2m-2 2v-2M12 12h.01" />
+                                    </svg>
+                                </button>
+                                <button 
+                                    hx-get="/sources/partial?action=toggle&id={{ source.id }}" 
+                                    hx-target="#sources-list"
+                                    hx-swap="outerHTML"
+                                    hx-include="#source-search, #source-type-filter, #source-status-filter"
+                                    class="p-2 text-gray-500 hover:text-green-600 hover:bg-green-50 rounded-lg transition-colors"
+                                    title="{% if source.status == 'active' %}Dezaktywuj{% else %}Aktywuj{% endif %}">
+                                    <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="2">
+                                        <path stroke-linecap="round" stroke-linejoin="round" d="M12 15v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2h10a2 2 0 002-2v-2M7 7l10-10" />
+                                    </svg>
+                                </button>
+                                <button 
+                                    hx-get="/sources/partial?action=edit&id={{ source.id }}" 
+                                    hx-target="#modal-container" 
+                                    hx-swap="innerHTML"
+                                    class="p-2 text-gray-500 hover:text-blue-600 hover:bg-blue-50 rounded-lg transition-colors"
+                                    title="Edytuj">
+                                    <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="2">
+                                        <path stroke-linecap="round" stroke-linejoin="round" d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z" />
+                                    </svg>
+                                </button>
+                                <button 
+                                    hx-delete="/sources/partial?action=delete&id={{ source.id }}"
+                                    hx-target="#sources-list"
+                                    hx-swap="outerHTML swap:0.3s"
+                                    hx-include="#source-search, #source-type-filter, #source-status-filter"
+                                    hx-confirm="Czy na pewno usunąć to źródło?"
+                                    class="p-2 text-gray-500 hover:text-red-600 hover:bg-red-50 rounded-lg transition-colors"
+                                    title="Usuń">
+                                    <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="2">
+                                        <path stroke-linecap="round" stroke-linejoin="round" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16" />
+                                    </svg>
+                                </button>
+                            </div>
+                        </td>
+                    </tr>
+                    {% endfor %}
                 {% else %}
-                    Nigdy
+                    <tr>
+                        <td colspan="8" class="px-6 py-12 text-center">
+                            <div class="py-8">
+                                <svg class="w-16 h-16 mx-auto mb-4 text-gray-300" fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="1.5">
+                                    <path stroke-linecap="round" stroke-linejoin="round" d="M13.828 10.172a4 4 0 00-5.656 0l-4 4a4 4 0 105.656 5.656l4-4a4 4 0 000-5.656l-4-4a4 4 0 10-5.656 5.656l4 4a4 4 0 005.656 5.656l4-4a4 4 0 105.656-5.656l-4-4a4 4 0 00-5.656 0z" />
+                                </svg>
+                                <h3 class="text-lg font-medium text-gray-900 mb-1">Brak źródeł</h3>
+                                <p class="text-gray-500 mb-4">Nie znaleziono źródeł wiadomości</p>
+                                <button 
+                                    hx-get="/sources/partial?action=create" 
+                                    hx-target="#modal-container" 
+                                    hx-swap="innerHTML"
+                                    class="px-4 py-2 bg-blue-600 text-white rounded-lg font-medium hover:bg-blue-700 transition-colors">
+                                    Dodaj pierwsze źródło
+                                </button>
+                            </div>
+                        </td>
+                    </tr>
                 {% endif %}
-            </td>
-            <td class="px-6 py-4">
-                <span class="{% if source.consecutive_failures > 0 %}text-red-600 font-medium{% else %}text-gray-500{% endif %}">
-                    {{ source.consecutive_failures }} / {{ source.max_failures_before_alert }}
-                </span>
-            </td>
-            <td class="px-6 py-4 text-right pr-6">
-                <div class="flex items-center justify-end gap-2">
-                    <button 
-                        hx-post="/api/v1/sources/{{ source.id }}/fetch"
-                        hx-target="#toast-container"
-                        class="p-2 text-gray-500 hover:text-blue-600 hover:bg-blue-50 rounded-lg transition-colors"
-                        title="Pobierz teraz">
-                        <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="2">
-                            <path stroke-linecap="round" stroke-linejoin="round" d="M4 4v15h16M4 4h16v-4" />
-                        </svg>
-                    </button>
-                    <button 
-                        hx-get="/sources/partial?action=test&id={{ source.id }}" 
-                        hx-target="#modal-container" 
-                        hx-swap="innerHTML"
-                        class="p-2 text-gray-500 hover:text-blue-600 hover:bg-blue-50 rounded-lg transition-colors"
-                        title="Testuj">
-                        <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="2">
-                            <path stroke-linecap="round" stroke-linejoin="round" d="M9 12l2 2 4-4m6 11l-3-3 2-2m-2 2v-2M12 12h.01" />
-                        </svg>
-                    </button>
-                    <button 
-                        hx-get="/sources/partial?action=toggle&id={{ source.id }}" 
-                        hx-target="#sources-table-body"
-                        hx-swap="outerHTML"
-                        class="p-2 text-gray-500 hover:text-green-600 hover:bg-green-50 rounded-lg transition-colors"
-                        title="{% if source.status == 'active' %}Dezaktywuj{% else %}Aktywuj{% endif %}">
-                        <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="2">
-                            <path stroke-linecap="round" stroke-linejoin="round" d="M12 15v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2h10a2 2 0 002-2v-2M7 7l10-10" />
-                        </svg>
-                    </button>
-                    <button 
-                        hx-get="/sources/partial?action=edit&id={{ source.id }}" 
-                        hx-target="#modal-container" 
-                        hx-swap="innerHTML"
-                        class="p-2 text-gray-500 hover:text-blue-600 hover:bg-blue-50 rounded-lg transition-colors"
-                        title="Edytuj">
-                        <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="2">
-                            <path stroke-linecap="round" stroke-linejoin="round" d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z" />
-                        </svg>
-                    </button>
-                    <button 
-                        hx-delete="/api/v1/sources/{{ source.id }}"
-                        hx-target="closest tr"
-                        hx-swap="outerHTML swap:0.3s"
-                        hx-confirm="Czy na pewno usunąć to źródło?"
-                        class="p-2 text-gray-500 hover:text-red-600 hover:bg-red-50 rounded-lg transition-colors"
-                        title="Usuń">
-                        <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="2">
-                            <path stroke-linecap="round" stroke-linejoin="round" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16" />
-                        </svg>
-                    </button>
-                </div>
-            </td>
-        </tr>
-        {% endfor %}
-    </tbody>
-</table>
-
-{# Pagination #}
-{% if pagination.total > pagination.limit %}
-<div class="px-6 py-4 border-t border-gray-200 flex items-center justify-between">
-    <p class="text-sm text-gray-700">
-        Pokazano {{ pagination.offset + 1 }} - {{ [pagination.offset + pagination.limit, pagination.total]|min }} z {{ pagination.total }}
-    </p>
-    <div class="flex gap-2">
-        <button 
-            hx-get="/sources/partial?limit={{ pagination.limit }}&offset={{ [0, pagination.offset - pagination.limit]|max }}&search={{ request.args.get('search', '') }}&source_type={{ request.args.get('source_type', '') }}&status={{ request.args.get('status', '') }}"
-            hx-target="#sources-table-body"
-            hx-push-url="true"
-            class="px-3 py-1.5 text-sm border border-gray-300 rounded-lg text-gray-700 hover:bg-gray-50 disabled:opacity-50 disabled:cursor-not-allowed"
-            {% if pagination.offset == 0 %}disabled{% endif %}>
-            Poprzednie
-        </button>
-        <button 
-            hx-get="/sources/partial?limit={{ pagination.limit }}&offset={{ pagination.offset + pagination.limit }}&search={{ request.args.get('search', '') }}&source_type={{ request.args.get('source_type', '') }}&status={{ request.args.get('status', '') }}"
-            hx-target="#sources-table-body"
-            hx-push-url="true"
-            class="px-3 py-1.5 text-sm border border-gray-300 rounded-lg text-gray-700 hover:bg-gray-50 disabled:opacity-50 disabled:cursor-not-allowed"
-            {% if pagination.offset + pagination.limit >= pagination.total %}disabled{% endif %}>
-            Następne
-        </button>
+            </tbody>
+        </table>
     </div>
+
+    <!-- Pagination -->
+    {% if pagination.total > pagination.limit %}
+    <div class="px-6 py-4 border-t border-gray-200 flex items-center justify-between">
+        <p class="text-sm text-gray-700">
+            Pokazano {{ pagination.offset + 1 }} - {{ [pagination.offset + pagination.limit, pagination.total]|min }} z {{ pagination.total }}
+        </p>
+        <div class="flex gap-2">
+            <button 
+                hx-get="/sources/partial?limit={{ pagination.limit }}&offset={{ [0, pagination.offset - pagination.limit]|max }}&search={{ search }}&source_type={{ source_type }}&status={{ status }}"
+                hx-target="#sources-list"
+                hx-swap="outerHTML"
+                class="px-3 py-1.5 text-sm border border-gray-300 rounded-lg text-gray-700 hover:bg-gray-50 disabled:opacity-50 disabled:cursor-not-allowed"
+                {% if pagination.offset == 0 %}disabled{% endif %}>
+                Poprzednie
+            </button>
+            <button 
+                hx-get="/sources/partial?limit={{ pagination.limit }}&offset={{ pagination.offset + pagination.limit }}&search={{ search }}&source_type={{ source_type }}&status={{ status }}"
+                hx-target="#sources-list"
+                hx-swap="outerHTML"
+                class="px-3 py-1.5 text-sm border border-gray-300 rounded-lg text-gray-700 hover:bg-gray-50 disabled:opacity-50 disabled:cursor-not-allowed"
+                {% if pagination.offset + pagination.limit >= pagination.total %}disabled{% endif %}>
+                Następne
+            </button>
+        </div>
+    </div>
+    {% endif %}
 </div>
-{% endif %}

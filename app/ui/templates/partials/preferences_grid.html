@@ -1,5 +1,6 @@
 {# Preferences Grid Partial #}
-<div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-4" id="preferences-grid">
+<div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-4" id="preferences-grid"
+     hx-get="/preferences/partial" hx-trigger="preferencesUpdated from:body" hx-swap="outerHTML">
     {% for pref in preferences %}
     <div class="preference-card bg-white border border-gray-200 rounded-xl p-5 hover:shadow-md transition-shadow h-full flex flex-col">
         <div class="flex items-start justify-between mb-3">
@@ -48,9 +49,9 @@
 
         <div class="mt-auto pt-3 border-t border-gray-100 flex justify-end">
             <button 
-                hx-delete="/api/v1/preferences/{{ pref.category_id }}"
-                hx-target="closest .preference-card"
-                hx-swap="outerHTML swap:0.3s"
+                hx-delete="/preferences/partial?action=delete&id={{ pref.category_id }}"
+                hx-target="#preferences-grid"
+                hx-swap="outerHTML"
                 hx-confirm="Czy usunąć tę preferencję?"
                 class="p-2 text-red-500 hover:text-red-700 hover:bg-red-50 rounded-lg transition-colors text-sm"
             >
@@ -72,7 +73,7 @@
     <h3 class="text-lg font-medium text-gray-900 mb-1">Brak preferencji</h3>
     <p class="text-gray-500 mb-4">Nie dodano jeszcze żadnych preferencji</p>
     <button 
-        hx-get="/preferences/partial?action=create" 
+        hx-get="/preferences/partial?action=preference_create" 
         hx-target="#modal-container" 
         hx-swap="innerHTML"
         class="px-4 py-2 bg-blue-600 text-white rounded-lg font-medium hover:bg-blue-700 transition-colors">
