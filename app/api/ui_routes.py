@@ -1,21 +1,33 @@
 from typing import Optional
 from uuid import UUID
 
-from fastapi import APIRouter, Depends, Query, Request
-from fastapi.responses import HTMLResponse
+from fastapi import APIRouter, Depends, HTTPException, Request
+from fastapi.responses import HTMLResponse, JSONResponse
 from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
-from app.api.deps import get_db, get_current_user_id
+from app.api.deps import get_current_user_id, get_db
 from app.config import get_settings
-from app.db.models import Article, Category, Source, SourceStatus, SourceType, UserPreference
+from app.db.models import (
+    Article,
+    Category,
+    Source,
+    SourceStatus,
+    SourceType,
+    Summary,
+    UserPreference,
+    AppSetting,
+    CategorySummary,
+    ReportSchedule,
+)
 from app.db.repositories.source import SourceRepository
-from app.db.repositories.category import CategoryRepository
-from app.db.repositories.preference import UserPreferenceRepository
-from app.schemas.source import SourceCreate, SourceUpdate, SourceTestRequest
+from app.services.category_service import CategoryService
+from app.services.preference_service import UserPreferenceService
 from app.services.source_service import SourceService
 
 router = APIRouter(tags=["ui"])
+
+OPENCODE_BASE_URL = "https://opencode.ai/inference/go/openai/v1"
 
 
 @router.get("/dashboard", response_class=HTMLResponse)
@@ -25,32 +37,268 @@ async def dashboard_page(request: Request, db: Session = Depends(get_db)):
     stats_dict = {
         'active_sources': stats.active_sources,
         'articles_24h': stats.articles_24h,
-        'unresolved_alerts': stats.unresolved_alerts,
         'ai_tokens': stats.ai_tokens,
     }
     # Render template manually to avoid Jinja2 cache issues with unhashable context
     template = templates.get_template("dashboard.html")
-    html = template.render(request=request, stats=stats_dict)
+    html = template.render(request=request, stats=stats_dict, lang=_get_ui_language(request, db))
     return HTMLResponse(content=html)
+
+
+@router.get("/summaries", response_class=HTMLResponse)
+async def summaries_page(request: Request, db: Session = Depends(get_db)):
+    summaries = db.execute(
+        select(CategorySummary).order_by(CategorySummary.created_at.desc())
+    ).scalars().all()
+    grouped = {}
+    for summary in summaries:
+        grouped.setdefault(summary.period, {"general": None, "categories": []})
+        if summary.category_id is None:
+            grouped[summary.period]["general"] = summary
+        else:
+            grouped[summary.period]["categories"].append(summary)
+    return _render_template(
+        "summaries.html",
+        request,
+        {"summaries": summaries, "summary_groups": grouped},
+    )
+
+
+@router.post("/settings/form", response_class=JSONResponse)
+async def save_settings(request: Request, db: Session = Depends(get_db)):
+    form = await request.form()
+    app_settings = get_settings()
+    saved_settings = {
+        item.key: item.value for item in db.execute(select(AppSetting)).scalars().all()
+    }
+    recipient = str(form.get("report_recipient") or "").strip()
+    values = {
+        "ai.default_provider": str(form.get("default_provider") or "ollama"),
+        "ai.default_model": str(form.get("default_model") or "llama3.1"),
+        "ai.ollama_base_url": str(form.get("ollama_url") or "").strip(),
+        "ai.opencode_base_url": OPENCODE_BASE_URL,
+        "ai.summary_language": str(
+            form.get("model_language")
+            or saved_settings.get("ai.summary_language", app_settings.ai.summary_language)
+        ),
+        "email.host": str(form.get("email_host") or app_settings.email.host).strip(),
+        "email.port": str(form.get("email_port") or app_settings.email.port),
+        "email.username": str(form.get("email_username") or "").strip(),
+        "email.password": str(form.get("email_password") or ""),
+        "email.sender": str(form.get("email_sender") or "").strip(),
+        "email.use_tls": "true" if form.get("email_use_tls") else "false",
+        "email.recipient": recipient or str(
+            saved_settings.get("email.recipient") or app_settings.email.recipient
+        ),
+        "summary.schedule.enabled": "true" if form.get("summary_schedule_enabled") else "false",
+        "summary.schedule.period": str(form.get("summary_schedule_period") or "24h"),
+        "summary.schedule.interval_minutes": str(form.get("summary_schedule_interval_minutes") or 1440),
+    }
+    if values["ai.summary_language"] not in {"en", "pl", "zh"}:
+        raise HTTPException(status_code=422, detail="Nieobsługiwany język")
+    if values["ai.default_provider"] == "ollama" and not values["ai.ollama_base_url"]:
+        raise HTTPException(status_code=422, detail="URL Ollama jest wymagany")
+    summary_interval = int(values["summary.schedule.interval_minutes"])
+    if summary_interval < 15:
+        raise HTTPException(status_code=422, detail="Interwał podsumowań musi wynosić co najmniej 15 minut")
+    if recipient and (not values["email.host"] or not values["email.sender"]):
+        raise HTTPException(status_code=422, detail="Dla raportów wymagane są host SMTP i nadawca")
+    previous_summary_enabled = (
+        db.get(AppSetting, "summary.schedule.enabled").value
+        if db.get(AppSetting, "summary.schedule.enabled")
+        else "false"
+    )
+    previous_summary_period = (
+        db.get(AppSetting, "summary.schedule.period").value
+        if db.get(AppSetting, "summary.schedule.period")
+        else "24h"
+    )
+    previous_summary_interval = (
+        db.get(AppSetting, "summary.schedule.interval_minutes").value
+        if db.get(AppSetting, "summary.schedule.interval_minutes")
+        else "1440"
+    )
+    for key, value in values.items():
+        if key == "email.password" and not value:
+            continue
+        setting = db.get(AppSetting, key)
+        if setting:
+            setting.value = value
+        else:
+            db.add(AppSetting(key=key, value=value))
+    schedule_changed = (
+        previous_summary_enabled != values["summary.schedule.enabled"]
+        or previous_summary_period != values["summary.schedule.period"]
+        or previous_summary_interval != values["summary.schedule.interval_minutes"]
+    )
+    if values["summary.schedule.enabled"] == "true" and (
+        schedule_changed or not db.get(AppSetting, "summary.schedule.next_run_at")
+    ):
+        from datetime import UTC, datetime, timedelta
+        next_run = db.get(AppSetting, "summary.schedule.next_run_at")
+        next_run_at = (datetime.now(UTC) + timedelta(minutes=summary_interval)).isoformat()
+        if next_run:
+            next_run.value = next_run_at
+        else:
+            db.add(AppSetting(
+                key="summary.schedule.next_run_at",
+                value=next_run_at,
+            ))
+    if recipient:
+        interval = int(form.get("report_interval_minutes") or 1440)
+        if interval < 15:
+            raise HTTPException(status_code=422, detail="Interwał raportu musi wynosić co najmniej 15 minut")
+        schedule = db.execute(select(ReportSchedule).limit(1)).scalar_one_or_none()
+        from datetime import UTC, datetime, timedelta
+        if not schedule:
+            schedule = ReportSchedule(
+                recipient=recipient, period=str(form.get("report_period") or "24h"),
+                interval_minutes=interval, enabled=bool(form.get("report_enabled")),
+                next_send_at=datetime.now(UTC) + timedelta(minutes=interval),
+            )
+            db.add(schedule)
+        else:
+            schedule.recipient = recipient
+            schedule.period = str(form.get("report_period") or "24h")
+            schedule.interval_minutes = interval
+            schedule.enabled = bool(form.get("report_enabled"))
+    db.commit()
+    return {
+        "success": True,
+        "message": "Ustawienia zapisane",
+        "settings": {
+            "default_provider": values["ai.default_provider"],
+            "default_model": values["ai.default_model"],
+            "summary_language": values["ai.summary_language"],
+        },
+    }
+
+
+@router.post("/settings/provider", response_class=JSONResponse)
+async def save_provider_settings(request: Request, db: Session = Depends(get_db)):
+    form = await request.form()
+    provider = str(form.get("provider") or "").strip()
+    model = str(form.get("model") or "").strip()
+    language = str(form.get("language") or "").strip()
+
+    if provider not in {"openai", "anthropic", "ollama", "opencode"}:
+        raise HTTPException(status_code=422, detail="Nieobsługiwany dostawca AI")
+    if not model:
+        raise HTTPException(status_code=422, detail="Model AI jest wymagany")
+    if language not in {"en", "pl", "zh"}:
+        raise HTTPException(status_code=422, detail="Nieobsługiwany język")
+
+    for key, value in {
+        "ai.default_provider": provider,
+        "ai.default_model": model,
+        "ai.summary_language": language,
+    }.items():
+        setting = db.get(AppSetting, key)
+        if setting:
+            setting.value = value
+        else:
+            db.add(AppSetting(key=key, value=value))
+    db.commit()
+
+    saved = {
+        item.key: item.value
+        for item in db.execute(
+            select(AppSetting).where(
+                AppSetting.key.in_(
+                    ["ai.default_provider", "ai.default_model", "ai.summary_language"],
+                ),
+            ),
+        ).scalars()
+    }
+    verified = (
+        saved.get("ai.default_provider") == provider
+        and saved.get("ai.default_model") == model
+        and saved.get("ai.summary_language") == language
+    )
+    if not verified:
+        raise HTTPException(status_code=500, detail="Nie udało się potwierdzić zapisu ustawień AI")
+
+    return {
+        "success": True,
+        "verified": True,
+        "message": "Dostawca i język zostały zapisane i potwierdzone",
+        "settings": {"provider": provider, "model": model, "language": language},
+    }
+
+
+@router.post("/settings/language", response_class=JSONResponse)
+async def save_language(request: Request, db: Session = Depends(get_db)):
+    language = request.cookies.get("agent-news-language", "en")
+    if language not in {"en", "pl", "zh"}:
+        raise HTTPException(status_code=422, detail="Nieobsługiwany język")
+    setting = db.get(AppSetting, "ui.language")
+    if setting:
+        setting.value = language
+    else:
+        db.add(AppSetting(key="ui.language", value=language))
+    db.commit()
+    return {"success": True, "language": language}
 
 
 @router.get("/dashboard/partial", response_class=HTMLResponse)
 async def dashboard_partial(request: Request, db: Session = Depends(get_db)):
-    from app.ui.templates import templates
     stats = await get_dashboard_stats(db)
-    return templates.TemplateResponse("partials/dashboard_stats.html", {"request": request, "stats": stats})
+    return _render_template("partials/dashboard_stats.html", request, {"stats": stats})
+
+
+def _render_template(template_name: str, request: Request, context: dict) -> HTMLResponse:
+    from app.ui.templates import templates
+    template = templates.get_template(template_name)
+    html = template.render(request=request, lang=_get_ui_language(request, context.pop("_db", None)), **context)
+    return HTMLResponse(content=html)
+
+
+def _get_ui_language(request: Request, db: Session | None) -> str:
+    value = request.cookies.get("agent-news-language")
+    if value in {"en", "pl", "zh"}:
+        return value
+    if db is not None:
+        setting = db.get(AppSetting, "ui.language")
+        if setting and setting.value in {"en", "pl", "zh"}:
+            return setting.value
+    return "en"
+
+
+async def _render_sources_list(
+    request: Request,
+    db: Session,
+    *,
+    limit: int = 20,
+    offset: int = 0,
+    search: Optional[str] = None,
+    source_type: Optional[str] = None,
+    status: Optional[str] = None,
+) -> HTMLResponse:
+    source_type_enum = SourceType(source_type) if source_type else None
+    status_enum = SourceStatus(status) if status else None
+    sources, total = await get_sources_list(
+        db, limit, offset, search, source_type_enum, status_enum
+    )
+    return _render_template("partials/sources_table.html", request, {
+        "sources": [_serialize_source(s) for s in sources],
+        "pagination": type('obj', (object,), {'total': total, 'limit': limit, 'offset': offset})(),
+        "search": search or "",
+        "source_type": source_type or "",
+        "status": status or "",
+    })
 
 
 @router.get("/sources", response_class=HTMLResponse)
 async def sources_page(request: Request, db: Session = Depends(get_db)):
-    from app.ui.templates import templates
     sources, total = await get_sources_list(db)
     categories = db.execute(select(Category).where(Category.is_active)).scalars().all()
-    return templates.TemplateResponse("sources.html", {
-        "request": request, 
-        "sources": sources,
-        "categories": categories,
-        "pagination": type('obj', (object,), {'total': total, 'limit': 20, 'offset': 0})()
+    return _render_template("sources.html", request, {
+        "sources": [_serialize_source(s) for s in sources],
+        "categories": [_serialize_category(c) for c in categories],
+        "pagination": type('obj', (object,), {'total': total, 'limit': 20, 'offset': 0})(),
+        "search": "",
+        "source_type": "",
+        "status": "",
     })
 
 
@@ -66,76 +314,215 @@ async def sources_partial(
     action: Optional[str] = None,
     id: Optional[str] = None
 ):
-    from app.ui.templates import templates
-    
     if action == "create":
         categories = db.execute(select(Category).where(Category.is_active)).scalars().all()
-        return templates.TemplateResponse("partials/modals.html", {
-            "request": request, 
+        return _render_template("partials/modals.html", request, {
             "action": "create",
-            "categories": categories
+            "categories": [_serialize_category(c) for c in categories]
         })
-    
+
     if action == "edit" and id:
         source = SourceRepository(db).get(id)
         categories = db.execute(select(Category).where(Category.is_active)).scalars().all()
-        return templates.TemplateResponse("partials/modals.html", {
-            "request": request, 
+        return _render_template("partials/modals.html", request, {
             "action": "edit",
-            "source": source,
-            "categories": categories
+            "source": _serialize_source(source) if source else None,
+            "categories": [_serialize_category(c) for c in categories]
         })
-    
+
     if action == "test" and id:
         source = SourceRepository(db).get(id)
-        return templates.TemplateResponse("partials/modals.html", {
-            "request": request, 
+        return _render_template("partials/modals.html", request, {
             "action": "test",
-            "source": source
+            "source": _serialize_source(source) if source else None
         })
-    
+
     if action == "toggle" and id:
-        source_repo = SourceRepository(db)
-        source = source_repo.toggle_source(id)
-        sources, total = await get_sources_list(db, limit=20, offset=0)
-        return templates.TemplateResponse("partials/sources_table.html", {
-            "request": request, 
-            "sources": sources,
-            "pagination": type('obj', (object,), {'total': total, 'limit': 20, 'offset': 0})()
-        })
-    
+        SourceService(db).toggle_source(UUID(id))
+        return await _render_sources_list(
+            request, db, limit=limit, offset=offset,
+            search=search, source_type=source_type, status=status,
+        )
+
     if action == "fetch-all":
         from app.workers.tasks.fetch import fetch_all_active_sources
         fetch_all_active_sources.delay()
-        from fastapi.responses import JSONResponse
         return JSONResponse({"message": "Pobieranie wszystkich źródeł rozpoczęte"})
-    
-    # List sources
-    source_type_enum = SourceType(source_type) if source_type else None
-    status_enum = SourceStatus(status) if status else None
-    
-    sources, total = await get_sources_list(db, limit, offset, search, source_type_enum, status_enum)
-    categories = db.execute(select(Category).where(Category.is_active)).scalars().all()
-    
-    pagination = type('obj', (object,), {'total': total, 'limit': limit, 'offset': offset})()
-    
-    return templates.TemplateResponse("partials/sources_table.html", {
-        "request": request,
-        "sources": sources,
-        "categories": categories,
-        "pagination": pagination
+
+    return await _render_sources_list(
+        request, db, limit=limit, offset=offset,
+        search=search, source_type=source_type, status=status,
+    )
+
+
+@router.delete("/sources/partial", response_class=HTMLResponse)
+async def sources_partial_delete(
+    request: Request,
+    db: Session = Depends(get_db),
+    limit: int = 20,
+    offset: int = 0,
+    search: Optional[str] = None,
+    source_type: Optional[str] = None,
+    status: Optional[str] = None,
+    id: Optional[str] = None,
+):
+    if id:
+        SourceService(db).delete_source(UUID(id))
+    return await _render_sources_list(
+        request, db, limit=limit, offset=offset,
+        search=search, source_type=source_type, status=status,
+    )
+
+
+def _hx_trigger_response(event: str, message: str, type_: str = "success") -> HTMLResponse:
+    import json
+
+    resp = HTMLResponse("")
+    resp.headers["HX-Trigger"] = json.dumps({
+        event: {"message": message, "type": type_},
+        "showToast": {"message": message, "type": type_},
     })
+    return resp
+
+
+def _form_json(value: Optional[str]) -> dict | None:
+    import json
+
+    if not value or not str(value).strip():
+        return None
+    try:
+        parsed = json.loads(value)
+    except ValueError:
+        return None
+    return parsed if isinstance(parsed, dict) else None
+
+
+def _handle_form_error(event: str, db: Session, exc: Exception) -> HTMLResponse:
+    """Roll back and turn expected form errors into a toast trigger.
+
+    Unexpected exceptions are re-raised so they surface as server errors.
+    """
+    from pydantic import ValidationError
+    from sqlalchemy.exc import IntegrityError
+
+    from app.core.exceptions import AppException
+
+    db.rollback()
+    if isinstance(exc, AppException):
+        return _hx_trigger_response(event, f"Błąd: {exc.message}", "error")
+    if isinstance(exc, ValidationError):
+        errors = exc.errors()
+        msg = errors[0].get("msg", "nieprawidłowa wartość") if errors else "Błąd walidacji"
+        return _hx_trigger_response(event, f"Błąd: {msg}", "error")
+    if isinstance(exc, IntegrityError):
+        return _hx_trigger_response(event, "Błąd: rekord o takich danych już istnieje", "error")
+    if isinstance(exc, (ValueError, KeyError, LookupError)):
+        return _hx_trigger_response(event, f"Błąd: {exc}", "error")
+    raise exc
+
+
+@router.post("/sources/form", response_class=HTMLResponse)
+async def sources_form(request: Request, db: Session = Depends(get_db)):
+    from app.schemas.source import SourceCreate, SourceUpdate
+
+    form = await request.form()
+    try:
+        data = dict(
+            name=(form.get("name") or "").strip(),
+            url=form.get("url"),
+            source_type=form.get("source_type") or "rss",
+            category=(form.get("category") or "").strip() or None,
+            fetch_interval_minutes=int(form.get("fetch_interval_minutes") or 60),
+            headers=_form_json(form.get("headers")),
+            selectors=_form_json(form.get("selectors")),
+        )
+        service = SourceService(db)
+        if form.get("action") == "edit" and form.get("id"):
+            service.update_source(UUID(form["id"]), SourceUpdate(**data))
+            message = "Źródło zaktualizowane"
+        else:
+            service.create_source(SourceCreate(**data))
+            message = "Źródło dodane"
+    except Exception as exc:  # noqa: BLE001
+        return _handle_form_error("sourcesUpdated", db, exc)
+    return _hx_trigger_response("sourcesUpdated", message)
+
+
+@router.post("/sources/test", response_class=HTMLResponse)
+async def sources_test(request: Request, db: Session = Depends(get_db)):
+    from starlette.concurrency import run_in_threadpool
+
+    from app.schemas.source import SourceTestRequest, SourceTestResult
+
+    form = await request.form()
+    try:
+        test_request = SourceTestRequest(
+            url=form.get("url"),
+            source_type=form.get("source_type") or "rss",
+            headers=_form_json(form.get("headers")),
+        )
+        result = await run_in_threadpool(SourceService(db).validate_source, test_request)
+    except Exception as exc:  # noqa: BLE001
+        result = SourceTestResult(success=False, error=str(exc))
+    return _render_template("partials/source_test_result.html", request, {"result": result})
+
+
+@router.post("/categories/form", response_class=HTMLResponse)
+async def categories_form(request: Request, db: Session = Depends(get_db)):
+    from app.schemas.category import CategoryCreate, CategoryUpdate
+
+    form = await request.form()
+    try:
+        keywords = [k.strip() for k in (form.get("keywords") or "").split(",") if k.strip()]
+        data = dict(
+            name=(form.get("name") or "").strip(),
+            description=(form.get("description") or "").strip() or None,
+            color=(form.get("color") or "").strip() or None,
+            icon=(form.get("icon") or "").strip() or None,
+            keywords=keywords,
+            processing_priority=int(form.get("processing_priority") or 5),
+            processing_interval_minutes=int(form.get("processing_interval_minutes") or 60),
+        )
+        service = CategoryService(db)
+        if form.get("action") == "category_edit" and form.get("id"):
+            data["is_active"] = bool(form.get("is_active"))
+            service.update_category(UUID(form["id"]), CategoryUpdate(**data))
+            message = "Kategoria zaktualizowana"
+        else:
+            service.create_category(CategoryCreate(**data))
+            message = "Kategoria dodana"
+    except Exception as exc:  # noqa: BLE001
+        return _handle_form_error("categoriesUpdated", db, exc)
+    return _hx_trigger_response("categoriesUpdated", message)
+
+
+@router.post("/preferences/form", response_class=HTMLResponse)
+async def preferences_form(
+    request: Request,
+    db: Session = Depends(get_db),
+    user_id: str = Depends(get_current_user_id),
+):
+    from app.schemas.preference import UserPreferenceCreate
+
+    form = await request.form()
+    try:
+        data = dict(
+            category_id=UUID(form.get("category_id")),
+            weight=float(form.get("weight") or 5),
+        )
+        UserPreferenceService(db).create_preference(user_id, UserPreferenceCreate(**data))
+    except Exception as exc:  # noqa: BLE001
+        return _handle_form_error("preferencesUpdated", db, exc)
+    return _hx_trigger_response("preferencesUpdated", "Preferencja dodana")
 
 
 @router.get("/articles", response_class=HTMLResponse)
 async def articles_page(request: Request, db: Session = Depends(get_db)):
-    from app.ui.templates import templates
     articles, total = await get_articles_list(db)
     categories = db.execute(select(Category).where(Category.is_active)).scalars().all()
-    return templates.TemplateResponse("articles.html", {
-        "request": request,
-        "articles": articles,
-        "categories": categories,
+    return _render_template("articles.html", request, {
+        "articles": [_serialize_article(a) for a in articles],
+        "categories": [_serialize_category(c) for c in categories],
         "pagination": type('obj', (object,), {'total': total, 'limit': 20, 'offset': 0})()
     })
 
@@ -151,32 +538,52 @@ async def articles_partial(
     date_filter: Optional[str] = None,
     action: Optional[str] = None
 ):
-    from app.ui.templates import templates
-    
     if action == "ai-process-batch":
         from app.workers.tasks.ai import process_unprocessed_articles
         process_unprocessed_articles.delay(limit)
         from fastapi.responses import JSONResponse
         return JSONResponse({"message": f"Przetwarzanie batchowe rozpoczęte dla {limit} artykułów"})
-    
+
     articles, total = await get_articles_list(db, limit, offset, search, category, date_filter)
     categories = db.execute(select(Category).where(Category.is_active)).scalars().all()
-    
+
     pagination = type('obj', (object,), {'total': total, 'limit': limit, 'offset': offset})()
-    
-    return templates.TemplateResponse("partials/articles_table.html", {
-        "request": request,
-        "articles": articles,
-        "categories": categories,
-        "pagination": pagination
+
+    return _render_template("partials/articles_table.html", request, {
+        "articles": [_serialize_article(a) for a in articles],
+        "categories": [_serialize_category(c) for c in categories],
+        "pagination": pagination,
+        "search": search or "",
+        "category": category or "",
+        "date_filter": date_filter or ""
+    })
+
+
+@router.get("/articles/{article_id}", response_class=HTMLResponse)
+async def article_detail_page(
+    article_id: UUID, request: Request, db: Session = Depends(get_db)
+):
+    article = db.execute(select(Article).where(Article.id == article_id)).scalar_one_or_none()
+    if not article:
+        raise HTTPException(status_code=404, detail="Article not found")
+    return _render_template("article_detail.html", request, {
+        "article": _serialize_article(article),
+    })
+
+
+def _render_categories_grid(request: Request, db: Session) -> HTMLResponse:
+    categories = db.execute(select(Category).order_by(Category.name)).scalars().all()
+    return _render_template("partials/categories_grid.html", request, {
+        "categories": [_serialize_category(c) for c in categories]
     })
 
 
 @router.get("/categories", response_class=HTMLResponse)
 async def categories_page(request: Request, db: Session = Depends(get_db)):
-    from app.ui.templates import templates
-    categories = db.execute(select(Category).where(Category.is_active)).scalars().all()
-    return templates.TemplateResponse("categories.html", {"request": request, "categories": categories})
+    categories = db.execute(select(Category).order_by(Category.name)).scalars().all()
+    return _render_template("categories.html", request, {
+        "categories": [_serialize_category(c) for c in categories]
+    })
 
 
 @router.get("/categories/partial", response_class=HTMLResponse)
@@ -186,50 +593,68 @@ async def categories_partial(
     action: Optional[str] = None,
     id: Optional[str] = None
 ):
-    from app.ui.templates import templates
-    
-    if action == "create":
-        return templates.TemplateResponse("partials/modals.html", {
-            "request": request, 
-            "action": "create"
+    if action == "category_create":
+        return _render_template("partials/modals.html", request, {
+            "action": "category_create"
         })
-    
-    if action == "edit" and id:
+
+    if action == "category_edit" and id:
         category = db.execute(select(Category).where(Category.id == id)).scalar_one_or_none()
-        return templates.TemplateResponse("partials/modals.html", {
-            "request": request, 
-            "action": "edit",
-            "category": category
+        return _render_template("partials/modals.html", request, {
+            "action": "category_edit",
+            "category": _serialize_category(category) if category else None
         })
-    
+
     if action == "toggle" and id:
         category = db.execute(select(Category).where(Category.id == id)).scalar_one_or_none()
         if category:
             category.is_active = not category.is_active
             db.commit()
-        categories = db.execute(select(Category).where(Category.is_active)).scalars().all()
-        return templates.TemplateResponse("partials/categories_grid.html", {
-            "request": request, 
-            "categories": categories
-        })
-    
+        return _render_categories_grid(request, db)
+
+    return _render_categories_grid(request, db)
+
+
+@router.delete("/categories/partial", response_class=HTMLResponse)
+async def categories_partial_delete(
+    request: Request,
+    db: Session = Depends(get_db),
+    id: Optional[str] = None,
+):
+    if id:
+        CategoryService(db).delete_category(UUID(id))
+    return _render_categories_grid(request, db)
+
+
+async def _render_preferences_grid(request: Request, db: Session, user_id: str) -> HTMLResponse:
+    preferences = await get_user_preferences(db, user_id)
     categories = db.execute(select(Category).where(Category.is_active)).scalars().all()
-    return templates.TemplateResponse("partials/categories_grid.html", {
-        "request": request, 
-        "categories": categories
+    return _render_template("partials/preferences_grid.html", request, {
+        "preferences": preferences,
+        "categories": [_serialize_category(c) for c in categories],
     })
+
+
+@router.delete("/preferences/partial", response_class=HTMLResponse)
+async def preferences_partial_delete(
+    request: Request,
+    db: Session = Depends(get_db),
+    user_id: str = Depends(get_current_user_id),
+    id: Optional[str] = None,
+):
+    if id:
+        UserPreferenceService(db).delete_preference(user_id, UUID(id))
+    return await _render_preferences_grid(request, db, user_id)
 
 
 @router.get("/preferences", response_class=HTMLResponse)
 async def preferences_page(
-    request: Request, 
+    request: Request,
     db: Session = Depends(get_db),
     user_id: str = Depends(get_current_user_id)
 ):
-    from app.ui.templates import templates
     preferences = await get_user_preferences(db, user_id)
-    return templates.TemplateResponse("preferences.html", {
-        "request": request, 
+    return _render_template("preferences.html", request, {
         "preferences": preferences
     })
 
@@ -241,43 +666,32 @@ async def preferences_partial(
     user_id: str = Depends(get_current_user_id),
     action: Optional[str] = None
 ):
-    from app.ui.templates import templates
-    
-    if action == "create":
+    if action == "preference_create":
         categories = db.execute(select(Category).where(Category.is_active)).scalars().all()
-        return templates.TemplateResponse("partials/modals.html", {
-            "request": request, 
-            "action": "create",
-            "categories": categories
+        return _render_template("partials/modals.html", request, {
+            "action": "preference_create",
+            "categories": [_serialize_category(c) for c in categories]
         })
-    
-    preferences = await get_user_preferences(db, user_id)
-    categories = db.execute(select(Category).where(Category.is_active)).scalars().all()
-    return templates.TemplateResponse("partials/preferences_grid.html", {
-        "request": request, 
-        "preferences": preferences,
-        "categories": categories
-    })
+
+    return await _render_preferences_grid(request, db, user_id)
 
 
 @router.get("/feed", response_class=HTMLResponse)
 async def feed_page(
-    request: Request, 
+    request: Request,
     db: Session = Depends(get_db),
     user_id: str = Depends(get_current_user_id)
 ):
-    from app.ui.templates import templates
     from app.services.article_service import ArticleService
-    
+
     service = ArticleService(db)
-    page = service.get_feed(user_id, limit=20, offset=0)
+    items, total = service.get_feed_articles(user_id, limit=20, offset=0)
     categories = db.execute(select(Category).where(Category.is_active)).scalars().all()
-    
-    return templates.TemplateResponse("feed.html", {
-        "request": request,
-        "articles": page.items,
-        "categories": categories,
-        "pagination": page
+
+    return _render_template("feed.html", request, {
+        "articles": [_serialize_article(a) for a in items],
+        "categories": [_serialize_category(c) for c in categories],
+        "pagination": type('obj', (object,), {'total': total, 'limit': 20, 'offset': 0})()
     })
 
 
@@ -291,29 +705,45 @@ async def feed_partial(
     category: Optional[str] = None,
     refresh: bool = False
 ):
-    from app.ui.templates import templates
     from app.services.article_service import ArticleService
-    
+
     service = ArticleService(db)
-    page = service.get_feed(user_id, limit=limit, offset=offset, category_id=category)
+    items, total = service.get_feed_articles(user_id, limit=limit, offset=offset, category_id=category)
     categories = db.execute(select(Category).where(Category.is_active)).scalars().all()
-    
-    return templates.TemplateResponse("partials/feed_articles.html", {
-        "request": request,
-        "articles": page.items,
-        "categories": categories,
-        "pagination": page
+
+    return _render_template("partials/feed_articles.html", request, {
+        "articles": [_serialize_article(a) for a in items],
+        "categories": [_serialize_category(c) for c in categories],
+        "pagination": type('obj', (object,), {'total': total, 'limit': limit, 'offset': offset})()
     })
 
 
 @router.get("/settings", response_class=HTMLResponse)
 async def settings_page(request: Request, db: Session = Depends(get_db)):
+    from app.config import get_settings
     from app.ui.templates import templates
     settings = get_settings()
-    return templates.TemplateResponse("settings.html", {
-        "request": request, 
-        "settings": settings
-    })
+    saved = {item.key: item.value for item in db.execute(select(AppSetting)).scalars().all()}
+    for key, value in {
+        "email.host": settings.email.host,
+        "email.port": str(settings.email.port),
+        "email.username": settings.email.username,
+        "email.sender": settings.email.sender,
+        "email.recipient": settings.email.recipient,
+    }.items():
+        saved.setdefault(key, value)
+    schedule = db.execute(select(ReportSchedule).limit(1)).scalar_one_or_none()
+    # Render template manually to avoid Jinja2 cache issues with unhashable context
+    template = templates.get_template("settings.html")
+    html = template.render(
+        request=request,
+        settings=settings,
+        saved=saved,
+        schedule=schedule,
+        opencode_base_url=OPENCODE_BASE_URL,
+        lang=_get_ui_language(request, db),
+    )
+    return HTMLResponse(content=html)
 
 
 async def get_dashboard_stats(db: Session):
@@ -322,28 +752,29 @@ async def get_dashboard_stats(db: Session):
     articles_24h = db.execute(
         select(func.count(Article.id)).where(Article.fetched_at >= datetime.now() - timedelta(days=1))
     ).scalar()
-    alerts_count = db.execute(select(func.count(Source.id)).where(Source.consecutive_failures > 0)).scalar()
-    
     return type('obj', (object,), {
         'active_sources': sources_count,
         'articles_24h': articles_24h,
-        'unresolved_alerts': alerts_count,
         'ai_tokens': 0
     })()
 
 
 async def get_sources_list(
-    db: Session, 
-    limit: int = 20, 
+    db: Session,
+    limit: int = 20,
     offset: int = 0,
     search: Optional[str] = None,
     source_type: Optional[SourceType] = None,
     status: Optional[SourceStatus] = None
 ):
-    from app.services.source_service import SourceService
-    service = SourceService(db)
-    page = service.list_sources(limit=limit, offset=offset, search=search, source_type=source_type, status=status)
-    return page.items, page.total
+    repo = SourceRepository(db)
+    return repo.list_with_filters(
+        offset=offset,
+        limit=limit,
+        search=search,
+        source_type=source_type,
+        status=status,
+    )
 
 
 async def get_articles_list(
@@ -354,37 +785,120 @@ async def get_articles_list(
     category: Optional[str] = None,
     date_filter: Optional[str] = None
 ):
-    from sqlalchemy import select, func
+    from sqlalchemy import func, select
+
     from app.db.models import ArticleCategory
-    
-    stmt = select(Article).where(Article.summary.is_not(None)).order_by(Article.fetched_at.desc())
-    
+
+    stmt = select(Article).order_by(Article.fetched_at.desc())
+
     if search:
         search_term = f"%{search}%"
         stmt = stmt.where(Article.title.ilike(search_term))
-    
+
     if category:
         subq = select(ArticleCategory.article_id).where(ArticleCategory.category_id == category)
         stmt = stmt.where(Article.id.in_(subq))
-    
+
     if date_filter:
-        from datetime import datetime, timedelta
         days = int(date_filter.rstrip('d'))
-        stmt = stmt.where(Article.fetched_at >= func.now() - func.interval(days=days))
-    
+        from sqlalchemy import text
+
+        stmt = stmt.where(Article.fetched_at >= func.now() - text(f"INTERVAL '{days} days'"))
+
     total = db.execute(select(func.count()).select_from(stmt.subquery())).scalar()
     items = list(db.execute(stmt.offset(offset).limit(limit)).scalars().all())
-    
+
     return items, total
+
+
+def _serialize_source(source: Source) -> dict:
+    return {
+        "id": source.id,
+        "name": source.name,
+        "url": source.url,
+        "source_type": source.source_type.value if hasattr(source.source_type, 'value') else source.source_type,
+        "category": source.category,
+        "status": source.status.value if hasattr(source.status, 'value') else source.status,
+        "fetch_interval_minutes": source.fetch_interval_minutes,
+        "last_fetched_at": source.last_fetched_at,
+        "last_success_at": source.last_success_at,
+        "last_error": source.last_error,
+        "consecutive_failures": source.consecutive_failures,
+        "max_failures_before_alert": source.max_failures_before_alert,
+        "headers": source.headers,
+        "selectors": source.selectors,
+        "created_at": source.created_at,
+        "updated_at": source.updated_at,
+    }
+
+def _serialize_category(category: Category) -> dict:
+    return {
+        "id": category.id,
+        "name": category.name,
+        "description": category.description,
+        "keywords": category.keywords or [],
+        "color": category.color,
+        "icon": category.icon,
+        "is_active": category.is_active,
+        "processing_interval_minutes": category.processing_interval_minutes,
+        "processing_priority": category.processing_priority,
+        "created_at": category.created_at,
+        "updated_at": category.updated_at,
+    }
+
+def _serialize_article(article: Article) -> dict:
+    latest_summary = article.summaries.order_by(Summary.created_at.desc()).first()
+    return {
+        "id": article.id,
+        "source_id": article.source_id,
+        "source_name": article.source.name if article.source else None,
+        "title": article.title,
+        "url": article.url,
+        "content": article.content,
+        "summary": article.summary,
+        "key_points": (latest_summary.key_points if latest_summary else []) or [],
+        "sentiment": latest_summary.sentiment if latest_summary else None,
+        "author": article.author,
+        "published_at": article.published_at,
+        "fetched_at": article.fetched_at,
+        "language": article.language,
+        "word_count": article.word_count,
+        "raw_html": article.raw_html,
+        "article_meta": article.article_meta,
+        "categories": [
+            {
+                "id": ac.category.id,
+                "name": ac.category.name,
+                "color": ac.category.color,
+                "icon": ac.category.icon,
+                "is_active": ac.category.is_active,
+            }
+            for ac in article.categories
+            if ac.category
+        ],
+        "created_at": article.created_at,
+        "updated_at": article.updated_at,
+    }
+
+def _serialize_preference(pref: UserPreference) -> dict:
+    return {
+        "id": pref.id,
+        "user_id": pref.user_id,
+        "category_id": pref.category_id,
+        "weight": pref.weight,
+        "category": _serialize_category(pref.category) if pref.category else None,
+        "created_at": pref.created_at,
+        "updated_at": pref.updated_at,
+    }
 
 
 async def get_user_preferences(db: Session, user_id: str):
     prefs = db.execute(
         select(UserPreference).where(UserPreference.user_id == user_id)
     ).scalars().all()
-    
+
     # Load category relationships
     for pref in prefs:
         pref.category = db.execute(select(Category).where(Category.id == pref.category_id)).scalar_one_or_none()
-    
-    return prefs
+
+    return [_serialize_preference(p) for p in prefs]
