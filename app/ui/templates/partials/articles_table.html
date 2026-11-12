@@ -1,7 +1,15 @@
 {# Articles Table Partial #}
+<div id="articles-list" class="bg-white rounded-xl border border-gray-200 shadow-sm overflow-hidden">
+<div class="overflow-x-auto">
 <table class="w-full">
     <thead class="bg-gray-50 border-b border-gray-200">
         <tr>
+            <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
+                <input type="checkbox" id="select-all-articles"
+                       class="w-5 h-5 accent-blue-600 cursor-pointer"
+                       aria-label="Zaznacz wszystkie artykuły"
+                       title="Zaznacz wszystkie artykuły">
+            </th>
             <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Tytuł</th>
             <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Źródło</th>
             <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Kategorie</th>
@@ -16,12 +24,18 @@
         {% for article in articles %}
         <tr class="hover:bg-gray-50">
             <td class="px-6 py-4">
+                <input type="checkbox" class="article-select w-6 h-6 accent-blue-600 cursor-pointer" value="{{ article.id }}"
+                       aria-label="Zaznacz artykuł">
+            </td>
+            <td class="px-6 py-4">
                 <a href="/articles/{{ article.id }}" class="font-medium text-gray-900 hover:text-blue-600 line-clamp-2 block max-w-xs">
                     {{ article.title }}
                 </a>
                 {% if article.summary %}
                 <p class="text-sm text-gray-500 mt-1 line-clamp-2">{{ article.summary }}</p>
                 {% endif %}
+                </div>
+                </div>
             </td>
             <td class="px-6 py-4 text-gray-500 text-sm">{{ article.source_name or '-' }}</td>
             <td class="px-6 py-4">
@@ -84,12 +98,11 @@
                             <path stroke-linecap="round" stroke-linejoin="round" d="M2.458 12C3.732 7.943 7.523 6 12 6c4.478 0 8.268 1.943 9.542 5-1.274 3.057-5.064 5-9.542 5C7.523 17 3.732 13.057 4.542 12c1.274-3.057 5.064-5 9.542-5z" />
                         </svg>
                     </a>
-                    <button 
-                        hx-post="/api/v1/ai/process/{{ article.id }}"
-                        hx-target="#toast-container"
+                    <button
+                        onclick="processArticle('{{ article.id }}', this)"
                         class="p-2 text-gray-500 hover:text-purple-600 hover:bg-purple-50 rounded-lg transition-colors"
                         title="Przetwórz AI"
-                        {% if article.summary %}disabled{% endif %}>
+                        >
                         <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="2">
                             <path stroke-linecap="round" stroke-linejoin="round" d="M13 10V3L4 14h7v7l9-11h-7z" />
                         </svg>
@@ -120,21 +133,24 @@
     </p>
     <div class="flex gap-2">
         <button 
-            hx-get="/articles/partial?limit={{ pagination.limit }}&offset={{ [0, pagination.offset - pagination.limit]|max }}&search={{ request.args.get('search', '') }}&category={{ request.args.get('category', '') }}"
-            hx-target="#articles-table-body"
+            hx-get="/articles/partial?limit={{ pagination.limit }}&offset={{ [0, pagination.offset - pagination.limit]|max }}&search={{ search }}&category={{ category }}&date_filter={{ date_filter }}"
+            hx-target="#articles-list"
+            hx-swap="outerHTML"
             hx-push-url="true"
             class="px-3 py-1.5 text-sm border border-gray-300 rounded-lg text-gray-700 hover:bg-gray-50 disabled:opacity-50 disabled:cursor-not-allowed"
             {% if pagination.offset == 0 %}disabled{% endif %}>
             Poprzednie
         </button>
         <button 
-            hx-get="/articles/partial?limit={{ pagination.limit }}&offset={{ pagination.offset + pagination.limit }}&search={{ request.args.get('search', '') }}&category={{ request.args.get('category', '') }}"
-            hx-target="#articles-table-body"
+            hx-get="/articles/partial?limit={{ pagination.limit }}&offset={{ pagination.offset + pagination.limit }}&search={{ search }}&category={{ category }}&date_filter={{ date_filter }}"
+            hx-target="#articles-list"
+            hx-swap="outerHTML"
             hx-push-url="true"
             class="px-3 py-1.5 text-sm border border-gray-300 rounded-lg text-gray-700 hover:bg-gray-50 disabled:opacity-50 disabled:cursor-not-allowed"
             {% if pagination.offset + pagination.limit >= pagination.total %}disabled{% endif %}>
             Następne
         </button>
+    </div>
     </div>
 </div>
 {% endif %}

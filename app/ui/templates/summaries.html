@@ -1,0 +1,136 @@
+{% extends "base.html" %}
+{% block title %}Podsumowania - Agent News{% endblock %}
+{% block content %}
+<div class="space-y-6 text-gray-900 dark:text-gray-100">
+  <div>
+    <h1 class="text-2xl font-bold text-gray-900">Podsumowania</h1>
+    <p class="text-gray-600 dark:text-gray-400 mt-1">Raport ogólny oraz zwijane podsumowania kategorii.</p>
+  </div>
+  <div class="bg-white dark:bg-gray-800 rounded-xl border border-gray-200 dark:border-gray-700 p-4 flex flex-wrap items-center gap-3">
+    <label for="summary-period" class="text-sm font-medium text-gray-700 dark:text-gray-300">Okres danych</label>
+    <select id="summary-period" class="px-3 py-2 border border-gray-300 dark:border-gray-600 dark:bg-gray-700 dark:text-gray-100 rounded-lg">
+      <option value="24h">Ostatnie 24 godziny</option>
+      <option value="7d">Ostatnie 7 dni</option>
+    </select>
+    <button type="button" onclick="generatePageSummaries()"
+            class="px-4 py-2 bg-purple-600 text-white rounded-lg hover:bg-purple-700">
+      Wygeneruj ponownie
+    </button>
+    <span id="summary-status" class="text-sm text-gray-600" aria-live="polite"></span>
+  </div>
+  {% if not summary_groups %}
+  <div class="bg-white dark:bg-gray-800 rounded-xl border border-gray-200 dark:border-gray-700 p-6 text-gray-500 dark:text-gray-400">Brak wygenerowanych podsumowań.</div>
+  {% endif %}
+  {% for period, group in summary_groups.items() %}
+  {% if group.general %}
+  <article class="bg-white dark:bg-gray-800 rounded-xl border border-gray-200 dark:border-gray-700 p-6 shadow-sm">
+    <div class="flex justify-between gap-4">
+      <div>
+        <h2 class="font-semibold text-xl text-gray-900 dark:text-gray-100">Podsumowanie ogólne</h2>
+        <p class="text-sm text-gray-500 dark:text-gray-400 mt-1">
+          {{ 'Ostatnie 24 godziny' if period == '24h' else 'Ostatnie 7 dni' }} ({{ period }})
+        </p>
+      </div>
+      <time class="text-sm text-gray-500 dark:text-gray-400" datetime="{{ group.general.created_at.isoformat() }}">
+        {{ group.general.created_at.strftime('%Y-%m-%d %H:%M') }}
+      </time>
+    </div>
+    <p class="mt-4 text-gray-700 dark:text-gray-200 whitespace-pre-wrap">{{ group.general.summary_text }}</p>
+    {% if group.general.key_points %}
+    <ul class="mt-3 list-disc list-inside text-sm text-gray-600 dark:text-gray-300">
+      {% for point in group.general.key_points %}<li>{{ point }}</li>{% endfor %}
+    </ul>
+    {% endif %}
+  </article>
+  {% endif %}
+  {% endfor %}
+  {% for period, group in summary_groups.items() %}
+  <section class="space-y-3">
+    <div class="flex items-center justify-between">
+      <h2 class="text-xl font-semibold text-gray-900 dark:text-gray-100">
+        {{ 'Ostatnie 24 godziny' if period == '24h' else 'Ostatnie 7 dni' }}
+      </h2>
+      <div class="flex items-center gap-3">
+        <span class="text-sm text-gray-500 dark:text-gray-400">{{ period }}</span>
+        <button type="button" onclick="regenerateSummary('{{ period }}', this)"
+                class="px-3 py-1.5 text-sm bg-purple-600 text-white rounded-lg hover:bg-purple-700 disabled:opacity-50">
+          Wygeneruj ponownie
+        </button>
+      </div>
+    </div>
+    <div class="space-y-2">
+    {% for summary in group.categories %}
+      <details class="bg-white dark:bg-gray-800 rounded-xl border border-gray-200 dark:border-gray-700 shadow-sm group">
+        <summary class="cursor-pointer list-none p-5 flex items-center justify-between gap-4">
+          <span class="font-semibold text-gray-900 dark:text-gray-100">
+            <span class="mr-2 text-gray-400 dark:text-gray-500 group-open:rotate-90 inline-block transition-transform">▶</span>
+            {{ summary.category.name if summary.category else 'Kategoria' }}
+          </span>
+          <time class="text-sm text-gray-500 dark:text-gray-400" datetime="{{ summary.created_at.isoformat() }}">
+            {{ summary.created_at.strftime('%Y-%m-%d %H:%M') }}
+          </time>
+        </summary>
+        <div class="px-5 pb-5">
+          <p class="text-gray-700 dark:text-gray-200 whitespace-pre-wrap">{{ summary.summary_text }}</p>
+          {% if summary.key_points %}
+          <ul class="mt-3 list-disc list-inside text-sm text-gray-400 dark:text-gray-300">
+            {% for point in summary.key_points %}<li>{{ point }}</li>{% endfor %}
+          </ul>
+          {% endif %}
+        </div>
+      </details>
+    {% endfor %}
+    </div>
+  </section>
+  {% endfor %}
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+async function generatePageSummaries() {
+  const period = document.getElementById('summary-period').value;
+  const status = document.getElementById('summary-status');
+  await regenerateSummary(period, null, status);
+}
+
+async function regenerateSummary(period, button, statusElement = null) {
+  const status = statusElement || document.getElementById('summary-status');
+  if (button) button.disabled = true;
+  status.textContent = 'Generowanie...';
+  try {
+    const response = await fetch(`/api/v1/ai/category-summaries?period=${period}&force=true`, {method: 'POST'});
+    const data = await response.json();
+    if (!response.ok) throw new Error(data.detail || 'Nie udało się zlecić generowania');
+    if (!data.task_id) throw new Error('Serwer nie zwrócił identyfikatora zadania');
+    let taskStatus = 'PENDING';
+    let taskData = null;
+    const deadline = Date.now() + 15 * 60 * 1000;
+    while (['PENDING', 'STARTED', 'RETRY'].includes(taskStatus) && Date.now() < deadline) {
+      await new Promise(resolve => setTimeout(resolve, 1000));
+      const taskResponse = await fetch(`/api/v1/ai/task/${data.task_id}`);
+      taskData = await taskResponse.json();
+      if (!taskResponse.ok) throw new Error(taskData.detail || 'Nie udało się sprawdzić zadania');
+      taskStatus = taskData.status;
+      if (taskStatus === 'FAILURE') {
+        throw new Error(taskData.traceback || 'Generowanie zakończone błędem');
+      }
+    }
+    if (['PENDING', 'STARTED', 'RETRY'].includes(taskStatus)) {
+      throw new Error('Generowanie trwa zbyt długo. Sprawdź wynik ponownie za chwilę.');
+    }
+    if (taskStatus !== 'SUCCESS') throw new Error('Generowanie zakończyło się nieznanym stanem');
+    if (taskData?.result && taskData.result.status === 'skipped') {
+      throw new Error('Generowanie zostało pominięte. Spróbuj ponownie za chwilę.');
+    }
+    status.className = 'text-sm text-green-600';
+    status.textContent = 'Nowe podsumowanie wygenerowane';
+    window.location.reload();
+  } catch (error) {
+    status.className = 'text-sm text-red-600';
+    status.textContent = error.message;
+    if (button) button.disabled = false;
+  }
+}
+</script>
+{% endblock %}
