@@ -49,7 +49,7 @@ async def readiness_check(
     try:
         import redis
 
-        r = redis.from_url(settings.redis_url)
+        r = redis.from_url(str(settings.redis_url))
         r.ping()
         checks["redis"] = True
     except Exception:

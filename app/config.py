@@ -1,6 +1,6 @@
 from functools import lru_cache
 
-from pydantic import PostgresDsn, RedisDsn, SecretStr
+from pydantic import AliasChoices, Field, PostgresDsn, RedisDsn, SecretStr, model_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 
@@ -53,7 +53,7 @@ class RedisSettings(BaseSettings):
             password=password_part.rstrip("@"),
             host=self.host,
             port=self.port,
-            path=f"/{self.db}",
+            path=str(self.db),
         )
 
 
@@ -66,8 +66,8 @@ class CelerySettings(BaseSettings):
     timezone: str = "UTC"
     enable_utc: bool = True
     task_track_started: bool = True
-    task_time_limit: int = 300
-    task_soft_time_limit: int = 240
+    task_time_limit: int = 900
+    task_soft_time_limit: int = 840
     worker_prefetch_multiplier: int = 4
     worker_max_tasks_per_child: int = 1000
 
@@ -78,9 +78,13 @@ class AISettings(BaseSettings):
     openai_api_key: SecretStr | None = None
     anthropic_api_key: SecretStr | None = None
     ollama_base_url: str = "http://localhost:11434"
+    summary_language: str = "en"
+    opencode_base_url: str = ""
+    opencode_api_key: SecretStr | None = None
+    opencode_reasoning_effort: str = "low"
     request_timeout: int = 120
     max_tokens: int = 4000
-    temperature: float = 0.3
+    temperature: float = 0.2
 
 
 class ScraperSettings(BaseSettings):
@@ -88,6 +92,22 @@ class ScraperSettings(BaseSettings):
     request_timeout: int = 30
     max_concurrent_fetches: int = 10
     user_agent: str = "AgentNews/1.0 (+https://github.com/DawidDykas/Agent_news)"
+
+
+class EmailSettings(BaseSettings):
+    host: str = "localhost"
+    port: int = 587
+    username: str = ""
+    password: SecretStr | None = None
+    sender: str = Field(
+        "agent-news@localhost",
+        validation_alias=AliasChoices("sender", "from"),
+    )
+    use_tls: bool = True
+    recipient: str = Field(
+        "",
+        validation_alias=AliasChoices("recipient", "to"),
+    )
 
 
 class Settings(BaseSettings):
@@ -111,6 +131,33 @@ class Settings(BaseSettings):
     celery: CelerySettings = CelerySettings()
     ai: AISettings = AISettings()
     scraper: ScraperSettings = ScraperSettings()
+    email: EmailSettings = EmailSettings()
+
+    smtp_host: str | None = Field(default=None, exclude=True)
+    smtp_port: int | None = Field(default=None, exclude=True)
+    smtp_user: str | None = Field(default=None, exclude=True)
+    smtp_password: SecretStr | None = Field(default=None, exclude=True)
+    smtp_from: str | None = Field(default=None, exclude=True)
+    smtp_use_tls: bool | None = Field(default=None, exclude=True)
+    smtp_to: str | None = Field(default=None, exclude=True)
+
+    @model_validator(mode="after")
+    def _apply_smtp_settings(self) -> "Settings":
+        if self.smtp_host:
+            self.email.host = self.smtp_host
+        if self.smtp_port:
+            self.email.port = self.smtp_port
+        if self.smtp_user:
+            self.email.username = self.smtp_user
+        if self.smtp_password:
+            self.email.password = self.smtp_password
+        if self.smtp_from:
+            self.email.sender = self.smtp_from
+        if self.smtp_use_tls is not None:
+            self.email.use_tls = self.smtp_use_tls
+        if self.smtp_to:
+            self.email.recipient = self.smtp_to
+        return self
 
     @property
     def database_url(self) -> PostgresDsn:
