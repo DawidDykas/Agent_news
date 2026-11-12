@@ -13,8 +13,77 @@ async def async_client():
         yield client
 
 
+async def _list_ids(client: AsyncClient, url: str) -> set[str]:
+    response = await client.get(url)
+    if response.status_code != 200:
+        return set()
+    data = response.json()
+    items = data if isinstance(data, list) else data.get("items", [])
+    return {item["id"] for item in items}
+
+
+@pytest.fixture(autouse=True)
+async def _cleanup_created_resources(async_client):
+    before_sources = await _list_ids(async_client, "/api/v1/sources?limit=100")
+    before_categories = await _list_ids(async_client, "/api/v1/categories?limit=100")
+    yield
+    for source_id in await _list_ids(async_client, "/api/v1/sources?limit=100"):
+        if source_id not in before_sources:
+            await async_client.delete(f"/api/v1/sources/{source_id}")
+    for category_id in await _list_ids(async_client, "/api/v1/categories?limit=100"):
+        if category_id not in before_categories:
+            await async_client.delete(f"/api/v1/categories/{category_id}")
+
+
 def unique_url(base: str) -> str:
     return f"{base}?test={uuid.uuid4().hex[:8]}"
+
+
+def insert_article(db_engine, source_id: str, category_id: str | None = None) -> str:
+    from datetime import UTC, datetime
+
+    from sqlalchemy.orm import sessionmaker
+
+    from app.db.models import Article, ArticleCategory, Summary
+
+    session = sessionmaker(bind=db_engine)()
+    try:
+        article = Article(
+            source_id=source_id,
+            title="Test article for API",
+            url=f"https://example.com/article/{uuid.uuid4().hex[:8]}",
+            content="<p>Test content</p>",
+            fetched_at=datetime.now(UTC),
+        )
+        session.add(article)
+        session.flush()
+        session.add(
+            Summary(
+                article_id=str(article.id),
+                model_provider="test",
+                model_name="test-model",
+                summary_text="Test summary text",
+                key_points=["point 1"],
+            )
+        )
+        if category_id:
+            session.add(
+                ArticleCategory(article_id=str(article.id), category_id=category_id, assigned_by="test")
+            )
+        session.commit()
+        return str(article.id)
+    finally:
+        session.close()
+
+
+async def create_source_with_article(client: AsyncClient, db_engine) -> tuple[str, str]:
+    create_resp = await client.post(
+        "/api/v1/sources",
+        json={"name": "Article Src", "url": unique_url("https://example.com/art-src")},
+    )
+    assert create_resp.status_code == 201
+    source_id = create_resp.json()["id"]
+    return source_id, insert_article(db_engine, source_id)
 
 
 class TestHealthEndpoints:
@@ -150,6 +219,66 @@ class TestSourcesEndpoints:
         assert "success" in data
 
 
+class TestArticlesEndpoints:
+    async def test_get_article(self, async_client, db_engine) -> None:
+        _, article_id = await create_source_with_article(async_client, db_engine)
+
+        response = await async_client.get(f"/api/v1/articles/{article_id}")
+        assert response.status_code == 200
+        data = response.json()
+        assert data["id"] == article_id
+        assert data["title"] == "Test article for API"
+        assert data["content"] == "<p>Test content</p>"
+
+    async def test_delete_article(self, async_client, db_engine) -> None:
+        _, article_id = await create_source_with_article(async_client, db_engine)
+
+        response = await async_client.delete(f"/api/v1/articles/{article_id}")
+        assert response.status_code == 204
+
+        get_resp = await async_client.get(f"/api/v1/articles/{article_id}")
+        assert get_resp.status_code == 404
+
+    async def test_get_nonexistent_article(self, async_client) -> None:
+        response = await async_client.get("/api/v1/articles/00000000-0000-0000-0000-000000000000")
+        assert response.status_code == 404
+        data = response.json()
+        assert data["error"]["code"] == "NOT_FOUND"
+
+    async def test_delete_nonexistent_article(self, async_client) -> None:
+        response = await async_client.delete("/api/v1/articles/00000000-0000-0000-0000-000000000000")
+        assert response.status_code == 404
+        data = response.json()
+        assert data["error"]["code"] == "NOT_FOUND"
+
+
+class TestSourceCategoryCascade:
+    async def test_delete_source_with_articles(self, async_client, db_engine) -> None:
+        source_id, article_id = await create_source_with_article(async_client, db_engine)
+
+        response = await async_client.delete(f"/api/v1/sources/{source_id}")
+        assert response.status_code == 204
+
+        get_resp = await async_client.get(f"/api/v1/articles/{article_id}")
+        assert get_resp.status_code == 404
+
+    async def test_delete_category_with_article_links(self, async_client, db_engine) -> None:
+        cat_resp = await async_client.post(
+            "/api/v1/categories",
+            json={"name": f"Cascade Cat {uuid.uuid4().hex[:8]}"},
+        )
+        assert cat_resp.status_code == 201
+        category_id = cat_resp.json()["id"]
+        source_id, article_id = await create_source_with_article(async_client, db_engine)
+        insert_article(db_engine, source_id, category_id=category_id)
+
+        response = await async_client.delete(f"/api/v1/categories/{category_id}")
+        assert response.status_code == 204
+
+        article_resp = await async_client.get(f"/api/v1/articles/{article_id}")
+        assert article_resp.status_code == 200
+
+
 class TestCategoriesEndpoints:
     async def test_create_category(self, async_client) -> None:
         payload = {
@@ -183,6 +312,22 @@ class TestCategoriesEndpoints:
         names = {c["name"] for c in data}
         assert "Polityka" in names
         assert "Technologia" in names
+
+
+class TestAIEndpoints:
+    async def test_test_ollama_unreachable_url(self, async_client) -> None:
+        response = await async_client.get("/api/v1/ai/test-ollama", params={"url": "http://127.0.0.1:9"})
+        assert response.status_code == 200
+        data = response.json()
+        assert data["success"] is False
+        assert data["error"]
+
+    async def test_test_ollama_returns_bool(self, async_client) -> None:
+        response = await async_client.get("/api/v1/ai/test-ollama")
+        assert response.status_code == 200
+        data = response.json()
+        assert isinstance(data["success"], bool)
+        assert "url" in data
 
 
 class TestAlertsEndpoints:
