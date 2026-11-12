@@ -1,4 +1,29 @@
-version: "3.9"
+x-app-env: &app-env
+  DATABASE__HOST: postgres
+  DATABASE__PORT: ${POSTGRES_CONTAINER_PORT:-5432}
+  DATABASE__USER: ${POSTGRES_USER:-agent_news}
+  DATABASE__PASSWORD: ${POSTGRES_PASSWORD:-agent_news}
+  DATABASE__NAME: ${POSTGRES_DB:-agent_news}
+  REDIS__HOST: redis
+  REDIS__PORT: ${REDIS_CONTAINER_PORT:-6379}
+  REDIS__DB: "0"
+  CELERY__BROKER_URL: redis://redis:${REDIS_CONTAINER_PORT:-6379}/0
+  CELERY__RESULT_BACKEND: redis://redis:${REDIS_CONTAINER_PORT:-6379}/1
+  APP_NAME: "Agent News"
+  DEBUG: "false"
+  SECRET_KEY: ${SECRET_KEY:-change-me-in-production}
+  AI__OLLAMA_BASE_URL: ${AI__OLLAMA_BASE_URL:-http://ollama:${OLLAMA_CONTAINER_PORT:-11434}}
+  AI__OPENCODE_BASE_URL: ${AI__OPENCODE_BASE_URL:-${OPENCODE_BASE_URL:-https://opencode.ai/inference/go/openai/v1}}
+  AI__OPENCODE_API_KEY: ${AI__OPENCODE_API_KEY:-${OPENCODE_API_KEY:-}}
+  AI__OPENCODE_REASONING_EFFORT: ${AI__OPENCODE_REASONING_EFFORT:-low}
+  AI__SUMMARY_LANGUAGE: ${AI__SUMMARY_LANGUAGE:-pl}
+  EMAIL__HOST: ${SMTP_HOST:-${EMAIL__HOST:-mailpit}}
+  EMAIL__PORT: ${SMTP_PORT:-${EMAIL__PORT:-1025}}
+  EMAIL__USERNAME: ${SMTP_USER:-${EMAIL__USERNAME:-}}
+  EMAIL__PASSWORD: ${SMTP_PASSWORD:-${EMAIL__PASSWORD:-}}
+  EMAIL__SENDER: ${SMTP_FROM:-${EMAIL__FROM:-${EMAIL__SENDER:-agent-news@localhost}}}
+  EMAIL__USE_TLS: ${SMTP_USE_TLS:-${EMAIL__USE_TLS:-false}}
+  EMAIL__RECIPIENT: ${SMTP_TO:-${EMAIL__TO:-${EMAIL__RECIPIENT:-}}}
 
 services:
   postgres:
@@ -11,7 +36,7 @@ services:
     volumes:
       - postgres_data:/var/lib/postgresql/data
     ports:
-      - "5432:5432"
+      - "${POSTGRES_HOST_PORT:-5432}:${POSTGRES_CONTAINER_PORT:-5432}"
     healthcheck:
       test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-agent_news} -d ${POSTGRES_DB:-agent_news}"]
       interval: 5s
@@ -25,24 +50,129 @@ services:
     volumes:
       - redis_data:/data
     ports:
-      - "6379:6379"
+      - "${REDIS_HOST_PORT:-6379}:${REDIS_CONTAINER_PORT:-6379}"
     healthcheck:
       test: ["CMD", "redis-cli", "ping"]
       interval: 5s
       timeout: 3s
       retries: 5
 
+  api:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    container_name: agent-news-api
+    environment:
+      <<: *app-env
+      RUN_MIGRATIONS: "true"
+    ports:
+      - "${API_BIND_HOST:-0.0.0.0}:${API_HOST_PORT:-8000}:${API_CONTAINER_PORT:-8000}"
+    depends_on:
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+      mailpit:
+        condition: service_started
+    restart: unless-stopped
+
+  worker:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    container_name: agent-news-worker
+    environment:
+      <<: *app-env
+      RUN_MIGRATIONS: "false"
+    command: celery -A app.workers.celery_app worker --loglevel=info --concurrency=${CELERY_CONCURRENCY:-4} -Q default,fetch,ai
+    healthcheck:
+      disable: true
+    depends_on:
+      api:
+        condition: service_healthy
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+      mailpit:
+        condition: service_started
+    restart: unless-stopped
+
+  report-worker:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    container_name: agent-news-report-worker
+    environment:
+      <<: *app-env
+      RUN_MIGRATIONS: "false"
+    command: celery -A app.workers.celery_app worker --loglevel=info --concurrency=1 -Q reports
+    healthcheck:
+      disable: true
+    depends_on:
+      api:
+        condition: service_healthy
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+      mailpit:
+        condition: service_started
+    restart: unless-stopped
+
+  beat:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    container_name: agent-news-beat
+    environment:
+      <<: *app-env
+      RUN_MIGRATIONS: "false"
+    command: celery -A app.workers.celery_app beat --loglevel=info
+    healthcheck:
+      disable: true
+    depends_on:
+      api:
+        condition: service_healthy
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+      mailpit:
+        condition: service_started
+    restart: unless-stopped
+
   ollama:
     image: ollama/ollama:latest
     container_name: agent-news-ollama
+    gpus: all
+    environment:
+      NVIDIA_VISIBLE_DEVICES: all
+      NVIDIA_DRIVER_CAPABILITIES: compute,utility
+      OLLAMA_NUM_PARALLEL: ${OLLAMA_NUM_PARALLEL:-4}
+      OLLAMA_MAX_LOADED_MODELS: ${OLLAMA_MAX_LOADED_MODELS:-1}
     volumes:
       - ollama_data:/root/.ollama
     ports:
-      - "11434:11434"
-    profiles:
-      - ollama
+      - "${OLLAMA_HOST_PORT:-11434}:${OLLAMA_CONTAINER_PORT:-11434}"
+    healthcheck:
+      test: ["CMD", "ollama", "list"]
+      interval: 10s
+      timeout: 5s
+      retries: 12
+
+  mailpit:
+    image: axllent/mailpit:latest
+    container_name: agent-news-mailpit
+    ports:
+      - "${MAILPIT_SMTP_HOST_PORT:-1025}:${MAILPIT_SMTP_CONTAINER_PORT:-1025}"
+      - "${MAILPIT_WEB_HOST_PORT:-8025}:${MAILPIT_WEB_CONTAINER_PORT:-8025}"
+    restart: unless-stopped
 
 volumes:
   postgres_data:
+    name: agent_news_postgres_data
   redis_data:
+    name: agent_news_redis_data
   ollama_data:
+    name: agent_news_ollama_data
