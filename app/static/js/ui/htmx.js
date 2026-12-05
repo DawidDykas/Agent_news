@@ -8,53 +8,70 @@ document.body.addEventListener('htmx:configRequest', (evt) => {
     evt.detail.headers['X-CSRF-Token'] = csrfToken();
 });
 
-// Show loading indicator
-document.body.addEventListener('htmx:beforeRequest', (evt) => {
-    if (!evt.detail.target.classList.contains('no-indicator')) {
-        document.body.classList.add('htmx-loading');
-        const btn = evt.detail.target.closest('button, a');
-        if (btn && !btn.disabled) {
-            btn.dataset.originalText = btn.innerHTML;
-            btn.disabled = true;
-            btn.classList.add('opacity-50', 'cursor-wait');
-        }
-    }
-});
+function requestButton(evt) {
+    const elt = evt.detail.elt;
+    if (!elt) return null;
+    if (elt.matches?.('button, a')) return elt;
+    return elt.querySelector?.('button[type="submit"], button') || null;
+}
 
-document.body.addEventListener('htmx:afterRequest', (evt) => {
+function startRequest(evt) {
+    const target = evt.detail.target;
+    if (!target || target.classList.contains('no-indicator')) return;
+    document.body.classList.add('htmx-loading');
+    target.setAttribute('aria-busy', 'true');
+    const button = requestButton(evt);
+    if (button && !button.disabled) {
+        button.dataset.originalText = button.innerHTML;
+        button.disabled = true;
+        button.classList.add('opacity-50', 'cursor-wait');
+    }
+}
+
+function finishRequest(evt) {
     document.body.classList.remove('htmx-loading');
-    const btn = evt.detail.target.closest('button, a');
-    if (btn && btn.dataset.originalText) {
-        btn.innerHTML = btn.dataset.originalText;
-        btn.disabled = false;
-        btn.classList.remove('opacity-50', 'cursor-wait');
-        delete btn.dataset.originalText;
+    evt.detail.target?.removeAttribute('aria-busy');
+    const button = requestButton(evt);
+    if (button?.dataset.originalText) {
+        button.innerHTML = button.dataset.originalText;
+        button.disabled = false;
+        button.classList.remove('opacity-50', 'cursor-wait');
+        delete button.dataset.originalText;
     }
-});
+}
 
-// Global error handling
-document.body.addEventListener('htmx:responseError', (evt) => {
-    if (evt.detail.xhr.status >= 400) {
-        try {
-            const response = JSON.parse(evt.detail.xhr.responseText);
-            const message = response.error?.message || response.detail || t("Wystąpił błąd");
-            showToast(message, 'error');
-        } catch (e) {
-            showToast('Wystąpił błąd: ' + evt.detail.xhr.statusText, 'error');
-        }
-    }
-});
+document.body.addEventListener('htmx:beforeRequest', startRequest);
 
-// Global success handling
-document.body.addEventListener('htmx:afterRequest', (evt) => {
+document.body.addEventListener('htmx:afterRequest', evt => {
+    finishRequest(evt);
     if (evt.detail.xhr.status >= 200 && evt.detail.xhr.status < 300) {
         try {
             const response = JSON.parse(evt.detail.xhr.responseText);
-            if (response.message) {
-                showToast(response.message, 'success');
-            }
-        } catch (e) {}
+            if (response.message) showToast(response.message, 'success');
+        } catch (error) {
+            // Non-JSON responses are rendered by HTMX, nothing to announce.
+        }
     }
+});
+
+document.body.addEventListener('htmx:responseError', evt => {
+    try {
+        const response = JSON.parse(evt.detail.xhr.responseText);
+        const message = response.error?.message || response.detail || t("Wystąpił błąd");
+        showToast(message, 'error');
+    } catch (error) {
+        showToast(t("Wystąpił błąd") + ': ' + evt.detail.xhr.statusText, 'error');
+    }
+});
+
+document.body.addEventListener('htmx:sendError', evt => {
+    finishRequest(evt);
+    showToast(t("Błąd połączenia. Sprawdź sieć i spróbuj ponownie."), 'error');
+});
+
+document.body.addEventListener('htmx:timeout', evt => {
+    finishRequest(evt);
+    showToast(t("Przekroczono czas oczekiwania na odpowiedź."), 'error');
 });
 
 // Modal handling - close on outside click
