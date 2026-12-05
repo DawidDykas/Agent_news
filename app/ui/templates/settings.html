@@ -33,7 +33,7 @@
                     </div>
                     <div class="flex-1 space-y-4">
                         <div>
-                            <label class="block text-sm font-medium text-gray-700 mb-1">{{ t('Klucz API') }}</label>
+                            <label for="openai-api-key" class="block text-sm font-medium text-gray-700 mb-1">{{ t('Klucz API') }}</label>
                             <input 
                                 type="password" 
                                 id="openai-api-key"
@@ -43,7 +43,7 @@
                             >
                         </div>
                         <div>
-                            <label class="block text-sm font-medium text-gray-700 mb-1">{{ t('Model domyślny') }}</label>
+                            <label for="openai-model" class="block text-sm font-medium text-gray-700 mb-1">{{ t('Model domyślny') }}</label>
                             <select id="openai-model" class="w-full px-3 py-2 border border-gray-300 rounded-lg">
                                 <option value="gpt-4o" {% if saved.get('ai.default_provider') == 'openai' and saved.get('ai.default_model') == 'gpt-4o' %}selected{% endif %}>GPT-4o</option>
                                 <option value="gpt-4o-mini" {% if saved.get('ai.default_provider') == 'openai' and saved.get('ai.default_model') == 'gpt-4o-mini' %}selected{% endif %}>GPT-4o-mini</option>
@@ -74,7 +74,7 @@
                     </div>
                     <div class="flex-1 space-y-4">
                         <div>
-                            <label class="block text-sm font-medium text-gray-700 mb-1">{{ t('Klucz API') }}</label>
+                            <label for="anthropic-api-key" class="block text-sm font-medium text-gray-700 mb-1">{{ t('Klucz API') }}</label>
                             <input 
                                 type="password" 
                                 id="anthropic-api-key"
@@ -84,7 +84,7 @@
                             >
                         </div>
                         <div>
-                            <label class="block text-sm font-medium text-gray-700 mb-1">{{ t('Model domyślny') }}</label>
+                            <label for="anthropic-model" class="block text-sm font-medium text-gray-700 mb-1">{{ t('Model domyślny') }}</label>
                             <select id="anthropic-model" class="w-full px-3 py-2 border border-gray-300 rounded-lg">
                                 <option value="claude-3-5-sonnet" {% if saved.get('ai.default_provider') == 'anthropic' and saved.get('ai.default_model') == 'claude-3-5-sonnet' %}selected{% endif %}>Claude 3.5 Sonnet</option>
                                 <option value="claude-3-haiku" {% if saved.get('ai.default_provider') == 'anthropic' and saved.get('ai.default_model') == 'claude-3-haiku' %}selected{% endif %}>Claude 3 Haiku</option>
@@ -114,7 +114,7 @@
                     </div>
                     <div class="flex-1 space-y-4">
                         <div>
-                            <label class="block text-sm font-medium text-gray-700 mb-1">{{ t("OpenCode base URL (stały)") }}</label>
+                            <label for="opencode-url" class="block text-sm font-medium text-gray-700 mb-1">{{ t("OpenCode base URL (stały)") }}</label>
                             <input id="opencode-url" type="url"
                                    value="{{ opencode_base_url }}"
                                    readonly
@@ -122,7 +122,7 @@
                             <p class="mt-1 text-xs text-gray-500">{{ t('Adres jest zaszyty w aplikacji i nie podlega edycji.') }}</p>
                         </div>
                         <div>
-                            <label class="block text-sm font-medium text-gray-700 mb-1">{{ t('Model domyślny') }}</label>
+                            <label for="opencode-model" class="block text-sm font-medium text-gray-700 mb-1">{{ t('Model domyślny') }}</label>
                             <select id="opencode-model" class="w-full px-3 py-2 border border-gray-300 rounded-lg">
                                 <option value="{{ saved.get('ai.default_model', settings.ai.default_model) }}">
                                     {{ saved.get('ai.default_model', settings.ai.default_model) }}
@@ -160,7 +160,7 @@
                     </div>
                     <div class="flex-1 space-y-4">
                         <div>
-                            <label class="block text-sm font-medium text-gray-700 mb-1">{{ t('URL serwera Ollama') }}</label>
+                            <label for="ollama-url" class="block text-sm font-medium text-gray-700 mb-1">{{ t('URL serwera Ollama') }}</label>
                             <input 
                                 type="url" 
                                 id="ollama-url"
@@ -170,7 +170,7 @@
                             >
                         </div>
                         <div>
-                            <label class="block text-sm font-medium text-gray-700 mb-1">{{ t('Model domyślny') }}</label>
+                            <label for="ollama-model" class="block text-sm font-medium text-gray-700 mb-1">{{ t('Model domyślny') }}</label>
                             <select id="ollama-model" class="w-full px-3 py-2 border border-gray-300 rounded-lg">
                                 <option value="{{ saved.get('ai.default_model', settings.ai.default_model) }}">{{ saved.get('ai.default_model', settings.ai.default_model) }}</option>
                             </select>
@@ -233,7 +233,7 @@
                             class="px-5 py-2 bg-blue-600 text-white rounded-lg font-medium hover:bg-blue-700 transition-colors">
                         {{ t('Zatwierdź dostawcę i język') }}
                     </button>
-                    <span id="provider-settings-result" class="text-sm" role="status" aria-live="polite"></span>
+                    <span id="provider-settings-result" role="status" aria-live="polite" class="text-sm"></span>
                 </div>
             </div>
         </div>
@@ -248,7 +248,7 @@
             <input id="report-recipient" type="email" required placeholder="raport@example.com"
                    value="{{ settings.email.recipient or (schedule.recipient if schedule else '') }}"
                    class="flex-1 px-3 py-2 border border-gray-300 rounded-lg">
-            <select id="report-period" class="px-3 py-2 border border-gray-300 rounded-lg">
+            <select id="report-period" aria-label="{{ t('Okres raportu') }}" class="px-3 py-2 border border-gray-300 rounded-lg">
                 <option value="24h">{{ t('Ostatnie 24 godziny') }}</option>
                 <option value="7d">{{ t('Ostatnie 7 dni') }}</option>
             </select>
@@ -261,7 +261,7 @@
                 {{ t('Wygeneruj nowe podsumowanie') }}
             </button>
         </div>
-        <p id="report-result" class="px-6 pb-4 text-sm"></p>
+        <p id="report-result" role="status" aria-live="polite" class="px-6 pb-4 text-sm"></p>
     </div>
 
     <div class="bg-white rounded-xl border border-gray-200 shadow-sm mt-6 p-6">
@@ -272,24 +272,24 @@
             {{ t('Aby dostarczać raporty do prawdziwej skrzynki, podaj serwer SMTP dostawcy poczty, port, nadawcę oraz dane logowania.') }}
         </p>
         <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
-            <input id="email-host" placeholder="{{ t('Host SMTP') }}" value="{{ saved.get('email.host', '') }}" class="px-3 py-2 border rounded-lg">
-            <input id="email-port" type="number" min="1" max="65535" value="{{ saved.get('email.port', '587') }}" class="px-3 py-2 border rounded-lg">
-            <input id="email-username" placeholder="{{ t('Użytkownik SMTP') }}" value="{{ saved.get('email.username', '') }}" class="px-3 py-2 border rounded-lg">
-            <input id="email-password" type="password" placeholder="{{ t('Hasło SMTP (pozostaw puste bez zmiany)') }}" class="px-3 py-2 border rounded-lg">
-            <input id="email-sender" type="email" placeholder="{{ t('Adres nadawcy') }}" value="{{ saved.get('email.sender', '') }}" class="px-3 py-2 border rounded-lg">
-            <input id="report-recipient-settings" type="email" placeholder="{{ t('Adres odbiorcy raportu') }}" value="{{ schedule.recipient if schedule else saved.get('email.recipient', '') }}" class="px-3 py-2 border rounded-lg">
-            <select id="report-period-settings" class="px-3 py-2 border rounded-lg">
+            <input id="email-host" placeholder="{{ t('Host SMTP') }}" aria-label="{{ t('Host SMTP') }}" value="{{ saved.get('email.host', '') }}" class="px-3 py-2 border rounded-lg">
+            <input id="email-port" aria-label="{{ t('Port SMTP') }}" type="number" min="1" max="65535" value="{{ saved.get('email.port', '587') }}" class="px-3 py-2 border rounded-lg">
+            <input id="email-username" placeholder="{{ t('Użytkownik SMTP') }}" aria-label="{{ t('Użytkownik SMTP') }}" value="{{ saved.get('email.username', '') }}" class="px-3 py-2 border rounded-lg">
+            <input id="email-password" type="password" placeholder="{{ t('Hasło SMTP (pozostaw puste bez zmiany)') }}" aria-label="{{ t('Hasło SMTP (pozostaw puste bez zmiany)') }}" class="px-3 py-2 border rounded-lg">
+            <input id="email-sender" type="email" placeholder="{{ t('Adres nadawcy') }}" aria-label="{{ t('Adres nadawcy') }}" value="{{ saved.get('email.sender', '') }}" class="px-3 py-2 border rounded-lg">
+            <input id="report-recipient-settings" type="email" placeholder="{{ t('Adres odbiorcy raportu') }}" aria-label="{{ t('Adres odbiorcy raportu') }}" value="{{ schedule.recipient if schedule else saved.get('email.recipient', '') }}" class="px-3 py-2 border rounded-lg">
+            <select id="report-period-settings" aria-label="{{ t('Okres raportu') }}" class="px-3 py-2 border rounded-lg">
                 <option value="24h" {% if not schedule or schedule.period == '24h' %}selected{% endif %}>{{ t('24 godziny') }}</option>
                 <option value="7d" {% if schedule and schedule.period == '7d' %}selected{% endif %}>{{ t('7 dni') }}</option>
             </select>
-            <input id="report-interval-settings" type="number" min="15" value="{{ schedule.interval_minutes if schedule else 1440 }}" class="px-3 py-2 border rounded-lg">
-                <select id="summary-schedule-period" class="px-3 py-2 border rounded-lg">
+            <input id="report-interval-settings" aria-label="{{ t('Interwał raportu (minuty)') }}" type="number" min="15" value="{{ schedule.interval_minutes if schedule else 1440 }}" class="px-3 py-2 border rounded-lg">
+                <select id="summary-schedule-period" aria-label="{{ t('Okres podsumowań') }}" class="px-3 py-2 border rounded-lg">
                     <option value="24h" {% if saved.get('summary.schedule.period', '24h') == '24h' %}selected{% endif %}>{{ t('Podsumowania z 24 godzin') }}</option>
                     <option value="7d" {% if saved.get('summary.schedule.period') == '7d' %}selected{% endif %}>{{ t('Podsumowania z 7 dni') }}</option>
                 </select>
                 <input id="summary-schedule-interval" type="number" min="15"
                        value="{{ saved.get('summary.schedule.interval_minutes', '1440') }}"
-                       placeholder="{{ t('Co ile minut tworzyć podsumowania') }}"
+                       placeholder="{{ t('Co ile minut tworzyć podsumowania') }}" aria-label="{{ t('Co ile minut tworzyć podsumowania') }}"
                        class="px-3 py-2 border rounded-lg">
         </div>
         <label class="flex items-center gap-2 mt-4 text-sm">
@@ -301,7 +301,7 @@
             {{ t('Twórz automatycznie nowe podsumowania według harmonogramu') }}
         </label>
         <button type="button" data-action="save-settings" class="mt-4 px-6 py-3 bg-blue-600 text-white rounded-lg hover:bg-blue-700">{{ t('Zapisz ustawienia') }}</button>
-        <p id="settings-result" class="mt-3 text-sm"></p>
+        <p id="settings-result" role="status" aria-live="polite" class="mt-3 text-sm"></p>
     </div>
 
     <!-- General Settings -->
@@ -312,8 +312,9 @@
         <div class="p-6 space-y-6">
             <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
                 <div>
-                    <label class="block text-sm font-medium text-gray-700 mb-1">{{ t('Interwał pobierania domyślny (minuty)') }}</label>
+                    <label for="fetch-interval-minutes" class="block text-sm font-medium text-gray-700 mb-1">{{ t('Interwał pobierania domyślny (minuty)') }}</label>
                     <input 
+                        id="fetch-interval-minutes"
                         type="number" 
                         min="1" 
                         max="10080"
@@ -322,8 +323,9 @@
                     >
                 </div>
                 <div>
-                    <label class="block text-sm font-medium text-gray-700 mb-1">User-Agent</label>
+                    <label for="scraper-user-agent" class="block text-sm font-medium text-gray-700 mb-1">User-Agent</label>
                     <input 
+                        id="scraper-user-agent"
                         type="text" 
                         value="AgentNews/1.0 (+https://github.com/DawidDykas/Agent_news)"
                         class="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500"

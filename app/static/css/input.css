@@ -66,7 +66,42 @@ html.dark .hover\:bg-gray-100:hover { background-color: #374151; }
     animation: fadeIn 0.2s ease-out;
 }
 
-/* Smooth theme transitions. */
-* {
-    transition: color 0.2s ease, background-color 0.2s ease, border-color 0.2s ease, opacity 0.2s ease;
+/* Smooth theme transitions, unless the user asks for reduced motion. */
+@media (prefers-reduced-motion: no-preference) {
+    * {
+        transition: color 0.2s ease, background-color 0.2s ease, border-color 0.2s ease, opacity 0.2s ease;
+    }
+}
+
+/* Keyboard focus ring. */
+:focus-visible {
+    outline: 2px solid #2563eb;
+    outline-offset: 2px;
+}
+
+/* Skip link. */
+.skip-link {
+    position: absolute;
+    left: -9999px;
+    top: 0;
+    z-index: 100;
+    padding: 0.5rem 1rem;
+    background-color: #2563eb;
+    color: #ffffff;
+    border-radius: 0.5rem;
+}
+.skip-link:focus {
+    left: 1rem;
+    top: 1rem;
+}
+
+@media (prefers-reduced-motion: reduce) {
+    *,
+    *::before,
+    *::after {
+        animation-duration: 0.01ms !important;
+        animation-iteration-count: 1 !important;
+        transition-duration: 0.01ms !important;
+        scroll-behavior: auto !important;
+    }
 }

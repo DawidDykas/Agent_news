@@ -21,6 +21,9 @@ function startRequest(evt) {
     document.body.classList.add('htmx-loading');
     target.setAttribute('aria-busy', 'true');
     const button = requestButton(evt);
+    if (button && evt.detail.target?.id === 'modal-container') {
+        modalReturnFocus = button;
+    }
     if (button && !button.disabled) {
         button.dataset.originalText = button.innerHTML;
         button.disabled = true;
@@ -74,40 +77,61 @@ document.body.addEventListener('htmx:timeout', evt => {
     showToast(t("Przekroczono czas oczekiwania na odpowiedź."), 'error');
 });
 
-// Modal handling - close on outside click
-document.body.addEventListener('click', (evt) => {
-    if (evt.target.id === 'modal-container') {
-        const container = document.getElementById('modal-container');
-        if (container) container.innerHTML = '';
-    }
-});
+let modalReturnFocus = null;
 
-// Modal focus management
-document.body.addEventListener('htmx:afterSwap', (evt) => {
-    if (evt.detail.target.id === 'modal-container') {
-        const firstInput = evt.detail.target.querySelector('input:not([type="hidden"]), select, textarea');
-        if (firstInput) firstInput.focus();
+function focusableElements(container) {
+    return [...container.querySelectorAll(
+        'a[href], button:not([disabled]), input:not([type="hidden"]):not([disabled]), select, textarea, [tabindex]:not([tabindex="-1"])',
+    )].filter(element => element.offsetParent !== null);
+}
 
-        // Add escape key handler
-        const modal = evt.detail.target.querySelector('.modal-overlay, [role="dialog"]');
-        if (modal) {
-            const handleEscape = (e) => {
-                if (e.key === 'Escape') {
-                    const container = document.getElementById('modal-container');
-                    if (container) container.innerHTML = '';
-                    document.removeEventListener('keydown', handleEscape);
-                }
-            };
-            document.addEventListener('keydown', handleEscape);
-        }
-    }
-});
-
-
-document.addEventListener('click', event => {
-    if (!event.target.closest('[data-action="close-modal"]')) return;
+function closeModal() {
     const container = document.getElementById('modal-container');
-    if (container) container.innerHTML = '';
+    if (!container) return;
+    if (container.modalTrap) document.removeEventListener('keydown', container.modalTrap);
+    delete container.modalTrap;
+    container.innerHTML = '';
+    modalReturnFocus?.focus?.();
+    modalReturnFocus = null;
+}
+
+function openModal(container) {
+    if (!modalReturnFocus) modalReturnFocus = document.activeElement;
+    const focusable = focusableElements(container);
+    (focusable[0] || container).focus();
+
+    container.modalTrap = event => {
+        if (event.key === 'Escape') {
+            event.preventDefault();
+            closeModal();
+            return;
+        }
+        if (event.key !== 'Tab') return;
+        const items = focusableElements(container);
+        if (!items.length) return;
+        const first = items[0];
+        const last = items[items.length - 1];
+        if (event.shiftKey && document.activeElement === first) {
+            event.preventDefault();
+            last.focus();
+        } else if (!event.shiftKey && document.activeElement === last) {
+            event.preventDefault();
+            first.focus();
+        }
+    };
+    document.addEventListener('keydown', container.modalTrap);
+}
+
+document.body.addEventListener('htmx:afterSwap', evt => {
+    if (evt.detail.target.id === 'modal-container') openModal(evt.detail.target);
+});
+
+document.body.addEventListener('click', evt => {
+    if (evt.target.id === 'modal-container') closeModal();
+});
+
+document.addEventListener('click', evt => {
+    if (evt.target.closest('[data-action="close-modal"]')) closeModal();
 });
 
 function removeAlertStat() {

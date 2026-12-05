@@ -27,7 +27,7 @@
     <div class="bg-white rounded-xl border border-gray-200 p-4 shadow-sm">
         <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-4">
             <div>
-                <label class="block text-sm font-medium text-gray-700 mb-1">{{ t('Szukaj') }}</label>
+                <label for="source-search" class="block text-sm font-medium text-gray-700 mb-1">{{ t('Szukaj') }}</label>
                 <input 
                     type="text" 
                     id="source-search" 
@@ -42,7 +42,7 @@
                 >
             </div>
             <div>
-                <label class="block text-sm font-medium text-gray-700 mb-1">{{ t('Typ') }}</label>
+                <label for="source-type-filter" class="block text-sm font-medium text-gray-700 mb-1">{{ t('Typ') }}</label>
                 <select 
                     id="source-type-filter"
                     name="source_type"
@@ -60,7 +60,7 @@
                 </select>
             </div>
             <div>
-                <label class="block text-sm font-medium text-gray-700 mb-1">{{ t('Status') }}</label>
+                <label for="source-status-filter" class="block text-sm font-medium text-gray-700 mb-1">{{ t('Status') }}</label>
                 <select 
                     id="source-status-filter"
                     name="status"

@@ -17,6 +17,7 @@
     {% block head %}{% endblock %}
 </head>
 <body class="h-full bg-gray-50 font-sans antialiased">
+    <a href="#main-content" class="skip-link">{{ t('Przejdź do treści') }}</a>
     <div class="flex h-full" x-data="{ sidebarOpen: false }">
         <!-- Sidebar -->
         <aside 
@@ -27,7 +28,8 @@
             <div class="flex flex-col h-full">
                 <!-- Logo -->
                 <div class="flex items-center justify-between h-16 px-6 border-b border-gray-200">
-                    <a href="/dashboard" class="flex items-center gap-2">
+                    <a href="/dashboard"
+                       {% if request.url.path == "/dashboard" %}aria-current="page"{% endif %} class="flex items-center gap-2">
                         <svg class="w-8 h-8 text-blue-600" fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="2">
                             <path stroke-linecap="round" stroke-linejoin="round" d="M19 20V5a2 2 0 00-2-2H7a2 2 0 00-2 2v15a2 2 0 002 2h10a2 2 0 002-2zM9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V7a2 2 0 012-2h10a2 2 0 012 2v8" />
                         </svg>
@@ -58,7 +60,8 @@
                         </svg>
                         {{ t('Przegląd') }}
                     </a>
-                    <a href="/sources" 
+                    <a href="/sources"
+                       {% if request.url.path == "/sources" %}aria-current="page"{% endif %} 
                        class="flex items-center gap-3 px-3 py-2.5 rounded-lg text-gray-600 hover:text-gray-900 hover:bg-gray-100 transition-colors font-medium"
                        hx-get="/sources"
                        hx-target="#main-content"
@@ -70,7 +73,8 @@
                         </svg>
                         {{ t('Źródła') }}
                     </a>
-                    <a href="/articles" 
+                    <a href="/articles"
+                       {% if request.url.path == "/articles" %}aria-current="page"{% endif %} 
                        class="flex items-center gap-3 px-3 py-2.5 rounded-lg text-gray-600 hover:text-gray-900 hover:bg-gray-100 transition-colors font-medium"
                        hx-get="/articles"
                        hx-target="#main-content"
@@ -82,7 +86,8 @@
                         </svg>
                         {{ t('Artykuły') }}
                     </a>
-                    <a href="/categories" 
+                    <a href="/categories"
+                       {% if request.url.path == "/categories" %}aria-current="page"{% endif %} 
                        class="flex items-center gap-3 px-3 py-2.5 rounded-lg text-gray-600 hover:text-gray-900 hover:bg-gray-100 transition-colors font-medium"
                        hx-get="/categories"
                        hx-target="#main-content"
@@ -95,11 +100,13 @@
                         {{ t('Kategorie') }}
                     </a>
                     <a href="/summaries"
+                       {% if request.url.path == "/summaries" %}aria-current="page"{% endif %}
                        class="flex items-center gap-3 px-3 py-2.5 rounded-lg text-gray-600 hover:text-gray-900 hover:bg-gray-100 transition-colors font-medium">
                         <span class="w-5 text-center">▤</span>
                         {{ t('Podsumowania') }}
                     </a>
-                    <a href="/preferences" 
+                    <a href="/preferences"
+                       {% if request.url.path == "/preferences" %}aria-current="page"{% endif %} 
                        class="flex items-center gap-3 px-3 py-2.5 rounded-lg text-gray-600 hover:text-gray-900 hover:bg-gray-100 transition-colors font-medium"
                        hx-get="/preferences"
                        hx-target="#main-content"
@@ -111,7 +118,8 @@
                         </svg>
                         {{ t('Preferencje') }}
                     </a>
-                    <a href="/settings" 
+                    <a href="/settings"
+                       {% if request.url.path == "/settings" %}aria-current="page"{% endif %} 
                        class="flex items-center gap-3 px-3 py-2.5 rounded-lg text-gray-600 hover:text-gray-900 hover:bg-gray-100 transition-colors font-medium"
                        >
                         <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="2">
@@ -200,7 +208,7 @@
             </header>
 
             <!-- Main Content Area -->
-            <main id="main-content" class="flex-1 p-6 lg:p-8 overflow-auto">
+            <main id="main-content" tabindex="-1" class="flex-1 p-6 lg:p-8 overflow-auto">
                 {% block content %}{% endblock %}
             </main>
         </div>

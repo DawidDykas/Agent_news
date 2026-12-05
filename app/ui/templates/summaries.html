@@ -16,7 +16,7 @@
             class="px-4 py-2 bg-purple-600 text-white rounded-lg hover:bg-purple-700">
       {{ t('Wygeneruj ponownie') }}
     </button>
-    <span id="summary-status" class="text-sm text-gray-600" aria-live="polite"></span>
+    <span id="summary-status" role="status" aria-live="polite" class="text-sm text-gray-600"></span>
   </div>
   {% if not summary_groups %}
   <div class="bg-white dark:bg-gray-800 rounded-xl border border-gray-200 dark:border-gray-700 p-6 text-gray-500 dark:text-gray-400">{{ t('Brak wygenerowanych podsumowań.') }}</div>
