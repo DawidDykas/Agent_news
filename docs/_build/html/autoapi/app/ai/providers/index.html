@@ -390,10 +390,7 @@
 <tr class="row-odd"><td><p><a class="reference internal" href="#app.ai.providers._build_anthropic" title="app.ai.providers._build_anthropic"><code class="xref py py-obj docutils literal notranslate"><span class="pre">_build_anthropic</span></code></a>(...)</p></td>
 <td><p>Build an Anthropic chat client.</p></td>
 </tr>
-<tr class="row-even"><td><p><a class="reference internal" href="#app.ai.providers._build_ollama" title="app.ai.providers._build_ollama"><code class="xref py py-obj docutils literal notranslate"><span class="pre">_build_ollama</span></code></a>(...)</p></td>
-<td><p>Build an Ollama chat client.</p></td>
-</tr>
-<tr class="row-odd"><td><p><a class="reference internal" href="#app.ai.providers._build_opencode" title="app.ai.providers._build_opencode"><code class="xref py py-obj docutils literal notranslate"><span class="pre">_build_opencode</span></code></a>(...)</p></td>
+<tr class="row-even"><td><p><a class="reference internal" href="#app.ai.providers._build_opencode" title="app.ai.providers._build_opencode"><code class="xref py py-obj docutils literal notranslate"><span class="pre">_build_opencode</span></code></a>(...)</p></td>
 <td><p>Build an OpenAI-compatible OpenCode chat client.</p></td>
 </tr>
 </tbody>
@@ -415,11 +412,6 @@
 <dl class="py attribute">
 <dt class="sig sig-object py" id="app.ai.providers.LLMProvider.ANTHROPIC">
 <span class="sig-name descname"><span class="pre">ANTHROPIC</span></span><em class="property"><span class="w"> </span><span class="p"><span class="pre">=</span></span><span class="w"> </span><span class="pre">'anthropic'</span></em><a class="headerlink" href="#app.ai.providers.LLMProvider.ANTHROPIC" title="Link to this definition">¶</a></dt>
-<dd></dd></dl>
-
-<dl class="py attribute">
-<dt class="sig sig-object py" id="app.ai.providers.LLMProvider.OLLAMA">
-<span class="sig-name descname"><span class="pre">OLLAMA</span></span><em class="property"><span class="w"> </span><span class="p"><span class="pre">=</span></span><span class="w"> </span><span class="pre">'ollama'</span></em><a class="headerlink" href="#app.ai.providers.LLMProvider.OLLAMA" title="Link to this definition">¶</a></dt>
 <dd></dd></dl>
 
 <dl class="py attribute">
@@ -494,29 +486,6 @@
 </dd>
 <dt class="field-even">Raises<span class="colon">:</span></dt>
 <dd class="field-even"><p><a class="reference external" href="https://docs.python.org/3/builtins/exceptions.html#ValueError" title="(in Python v3.15)"><strong>ValueError</strong></a> – If no Anthropic API key is configured.</p>
-</dd>
-</dl>
-</dd></dl>
-
-<dl class="py function">
-<dt class="sig sig-object py" id="app.ai.providers._build_ollama">
-<span class="sig-prename descclassname"><span class="pre">app.ai.providers.</span></span><span class="sig-name descname"><span class="pre">_build_ollama</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">settings</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><a class="reference internal" href="../../config/index.html#app.config.Settings" title="app.config.Settings"><span class="pre">app.config.Settings</span></a></span></em>, <em class="sig-param"><span class="n"><span class="pre">model</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#str" title="(in Python v3.15)"><span class="pre">str</span></a></span></em>, <em class="sig-param"><span class="n"><span class="pre">temperature</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><a class="reference external" href="https://docs.python.org/3/builtins/functions.html#float" title="(in Python v3.15)"><span class="pre">float</span></a></span></em>, <em class="sig-param"><span class="n"><span class="pre">max_tokens</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><a class="reference external" href="https://docs.python.org/3/builtins/functions.html#int" title="(in Python v3.15)"><span class="pre">int</span></a></span></em>, <em class="sig-param"><span class="n"><span class="pre">kwargs</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#dict" title="(in Python v3.15)"><span class="pre">dict</span></a></span></em><span class="sig-paren">)</span> <span class="sig-return"><span class="sig-return-icon">&#x2192;</span> <span class="sig-return-typehint"><span class="pre">langchain_core.language_models.BaseChatModel</span></span></span><a class="headerlink" href="#app.ai.providers._build_ollama" title="Link to this definition">¶</a></dt>
-<dd><p>Build an Ollama chat client.</p>
-<dl class="field-list simple">
-<dt class="field-odd">Parameters<span class="colon">:</span></dt>
-<dd class="field-odd"><ul class="simple">
-<li><p><strong>settings</strong> – Application settings used for the default base URL.</p></li>
-<li><p><strong>model</strong> – Model identifier.</p></li>
-<li><p><strong>temperature</strong> – Sampling temperature.</p></li>
-<li><p><strong>max_tokens</strong> – Maximum response tokens.</p></li>
-<li><p><strong>kwargs</strong> – Extra arguments forwarded to <code class="docutils literal notranslate"><span class="pre">ChatOllama</span></code>; <code class="docutils literal notranslate"><span class="pre">base_url</span></code> overrides the default.</p></li>
-</ul>
-</dd>
-<dt class="field-even">Returns<span class="colon">:</span></dt>
-<dd class="field-even"><p>Configured chat model.</p>
-</dd>
-<dt class="field-odd">Return type<span class="colon">:</span></dt>
-<dd class="field-odd"><p>BaseChatModel</p>
 </dd>
 </dl>
 </dd></dl>
@@ -686,14 +655,12 @@
 <li><a class="reference internal" href="#app.ai.providers.LLMProvider"><code class="docutils literal notranslate"><span class="pre">LLMProvider</span></code></a><ul>
 <li><a class="reference internal" href="#app.ai.providers.LLMProvider.OPENAI"><code class="docutils literal notranslate"><span class="pre">LLMProvider.OPENAI</span></code></a></li>
 <li><a class="reference internal" href="#app.ai.providers.LLMProvider.ANTHROPIC"><code class="docutils literal notranslate"><span class="pre">LLMProvider.ANTHROPIC</span></code></a></li>
-<li><a class="reference internal" href="#app.ai.providers.LLMProvider.OLLAMA"><code class="docutils literal notranslate"><span class="pre">LLMProvider.OLLAMA</span></code></a></li>
 <li><a class="reference internal" href="#app.ai.providers.LLMProvider.OPENCODE"><code class="docutils literal notranslate"><span class="pre">LLMProvider.OPENCODE</span></code></a></li>
 </ul>
 </li>
 <li><a class="reference internal" href="#app.ai.providers._api_key_value"><code class="docutils literal notranslate"><span class="pre">_api_key_value()</span></code></a></li>
 <li><a class="reference internal" href="#app.ai.providers._build_openai"><code class="docutils literal notranslate"><span class="pre">_build_openai()</span></code></a></li>
 <li><a class="reference internal" href="#app.ai.providers._build_anthropic"><code class="docutils literal notranslate"><span class="pre">_build_anthropic()</span></code></a></li>
-<li><a class="reference internal" href="#app.ai.providers._build_ollama"><code class="docutils literal notranslate"><span class="pre">_build_ollama()</span></code></a></li>
 <li><a class="reference internal" href="#app.ai.providers._build_opencode"><code class="docutils literal notranslate"><span class="pre">_build_opencode()</span></code></a></li>
 <li><a class="reference internal" href="#app.ai.providers._PROVIDER_BUILDERS"><code class="docutils literal notranslate"><span class="pre">_PROVIDER_BUILDERS</span></code></a></li>
 <li><a class="reference internal" href="#app.ai.providers.LLMProviderFactory"><code class="docutils literal notranslate"><span class="pre">LLMProviderFactory</span></code></a><ul>

@@ -381,35 +381,17 @@
 <tr class="row-odd"><td><p><a class="reference internal" href="#app.api.v1.routes.ai.trigger_batch_processing" title="app.api.v1.routes.ai.trigger_batch_processing"><code class="xref py py-obj docutils literal notranslate"><span class="pre">trigger_batch_processing</span></code></a>([limit])</p></td>
 <td><p>Queue batch processing for unsummarized articles.</p></td>
 </tr>
-<tr class="row-even"><td><p><a class="reference internal" href="#app.api.v1.routes.ai._validate_ai_configuration" title="app.api.v1.routes.ai._validate_ai_configuration"><code class="xref py py-obj docutils literal notranslate"><span class="pre">_validate_ai_configuration</span></code></a>(→ None)</p></td>
-<td><p>Validate provider settings before queueing work.</p></td>
-</tr>
-<tr class="row-odd"><td><p><a class="reference internal" href="#app.api.v1.routes.ai.get_task_status" title="app.api.v1.routes.ai.get_task_status"><code class="xref py py-obj docutils literal notranslate"><span class="pre">get_task_status</span></code></a>(task_id)</p></td>
+<tr class="row-even"><td><p><a class="reference internal" href="#app.api.v1.routes.ai.get_task_status" title="app.api.v1.routes.ai.get_task_status"><code class="xref py py-obj docutils literal notranslate"><span class="pre">get_task_status</span></code></a>(task_id)</p></td>
 <td><p>Return the status of an asynchronous task.</p></td>
 </tr>
-<tr class="row-even"><td><p><a class="reference internal" href="#app.api.v1.routes.ai.get_processing_queue_status" title="app.api.v1.routes.ai.get_processing_queue_status"><code class="xref py py-obj docutils literal notranslate"><span class="pre">get_processing_queue_status</span></code></a>()</p></td>
+<tr class="row-odd"><td><p><a class="reference internal" href="#app.api.v1.routes.ai.get_processing_queue_status" title="app.api.v1.routes.ai.get_processing_queue_status"><code class="xref py py-obj docutils literal notranslate"><span class="pre">get_processing_queue_status</span></code></a>()</p></td>
 <td><p>Count articles that still have no summary.</p></td>
 </tr>
-<tr class="row-odd"><td><p><a class="reference internal" href="#app.api.v1.routes.ai.regenerate_article_summary" title="app.api.v1.routes.ai.regenerate_article_summary"><code class="xref py py-obj docutils literal notranslate"><span class="pre">regenerate_article_summary</span></code></a>(article_id, request[, db])</p></td>
+<tr class="row-even"><td><p><a class="reference internal" href="#app.api.v1.routes.ai.regenerate_article_summary" title="app.api.v1.routes.ai.regenerate_article_summary"><code class="xref py py-obj docutils literal notranslate"><span class="pre">regenerate_article_summary</span></code></a>(article_id, request[, db])</p></td>
 <td><p>Queue summary regeneration for one article.</p></td>
-</tr>
-<tr class="row-even"><td><p><a class="reference internal" href="#app.api.v1.routes.ai.test_ollama_connection" title="app.api.v1.routes.ai.test_ollama_connection"><code class="xref py py-obj docutils literal notranslate"><span class="pre">test_ollama_connection</span></code></a>([url])</p></td>
-<td><p>Check whether an Ollama endpoint is reachable and list its models.</p></td>
-</tr>
-<tr class="row-odd"><td><p><a class="reference internal" href="#app.api.v1.routes.ai._ollama_url" title="app.api.v1.routes.ai._ollama_url"><code class="xref py py-obj docutils literal notranslate"><span class="pre">_ollama_url</span></code></a>(→ str)</p></td>
-<td><p>Resolve the Ollama base URL.</p></td>
-</tr>
-<tr class="row-even"><td><p><a class="reference internal" href="#app.api.v1.routes.ai.list_ollama_models" title="app.api.v1.routes.ai.list_ollama_models"><code class="xref py py-obj docutils literal notranslate"><span class="pre">list_ollama_models</span></code></a>([url])</p></td>
-<td><p>List models exposed by an Ollama endpoint.</p></td>
 </tr>
 <tr class="row-odd"><td><p><a class="reference internal" href="#app.api.v1.routes.ai.list_opencode_models" title="app.api.v1.routes.ai.list_opencode_models"><code class="xref py py-obj docutils literal notranslate"><span class="pre">list_opencode_models</span></code></a>([url])</p></td>
 <td><p>List models exposed by the OpenCode inference endpoint.</p></td>
-</tr>
-<tr class="row-even"><td><p><a class="reference internal" href="#app.api.v1.routes.ai.pull_ollama_model" title="app.api.v1.routes.ai.pull_ollama_model"><code class="xref py py-obj docutils literal notranslate"><span class="pre">pull_ollama_model</span></code></a>([model, url])</p></td>
-<td><p>Ask Ollama to pull a model.</p></td>
-</tr>
-<tr class="row-odd"><td><p><a class="reference internal" href="#app.api.v1.routes.ai.delete_ollama_model" title="app.api.v1.routes.ai.delete_ollama_model"><code class="xref py py-obj docutils literal notranslate"><span class="pre">delete_ollama_model</span></code></a>(model[, url])</p></td>
-<td><p>Ask Ollama to delete a local model.</p></td>
 </tr>
 <tr class="row-even"><td><p><a class="reference internal" href="#app.api.v1.routes.ai.list_providers" title="app.api.v1.routes.ai.list_providers"><code class="xref py py-obj docutils literal notranslate"><span class="pre">list_providers</span></code></a>()</p></td>
 <td><p>Return the static provider and model catalogue.</p></td>
@@ -445,7 +427,7 @@
 <dd class="field-odd"><p><a class="reference internal" href="../../../../schemas/ai/index.html#app.schemas.ai.ArticleProcessResponse" title="app.schemas.ai.ArticleProcessResponse">ArticleProcessResponse</a></p>
 </dd>
 <dt class="field-even">Raises<span class="colon">:</span></dt>
-<dd class="field-even"><p><strong>HTTPException</strong> – If the article is missing or the AI provider is unusable.</p>
+<dd class="field-even"><p><strong>HTTPException</strong> – If the article is missing.</p>
 </dd>
 </dl>
 </dd></dl>
@@ -524,26 +506,6 @@
 <dt class="field-odd">Return type<span class="colon">:</span></dt>
 <dd class="field-odd"><p><a class="reference internal" href="../../../../schemas/ai/index.html#app.schemas.ai.ArticleProcessResponse" title="app.schemas.ai.ArticleProcessResponse">ArticleProcessResponse</a></p>
 </dd>
-<dt class="field-even">Raises<span class="colon">:</span></dt>
-<dd class="field-even"><p><strong>HTTPException</strong> – If the AI provider is unusable.</p>
-</dd>
-</dl>
-</dd></dl>
-
-<dl class="py function">
-<dt class="sig sig-object py" id="app.api.v1.routes.ai._validate_ai_configuration">
-<span class="sig-prename descclassname"><span class="pre">app.api.v1.routes.ai.</span></span><span class="sig-name descname"><span class="pre">_validate_ai_configuration</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">db</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><span class="pre">sqlalchemy.orm.Session</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">saved_settings</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#dict" title="(in Python v3.15)"><span class="pre">dict</span></a><span class="p"><span class="pre">[</span></span><a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#str" title="(in Python v3.15)"><span class="pre">str</span></a><span class="p"><span class="pre">,</span></span><span class="w"> </span><a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#str" title="(in Python v3.15)"><span class="pre">str</span></a><span class="p"><span class="pre">]</span></span></span></em><span class="sig-paren">)</span> <span class="sig-return"><span class="sig-return-icon">&#x2192;</span> <span class="sig-return-typehint"><a class="reference external" href="https://docs.python.org/3/builtins/constants.html#None" title="(in Python v3.15)"><span class="pre">None</span></a></span></span><a class="headerlink" href="#app.api.v1.routes.ai._validate_ai_configuration" title="Link to this definition">¶</a></dt>
-<dd><p>Validate provider settings before queueing work.</p>
-<dl class="field-list simple">
-<dt class="field-odd">Parameters<span class="colon">:</span></dt>
-<dd class="field-odd"><ul class="simple">
-<li><p><strong>db</strong> – Session retained for future configuration lookups.</p></li>
-<li><p><strong>saved_settings</strong> – Runtime settings loaded from the database.</p></li>
-</ul>
-</dd>
-<dt class="field-even">Raises<span class="colon">:</span></dt>
-<dd class="field-even"><p><strong>HTTPException</strong> – If the Ollama model or endpoint is unavailable.</p>
-</dd>
 </dl>
 </dd></dl>
 
@@ -600,57 +562,6 @@
 </dd></dl>
 
 <dl class="py function">
-<dt class="sig sig-object py" id="app.api.v1.routes.ai.test_ollama_connection">
-<span class="sig-prename descclassname"><span class="pre">app.api.v1.routes.ai.</span></span><span class="sig-name descname"><span class="pre">test_ollama_connection</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">url</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#str" title="(in Python v3.15)"><span class="pre">str</span></a><span class="w"> </span><span class="p"><span class="pre">|</span></span><span class="w"> </span><a class="reference external" href="https://docs.python.org/3/builtins/constants.html#None" title="(in Python v3.15)"><span class="pre">None</span></a></span><span class="w"> </span><span class="o"><span class="pre">=</span></span><span class="w"> </span><span class="default_value"><span class="pre">Query(None,</span> <span class="pre">max_length=500)</span></span></em><span class="sig-paren">)</span><a class="headerlink" href="#app.api.v1.routes.ai.test_ollama_connection" title="Link to this definition">¶</a></dt>
-<dd><p>Check whether an Ollama endpoint is reachable and list its models.</p>
-<dl class="field-list simple">
-<dt class="field-odd">Parameters<span class="colon">:</span></dt>
-<dd class="field-odd"><p><strong>url</strong> – Optional endpoint override.</p>
-</dd>
-<dt class="field-even">Returns<span class="colon">:</span></dt>
-<dd class="field-even"><p>Connectivity result with models and model availability.</p>
-</dd>
-<dt class="field-odd">Return type<span class="colon">:</span></dt>
-<dd class="field-odd"><p><a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#dict" title="(in Python v3.15)">dict</a></p>
-</dd>
-</dl>
-</dd></dl>
-
-<dl class="py function">
-<dt class="sig sig-object py" id="app.api.v1.routes.ai._ollama_url">
-<span class="sig-prename descclassname"><span class="pre">app.api.v1.routes.ai.</span></span><span class="sig-name descname"><span class="pre">_ollama_url</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">url</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#str" title="(in Python v3.15)"><span class="pre">str</span></a><span class="w"> </span><span class="p"><span class="pre">|</span></span><span class="w"> </span><a class="reference external" href="https://docs.python.org/3/builtins/constants.html#None" title="(in Python v3.15)"><span class="pre">None</span></a></span></em><span class="sig-paren">)</span> <span class="sig-return"><span class="sig-return-icon">&#x2192;</span> <span class="sig-return-typehint"><a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#str" title="(in Python v3.15)"><span class="pre">str</span></a></span></span><a class="headerlink" href="#app.api.v1.routes.ai._ollama_url" title="Link to this definition">¶</a></dt>
-<dd><p>Resolve the Ollama base URL.</p>
-<dl class="field-list simple">
-<dt class="field-odd">Parameters<span class="colon">:</span></dt>
-<dd class="field-odd"><p><strong>url</strong> – Optional explicit URL.</p>
-</dd>
-<dt class="field-even">Returns<span class="colon">:</span></dt>
-<dd class="field-even"><p>URL without a trailing slash.</p>
-</dd>
-<dt class="field-odd">Return type<span class="colon">:</span></dt>
-<dd class="field-odd"><p><a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#str" title="(in Python v3.15)">str</a></p>
-</dd>
-</dl>
-</dd></dl>
-
-<dl class="py function">
-<dt class="sig sig-object py" id="app.api.v1.routes.ai.list_ollama_models">
-<span class="sig-prename descclassname"><span class="pre">app.api.v1.routes.ai.</span></span><span class="sig-name descname"><span class="pre">list_ollama_models</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">url</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#str" title="(in Python v3.15)"><span class="pre">str</span></a><span class="w"> </span><span class="p"><span class="pre">|</span></span><span class="w"> </span><a class="reference external" href="https://docs.python.org/3/builtins/constants.html#None" title="(in Python v3.15)"><span class="pre">None</span></a></span><span class="w"> </span><span class="o"><span class="pre">=</span></span><span class="w"> </span><span class="default_value"><span class="pre">Query(None,</span> <span class="pre">max_length=500)</span></span></em><span class="sig-paren">)</span><a class="headerlink" href="#app.api.v1.routes.ai.list_ollama_models" title="Link to this definition">¶</a></dt>
-<dd><p>List models exposed by an Ollama endpoint.</p>
-<dl class="field-list simple">
-<dt class="field-odd">Parameters<span class="colon">:</span></dt>
-<dd class="field-odd"><p><strong>url</strong> – Optional endpoint override.</p>
-</dd>
-<dt class="field-even">Returns<span class="colon">:</span></dt>
-<dd class="field-even"><p>Model list or an error payload.</p>
-</dd>
-<dt class="field-odd">Return type<span class="colon">:</span></dt>
-<dd class="field-odd"><p><a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#dict" title="(in Python v3.15)">dict</a></p>
-</dd>
-</dl>
-</dd></dl>
-
-<dl class="py function">
 <dt class="sig sig-object py" id="app.api.v1.routes.ai.list_opencode_models">
 <span class="sig-prename descclassname"><span class="pre">app.api.v1.routes.ai.</span></span><span class="sig-name descname"><span class="pre">list_opencode_models</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">url</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#str" title="(in Python v3.15)"><span class="pre">str</span></a><span class="w"> </span><span class="p"><span class="pre">|</span></span><span class="w"> </span><a class="reference external" href="https://docs.python.org/3/builtins/constants.html#None" title="(in Python v3.15)"><span class="pre">None</span></a></span><span class="w"> </span><span class="o"><span class="pre">=</span></span><span class="w"> </span><span class="default_value"><span class="pre">Query(None,</span> <span class="pre">max_length=500)</span></span></em><span class="sig-paren">)</span><a class="headerlink" href="#app.api.v1.routes.ai.list_opencode_models" title="Link to this definition">¶</a></dt>
 <dd><p>List models exposed by the OpenCode inference endpoint.</p>
@@ -660,46 +571,6 @@
 </dd>
 <dt class="field-even">Returns<span class="colon">:</span></dt>
 <dd class="field-even"><p>Model list or an error payload.</p>
-</dd>
-<dt class="field-odd">Return type<span class="colon">:</span></dt>
-<dd class="field-odd"><p><a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#dict" title="(in Python v3.15)">dict</a></p>
-</dd>
-</dl>
-</dd></dl>
-
-<dl class="py function">
-<dt class="sig sig-object py" id="app.api.v1.routes.ai.pull_ollama_model">
-<span class="sig-prename descclassname"><span class="pre">app.api.v1.routes.ai.</span></span><span class="sig-name descname"><span class="pre">pull_ollama_model</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">model</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#str" title="(in Python v3.15)"><span class="pre">str</span></a></span><span class="w"> </span><span class="o"><span class="pre">=</span></span><span class="w"> </span><span class="default_value"><span class="pre">Query(...,</span> <span class="pre">min_length=1,</span> <span class="pre">max_length=200)</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">url</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#str" title="(in Python v3.15)"><span class="pre">str</span></a><span class="w"> </span><span class="p"><span class="pre">|</span></span><span class="w"> </span><a class="reference external" href="https://docs.python.org/3/builtins/constants.html#None" title="(in Python v3.15)"><span class="pre">None</span></a></span><span class="w"> </span><span class="o"><span class="pre">=</span></span><span class="w"> </span><span class="default_value"><span class="pre">Query(None,</span> <span class="pre">max_length=500)</span></span></em><span class="sig-paren">)</span><a class="headerlink" href="#app.api.v1.routes.ai.pull_ollama_model" title="Link to this definition">¶</a></dt>
-<dd><p>Ask Ollama to pull a model.</p>
-<dl class="field-list simple">
-<dt class="field-odd">Parameters<span class="colon">:</span></dt>
-<dd class="field-odd"><ul class="simple">
-<li><p><strong>model</strong> – Model name to pull.</p></li>
-<li><p><strong>url</strong> – Optional endpoint override.</p></li>
-</ul>
-</dd>
-<dt class="field-even">Returns<span class="colon">:</span></dt>
-<dd class="field-even"><p>Result payload.</p>
-</dd>
-<dt class="field-odd">Return type<span class="colon">:</span></dt>
-<dd class="field-odd"><p><a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#dict" title="(in Python v3.15)">dict</a></p>
-</dd>
-</dl>
-</dd></dl>
-
-<dl class="py function">
-<dt class="sig sig-object py" id="app.api.v1.routes.ai.delete_ollama_model">
-<span class="sig-prename descclassname"><span class="pre">app.api.v1.routes.ai.</span></span><span class="sig-name descname"><span class="pre">delete_ollama_model</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">model</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#str" title="(in Python v3.15)"><span class="pre">str</span></a></span></em>, <em class="sig-param"><span class="n"><span class="pre">url</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#str" title="(in Python v3.15)"><span class="pre">str</span></a><span class="w"> </span><span class="p"><span class="pre">|</span></span><span class="w"> </span><a class="reference external" href="https://docs.python.org/3/builtins/constants.html#None" title="(in Python v3.15)"><span class="pre">None</span></a></span><span class="w"> </span><span class="o"><span class="pre">=</span></span><span class="w"> </span><span class="default_value"><span class="pre">Query(None,</span> <span class="pre">max_length=500)</span></span></em><span class="sig-paren">)</span><a class="headerlink" href="#app.api.v1.routes.ai.delete_ollama_model" title="Link to this definition">¶</a></dt>
-<dd><p>Ask Ollama to delete a local model.</p>
-<dl class="field-list simple">
-<dt class="field-odd">Parameters<span class="colon">:</span></dt>
-<dd class="field-odd"><ul class="simple">
-<li><p><strong>model</strong> – Model name to delete.</p></li>
-<li><p><strong>url</strong> – Optional endpoint override.</p></li>
-</ul>
-</dd>
-<dt class="field-even">Returns<span class="colon">:</span></dt>
-<dd class="field-even"><p>Result payload.</p>
 </dd>
 <dt class="field-odd">Return type<span class="colon">:</span></dt>
 <dd class="field-odd"><p><a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#dict" title="(in Python v3.15)">dict</a></p>
@@ -796,16 +667,10 @@
 <li><a class="reference internal" href="#app.api.v1.routes.ai.trigger_category_summaries"><code class="docutils literal notranslate"><span class="pre">trigger_category_summaries()</span></code></a></li>
 <li><a class="reference internal" href="#app.api.v1.routes.ai.trigger_email_report"><code class="docutils literal notranslate"><span class="pre">trigger_email_report()</span></code></a></li>
 <li><a class="reference internal" href="#app.api.v1.routes.ai.trigger_batch_processing"><code class="docutils literal notranslate"><span class="pre">trigger_batch_processing()</span></code></a></li>
-<li><a class="reference internal" href="#app.api.v1.routes.ai._validate_ai_configuration"><code class="docutils literal notranslate"><span class="pre">_validate_ai_configuration()</span></code></a></li>
 <li><a class="reference internal" href="#app.api.v1.routes.ai.get_task_status"><code class="docutils literal notranslate"><span class="pre">get_task_status()</span></code></a></li>
 <li><a class="reference internal" href="#app.api.v1.routes.ai.get_processing_queue_status"><code class="docutils literal notranslate"><span class="pre">get_processing_queue_status()</span></code></a></li>
 <li><a class="reference internal" href="#app.api.v1.routes.ai.regenerate_article_summary"><code class="docutils literal notranslate"><span class="pre">regenerate_article_summary()</span></code></a></li>
-<li><a class="reference internal" href="#app.api.v1.routes.ai.test_ollama_connection"><code class="docutils literal notranslate"><span class="pre">test_ollama_connection()</span></code></a></li>
-<li><a class="reference internal" href="#app.api.v1.routes.ai._ollama_url"><code class="docutils literal notranslate"><span class="pre">_ollama_url()</span></code></a></li>
-<li><a class="reference internal" href="#app.api.v1.routes.ai.list_ollama_models"><code class="docutils literal notranslate"><span class="pre">list_ollama_models()</span></code></a></li>
 <li><a class="reference internal" href="#app.api.v1.routes.ai.list_opencode_models"><code class="docutils literal notranslate"><span class="pre">list_opencode_models()</span></code></a></li>
-<li><a class="reference internal" href="#app.api.v1.routes.ai.pull_ollama_model"><code class="docutils literal notranslate"><span class="pre">pull_ollama_model()</span></code></a></li>
-<li><a class="reference internal" href="#app.api.v1.routes.ai.delete_ollama_model"><code class="docutils literal notranslate"><span class="pre">delete_ollama_model()</span></code></a></li>
 <li><a class="reference internal" href="#app.api.v1.routes.ai.list_providers"><code class="docutils literal notranslate"><span class="pre">list_providers()</span></code></a></li>
 </ul>
 </li>

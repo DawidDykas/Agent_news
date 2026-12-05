@@ -66,8 +66,6 @@ class Summarizer:
             temperature=self.settings.ai.temperature,
             max_tokens=min(self.settings.ai.max_tokens, 2400),
         )
-        if self.provider == "ollama":
-            self.llm = self.llm.bind(format="json")
         self.parser = JsonOutputParser(pydantic_object=SummaryResult)
         self.chain: Runnable = summarization_prompt | self.llm | self.parser
         self.text_splitter = RecursiveCharacterTextSplitter(

@@ -8,7 +8,7 @@ News aggregation and summarization system with AI-powered categorization, user p
 - **Database**: PostgreSQL (async with asyncpg/SQLAlchemy 2.0)
 - **Task Queue**: Celery + Redis
 - **Web Scraping**: crawl4ai (existing)
-- **AI/ML**: LangChain with multi-provider support (OpenAI, Anthropic, Ollama)
+- **AI/ML**: LangChain with multi-provider support (OpenAI, Anthropic, OpenCode)
 - **Frontend**: FastAPI + Jinja2 templates + HTMX + Tailwind CSS
 - **Scheduling**: Celery Beat for periodic tasks
 - **Monitoring**: Built-in health checks + alerting
@@ -108,7 +108,7 @@ CREATE TABLE user_preferences (
 CREATE TABLE summaries (
     id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
     article_id UUID REFERENCES articles(id) ON DELETE CASCADE,
-    model_provider VARCHAR(50) NOT NULL, -- 'openai', 'anthropic', 'ollama'
+    model_provider VARCHAR(50) NOT NULL, -- 'openai', 'anthropic', 'opencode'
     model_name VARCHAR(100) NOT NULL,
     summary_text TEXT NOT NULL,
     key_points TEXT[], -- bullet points
@@ -261,7 +261,7 @@ app/
 - [ ] Alert generation for failed sources
 
 ### Phase 3: AI Processing (Week 3-4)
-- [ ] LangChain provider factory (OpenAI, Anthropic, Ollama)
+- [ ] LangChain provider factory (OpenAI, Anthropic, OpenCode)
 - [ ] Category classification chain (few-shot + structured output)
 - [ ] Summarization chain (map-reduce for long articles)
 - [ ] Key points extraction
@@ -343,8 +343,6 @@ class LLMProviderFactory:
             return ChatOpenAI(model=model, **kwargs)
         elif provider == "anthropic":
             return ChatAnthropic(model=model, **kwargs)
-        elif provider == "ollama":
-            return ChatOllama(model=model, **kwargs)
         raise ValueError(f"Unknown provider: {provider}")
 ```
 
@@ -436,9 +434,8 @@ class Settings(BaseSettings):
     # AI Providers
     openai_api_key: Optional[SecretStr] = None
     anthropic_api_key: Optional[SecretStr] = None
-    ollama_base_url: str = "http://localhost:11434"
-    default_ai_provider: str = "ollama"
-    default_ai_model: str = "llama3.1"
+    default_ai_provider: str = "openai"
+    default_ai_model: str = "gpt-4o"
     
     # Scraping
     default_fetch_interval: int = 60
@@ -474,13 +471,6 @@ services:
     ports:
       - "6379:6379"
   
-  ollama:
-    image: ollama/ollama:latest
-    volumes:
-      - ollama_data:/root/.ollama
-    ports:
-      - "11434:11434"
-  
   api:
     build: .
     command: uvicorn app.main:app --host 0.0.0.0 --port 8000 --reload
@@ -509,7 +499,6 @@ services:
 
 volumes:
   postgres_data:
-  ollama_data:
 ```
 
 ---
@@ -540,7 +529,7 @@ volumes:
    - `fastapi`, `uvicorn`, `sqlalchemy[asyncio]`, `asyncpg`
    - `alembic`, `pydantic-settings`, `python-multipart`
    - `celery`, `redis`, `flower` (monitoring)
-   - `langchain`, `langchain-openai`, `langchain-anthropic`, `langchain-ollama`
+   - `langchain`, `langchain-openai`, `langchain-anthropic`
    - `feedparser`, `httpx`, `beautifulsoup4`
    - `jinja2`, `python-dotenv`
 

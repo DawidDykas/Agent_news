@@ -38,20 +38,16 @@ def trigger_article_processing(
     :param force: Reprocess even when a summary already exists.
     :returns: Queued task handle.
     :rtype: ArticleProcessResponse
-    :raises HTTPException: If the article is missing or the AI provider is unusable.
+    :raises HTTPException: If the article is missing.
     """
-    from app.db.models import AppSetting, Article
+    from app.db.models import Article
     from app.db.session import SessionLocal
     db = SessionLocal()
     try:
         if db.get(Article, article_id) is None:
             raise HTTPException(status_code=404, detail="Artykuł nie istnieje")
-        saved_settings = {
-            item.key: item.value for item in db.execute(select(AppSetting)).scalars().all()
-        }
     finally:
         db.close()
-    _validate_ai_configuration(db, saved_settings)
     task = process_article.delay(str(article_id), force=force)
     return ArticleProcessResponse(
         task_id=task.id,
@@ -156,63 +152,15 @@ def trigger_batch_processing(
     :param limit: Maximum articles to queue.
     :returns: Queued task handle.
     :rtype: ArticleProcessResponse
-    :raises HTTPException: If the AI provider is unusable.
     """
     from app.workers.tasks.ai import process_unprocessed_articles
-    from app.db.models import AppSetting
-    from app.db.session import SessionLocal
 
-    db = SessionLocal()
-    try:
-        saved_settings = {
-            item.key: item.value for item in db.execute(select(AppSetting)).scalars().all()
-        }
-        _validate_ai_configuration(db, saved_settings)
-    finally:
-        db.close()
     task = process_unprocessed_articles.delay(limit)
     return ArticleProcessResponse(
         task_id=task.id,
         status="queued",
         message=f"Batch processing queued for up to {limit} articles",
     )
-
-
-def _validate_ai_configuration(db: Session, saved_settings: dict[str, str]) -> None:
-    """Validate provider settings before queueing work.
-
-    :param db: Session retained for future configuration lookups.
-    :param saved_settings: Runtime settings loaded from the database.
-    :raises HTTPException: If the Ollama model or endpoint is unavailable.
-    """
-    from app.config import get_settings
-    import httpx
-
-    settings = get_settings()
-    provider = saved_settings.get("ai.default_provider", settings.ai.default_provider)
-    model = saved_settings.get("ai.default_model", settings.ai.default_model)
-    ollama_url = saved_settings.get("ai.ollama_base_url", settings.ai.ollama_base_url)
-    if provider != "ollama":
-        return
-    try:
-        response = httpx.get(f"{ollama_url.rstrip('/')}/api/tags", timeout=5.0)
-        response.raise_for_status()
-        models = response.json().get("models", [])
-        if not any(item.get("name", "").split(":", 1)[0] == model.split(":", 1)[0] for item in models):
-            raise HTTPException(
-                status_code=status.HTTP_422_UNPROCESSABLE_ENTITY,
-                detail=(
-                    f"Model Ollama '{model}' nie jest pobrany. "
-                    "Pobierz go w Ustawieniach albo wybierz dostępny model."
-                ),
-            )
-    except HTTPException:
-        raise
-    except httpx.HTTPError as exc:
-        raise HTTPException(
-            status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
-            detail=f"Nie można zweryfikować Ollama: {exc}",
-        ) from exc
 
 
 @router.get("/task/{task_id}", response_model=ArticleProcessStatus)
@@ -281,70 +229,6 @@ def regenerate_article_summary(
     )
 
 
-@router.get("/test-ollama")
-def test_ollama_connection(url: str | None = Query(None, max_length=500)):
-    """Check whether an Ollama endpoint is reachable and list its models.
-
-    :param url: Optional endpoint override.
-    :returns: Connectivity result with models and model availability.
-    :rtype: dict
-    """
-    import httpx
-
-    from app.config import get_settings
-
-    settings = get_settings()
-    base = (url or settings.ai.ollama_base_url).rstrip("/")
-    try:
-        with httpx.Client(timeout=5.0, follow_redirects=True) as client:
-            response = client.get(f"{base}/api/tags")
-            response.raise_for_status()
-            payload = response.json()
-    except Exception as exc:  # noqa: BLE001
-        return {"success": False, "url": base, "error": str(exc) or exc.__class__.__name__}
-
-    models = [m.get("name", "") for m in payload.get("models", [])]
-    model = settings.ai.default_model
-    return {
-        "success": True,
-        "url": base,
-        "models": models,
-        "model": model,
-        "model_available": any(m.split(":")[0] == model for m in models),
-    }
-
-
-def _ollama_url(url: str | None) -> str:
-    """Resolve the Ollama base URL.
-
-    :param url: Optional explicit URL.
-    :returns: URL without a trailing slash.
-    :rtype: str
-    """
-    from app.config import get_settings
-
-    return (url or get_settings().ai.ollama_base_url).rstrip("/")
-
-
-@router.get("/ollama/models")
-def list_ollama_models(url: str | None = Query(None, max_length=500)):
-    """List models exposed by an Ollama endpoint.
-
-    :param url: Optional endpoint override.
-    :returns: Model list or an error payload.
-    :rtype: dict
-    """
-    import httpx
-
-    base = _ollama_url(url)
-    try:
-        response = httpx.get(f"{base}/api/tags", timeout=10.0)
-        response.raise_for_status()
-        return {"success": True, "url": base, "models": response.json().get("models", [])}
-    except (httpx.HTTPError, ValueError) as exc:
-        return {"success": False, "url": base, "models": [], "error": str(exc)}
-
-
 @router.get("/opencode/models")
 def list_opencode_models(
     url: str | None = Query(None, max_length=500),
@@ -383,61 +267,6 @@ def list_opencode_models(
         return {"success": False, "url": base, "models": [], "error": str(exc)}
 
 
-@router.post("/ollama/models/pull")
-def pull_ollama_model(
-    model: str = Query(..., min_length=1, max_length=200),
-    url: str | None = Query(None, max_length=500),
-):
-    """Ask Ollama to pull a model.
-
-    :param model: Model name to pull.
-    :param url: Optional endpoint override.
-    :returns: Result payload.
-    :rtype: dict
-    """
-    import httpx
-
-    base = _ollama_url(url)
-    try:
-        response = httpx.post(
-            f"{base}/api/pull",
-            json={"name": model, "stream": False},
-            timeout=1800.0,
-        )
-        response.raise_for_status()
-        return {"success": True, "url": base, "model": model, "message": "Model pobrany"}
-    except (httpx.HTTPError, ValueError) as exc:
-        return {"success": False, "url": base, "model": model, "error": str(exc)}
-
-
-@router.delete("/ollama/models/{model:path}")
-def delete_ollama_model(
-    model: str,
-    url: str | None = Query(None, max_length=500),
-):
-    """Ask Ollama to delete a local model.
-
-    :param model: Model name to delete.
-    :param url: Optional endpoint override.
-    :returns: Result payload.
-    :rtype: dict
-    """
-    import httpx
-
-    base = _ollama_url(url)
-    try:
-        response = httpx.request(
-            "DELETE",
-            f"{base}/api/delete",
-            json={"name": model},
-            timeout=30.0,
-        )
-        response.raise_for_status()
-        return {"success": True, "url": base, "model": model, "message": "Model usunięty"}
-    except (httpx.HTTPError, ValueError) as exc:
-        return {"success": False, "url": base, "model": model, "error": str(exc)}
-
-
 @router.get("/providers")
 def list_providers():
     """Return the static provider and model catalogue.
@@ -449,11 +278,10 @@ def list_providers():
         "providers": [
             {"name": "openai", "models": ["gpt-4o", "gpt-4o-mini", "gpt-3.5-turbo"]},
             {"name": "anthropic", "models": ["claude-3-5-sonnet", "claude-3-haiku"]},
-            {"name": "ollama", "models": ["llama3.1", "mistral", "codellama"]},
             {"name": "opencode", "models": []},
         ],
         "default": {
-            "provider": "ollama",
-            "model": "llama3.1",
+            "provider": "openai",
+            "model": "gpt-4o",
         },
     }

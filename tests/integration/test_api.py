@@ -315,19 +315,15 @@ class TestCategoriesEndpoints:
 
 
 class TestAIEndpoints:
-    async def test_test_ollama_unreachable_url(self, async_client) -> None:
-        response = await async_client.get("/api/v1/ai/test-ollama", params={"url": "http://127.0.0.1:9"})
+    async def test_provider_catalogue_excludes_ollama(self, async_client) -> None:
+        response = await async_client.get("/api/v1/ai/providers")
         assert response.status_code == 200
-        data = response.json()
-        assert data["success"] is False
-        assert data["error"]
+        names = {item["name"] for item in response.json()["providers"]}
+        assert "ollama" not in names
 
-    async def test_test_ollama_returns_bool(self, async_client) -> None:
+    async def test_ollama_endpoints_removed(self, async_client) -> None:
         response = await async_client.get("/api/v1/ai/test-ollama")
-        assert response.status_code == 200
-        data = response.json()
-        assert isinstance(data["success"], bool)
-        assert "url" in data
+        assert response.status_code == 404
 
 
 class TestAlertsEndpoints:

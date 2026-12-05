@@ -27,16 +27,10 @@ Functions
    app.api.v1.routes.ai.trigger_category_summaries
    app.api.v1.routes.ai.trigger_email_report
    app.api.v1.routes.ai.trigger_batch_processing
-   app.api.v1.routes.ai._validate_ai_configuration
    app.api.v1.routes.ai.get_task_status
    app.api.v1.routes.ai.get_processing_queue_status
    app.api.v1.routes.ai.regenerate_article_summary
-   app.api.v1.routes.ai.test_ollama_connection
-   app.api.v1.routes.ai._ollama_url
-   app.api.v1.routes.ai.list_ollama_models
    app.api.v1.routes.ai.list_opencode_models
-   app.api.v1.routes.ai.pull_ollama_model
-   app.api.v1.routes.ai.delete_ollama_model
    app.api.v1.routes.ai.list_providers
 
 
@@ -55,7 +49,7 @@ Module Contents
    :param force: Reprocess even when a summary already exists.
    :returns: Queued task handle.
    :rtype: ArticleProcessResponse
-   :raises HTTPException: If the article is missing or the AI provider is unusable.
+   :raises HTTPException: If the article is missing.
 
 
 .. py:function:: test_article_processing(article_id: uuid.UUID)
@@ -95,16 +89,6 @@ Module Contents
    :param limit: Maximum articles to queue.
    :returns: Queued task handle.
    :rtype: ArticleProcessResponse
-   :raises HTTPException: If the AI provider is unusable.
-
-
-.. py:function:: _validate_ai_configuration(db: sqlalchemy.orm.Session, saved_settings: dict[str, str]) -> None
-
-   Validate provider settings before queueing work.
-
-   :param db: Session retained for future configuration lookups.
-   :param saved_settings: Runtime settings loaded from the database.
-   :raises HTTPException: If the Ollama model or endpoint is unavailable.
 
 
 .. py:function:: get_task_status(task_id: str)
@@ -135,59 +119,12 @@ Module Contents
    :rtype: SummaryResponse
 
 
-.. py:function:: test_ollama_connection(url: str | None = Query(None, max_length=500))
-
-   Check whether an Ollama endpoint is reachable and list its models.
-
-   :param url: Optional endpoint override.
-   :returns: Connectivity result with models and model availability.
-   :rtype: dict
-
-
-.. py:function:: _ollama_url(url: str | None) -> str
-
-   Resolve the Ollama base URL.
-
-   :param url: Optional explicit URL.
-   :returns: URL without a trailing slash.
-   :rtype: str
-
-
-.. py:function:: list_ollama_models(url: str | None = Query(None, max_length=500))
-
-   List models exposed by an Ollama endpoint.
-
-   :param url: Optional endpoint override.
-   :returns: Model list or an error payload.
-   :rtype: dict
-
-
 .. py:function:: list_opencode_models(url: str | None = Query(None, max_length=500))
 
    List models exposed by the OpenCode inference endpoint.
 
    :param url: Optional endpoint override.
    :returns: Model list or an error payload.
-   :rtype: dict
-
-
-.. py:function:: pull_ollama_model(model: str = Query(..., min_length=1, max_length=200), url: str | None = Query(None, max_length=500))
-
-   Ask Ollama to pull a model.
-
-   :param model: Model name to pull.
-   :param url: Optional endpoint override.
-   :returns: Result payload.
-   :rtype: dict
-
-
-.. py:function:: delete_ollama_model(model: str, url: str | None = Query(None, max_length=500))
-
-   Ask Ollama to delete a local model.
-
-   :param model: Model name to delete.
-   :param url: Optional endpoint override.
-   :returns: Result payload.
    :rtype: dict
 
 

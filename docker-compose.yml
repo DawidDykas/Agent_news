@@ -12,7 +12,6 @@ x-app-env: &app-env
   APP_NAME: "Agent News"
   DEBUG: "false"
   SECRET_KEY: ${SECRET_KEY:-change-me-in-production}
-  AI__OLLAMA_BASE_URL: ${AI__OLLAMA_BASE_URL:-http://ollama:${OLLAMA_CONTAINER_PORT:-11434}}
   AI__OPENCODE_BASE_URL: ${AI__OPENCODE_BASE_URL:-${OPENCODE_BASE_URL:-https://opencode.ai/inference/go/openai/v1}}
   AI__OPENCODE_API_KEY: ${AI__OPENCODE_API_KEY:-${OPENCODE_API_KEY:-}}
   AI__OPENCODE_REASONING_EFFORT: ${AI__OPENCODE_REASONING_EFFORT:-low}
@@ -142,25 +141,6 @@ services:
         condition: service_started
     restart: unless-stopped
 
-  ollama:
-    image: ollama/ollama:latest
-    container_name: agent-news-ollama
-    gpus: all
-    environment:
-      NVIDIA_VISIBLE_DEVICES: all
-      NVIDIA_DRIVER_CAPABILITIES: compute,utility
-      OLLAMA_NUM_PARALLEL: ${OLLAMA_NUM_PARALLEL:-4}
-      OLLAMA_MAX_LOADED_MODELS: ${OLLAMA_MAX_LOADED_MODELS:-1}
-    volumes:
-      - ollama_data:/root/.ollama
-    ports:
-      - "${OLLAMA_HOST_PORT:-11434}:${OLLAMA_CONTAINER_PORT:-11434}"
-    healthcheck:
-      test: ["CMD", "ollama", "list"]
-      interval: 10s
-      timeout: 5s
-      retries: 12
-
   mailpit:
     image: axllent/mailpit:latest
     container_name: agent-news-mailpit
@@ -174,5 +154,3 @@ volumes:
     name: agent_news_postgres_data
   redis_data:
     name: agent_news_redis_data
-  ollama_data:
-    name: agent_news_ollama_data

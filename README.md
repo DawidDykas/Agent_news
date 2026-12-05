@@ -25,7 +25,7 @@ single-node deployment.
   so expensive summarization is not run for every article.
 - **Preference-aware summarization** — summaries are generated only for articles
   whose categories match configured user preferences.
-- **Multiple AI providers** — Ollama, OpenCode Go, OpenAI, and Anthropic through
+- **Multiple AI providers** — OpenCode Go, OpenAI, and Anthropic through
   a common LangChain provider factory.
 - **Personalized feed** — articles are filtered by the current user's preferred
   categories.
@@ -64,7 +64,6 @@ Main components:
 | Celery Beat | Schedules periodic fetch, processing, and report tasks |
 | Redis | Celery broker/result backend and distributed locks |
 | PostgreSQL | Sources, articles, categories, preferences, summaries, reports |
-| Ollama | Optional local LLM runtime |
 | Mailpit | Local SMTP catcher for development |
 
 ### Package map
@@ -122,7 +121,7 @@ erDiagram
 - Python 3.12+ / FastAPI / Uvicorn
 - SQLAlchemy 2.x and Alembic
 - Celery with Redis
-- LangChain with OpenAI-compatible, Anthropic, and Ollama integrations
+- LangChain with OpenAI-compatible and Anthropic integrations
 - Jinja2, HTMX, and Tailwind CSS
 - Docker Compose
 
@@ -149,7 +148,6 @@ docs/             Sphinx documentation
 ### Prerequisites
 
 - Docker Engine with Docker Compose
-- Optional: NVIDIA GPU and Container Toolkit for local Ollama inference
 - Optional: Python 3.12+ and `uv` for development outside Docker
 
 ### Start the stack
@@ -236,7 +234,6 @@ UI is optional.
 Provider, model, and summary language are configured in the web UI. Supported
 provider types are:
 
-- **Ollama** — local inference, no external API key required.
 - **OpenCode Go** — uses the OpenCode Go inference endpoint and API key.
 - **OpenAI** — API key required.
 - **Anthropic** — API key required.
@@ -259,7 +256,6 @@ Common settings:
 | `AI__SUMMARY_LANGUAGE` | Summary language (`en`, `pl`, or `zh`) |
 | `AI__TEMPERATURE` | Sampling temperature for AI calls |
 | `AI__DEFAULT_MODEL` | Initial default model |
-| `AI__OLLAMA_BASE_URL` | Ollama base URL |
 | `AI__OPENCODE_BASE_URL` | OpenCode-compatible inference base URL |
 | `AI__OPENCODE_API_KEY` | OpenCode API key |
 | `AI__OPENCODE_REASONING_EFFORT` | Reasoning effort for supported models |
@@ -269,7 +265,6 @@ Common settings:
 | `EMAIL__USERNAME` / `EMAIL__PASSWORD` | SMTP credentials |
 | `EMAIL__SENDER` / `EMAIL__RECIPIENT` | Report sender and recipient |
 | `CELERY_CONCURRENCY` | Worker concurrency |
-| `OLLAMA_NUM_PARALLEL` | Ollama parallel request limit |
 
 Database and Redis connection settings are also environment-driven; see
 `.env.example` for the complete list. The Compose defaults are intended for
@@ -341,7 +336,7 @@ uv run uvicorn app.main:app --reload
 ```
 
 The application still needs the configured background services (database,
-Redis, and optionally Ollama/SMTP) to be reachable.
+Redis, and optionally SMTP) to be reachable.
 
 ### Frontend assets
 

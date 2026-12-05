@@ -56,8 +56,7 @@ const bootstrap = JSON.parse(document.getElementById('settings-bootstrap')?.text
             const selectedModel = modelOverride || providerModel;
             const data = new URLSearchParams({
                 default_provider: document.getElementById('default-provider').value,
-                default_model: selectedModel || document.getElementById('ollama-model-to-pull').value.trim(),
-                ollama_url: document.getElementById('ollama-url').value,
+                default_model: selectedModel,
                 opencode_url: document.getElementById('opencode-url').value,
                 model_language: document.getElementById('model-language').value,
                 email_host: document.getElementById('email-host').value,
@@ -100,10 +99,7 @@ const bootstrap = JSON.parse(document.getElementById('settings-bootstrap')?.text
 
     async function saveProviderFromCard(provider, button) {
         const modelElement = document.getElementById(`${provider}-model`);
-        let model = modelElement?.value?.trim() || '';
-        if (!model && provider === 'ollama') {
-            model = document.getElementById('ollama-model-to-pull')?.value.trim() || '';
-        }
+        const model = modelElement?.value?.trim() || '';
         const language = document.getElementById('model-language').value;
         if (!model) {
             showToast('Wybierz lub wpisz model AI.', 'error');
@@ -139,9 +135,7 @@ const bootstrap = JSON.parse(document.getElementById('settings-bootstrap')?.text
     async function saveProviderSettings(button) {
         const provider = document.getElementById('default-provider').value;
         const modelElement = document.getElementById(`${provider}-model`);
-        const model = modelElement?.value.trim()
-            || document.getElementById('ollama-model-to-pull')?.value.trim()
-            || '';
+        const model = modelElement?.value.trim() || '';
         const language = document.getElementById('model-language').value;
         const result = document.getElementById('provider-settings-result');
         if (!model) {
@@ -172,53 +166,6 @@ const bootstrap = JSON.parse(document.getElementById('settings-bootstrap')?.text
         }
     }
 
-    async function testOllamaConnection(btn) {
-        const url = document.getElementById('ollama-url').value;
-        btn.disabled = true;
-        const originalText = btn.textContent;
-        btn.textContent = t("Testowanie...");
-        try {
-            const response = await fetch(`/api/v1/ai/test-ollama?url=${encodeURIComponent(url)}`);
-            const data = await response.json();
-            if (!data.success) throw new Error(data.error || t("Nie można połączyć z Ollama"));
-            showToast('Połączenie z Ollama działa!', 'success');
-            await loadOllamaModels();
-        } catch (error) {
-            showToast('Błąd: ' + error.message, 'error');
-        } finally {
-            btn.disabled = false;
-            btn.textContent = originalText;
-        }
-    }
-
-    async function loadOllamaModels() {
-        const url = document.getElementById('ollama-url').value;
-        const response = await fetch(`/api/v1/ai/ollama/models?url=${encodeURIComponent(url)}`);
-        const data = await response.json();
-        if (!data.success) throw new Error(data.error || t("Nie można pobrać listy modeli"));
-        const select = document.getElementById('ollama-model');
-        const container = document.getElementById('ollama-models');
-        const savedModel = bootstrap.savedModel;
-        select.innerHTML = data.models.length
-            ? data.models.map(model => html`<option value="${model.name}">${model.name}</option>`).join('')
-            : '<option value="">' + t("Brak modeli") + '</option>';
-        if ([...select.options].some(option => option.value === savedModel)) {
-            select.value = savedModel;
-        }
-
-        document.getElementById('ollama-model-to-pull').value = select.value;
-        container.innerHTML = data.models.length
-            ? data.models.map(model => html`
-                <div class="flex items-center justify-between border rounded px-3 py-2">
-                    <span>${model.name}</span>
-                    <button type="button" class="text-red-600 hover:underline" data-delete-model="${model.name}">${t("Usuń")}</button>
-                </div>`).join('')
-            : '<span>' + t("Brak pobranych modeli.") + '</span>';
-        container.querySelectorAll('[data-delete-model]').forEach(button => {
-            button.addEventListener('click', () => deleteOllamaModel(button.dataset.deleteModel));
-        });
-    }
-
     async function loadOpenCodeModels() {
         const url = document.getElementById('opencode-url').value;
         const response = await fetch(`/api/v1/ai/opencode/models?url=${encodeURIComponent(url)}`);
@@ -247,38 +194,6 @@ const bootstrap = JSON.parse(document.getElementById('settings-bootstrap')?.text
         }
     });
 
-    async function pullOllamaModel() {
-        try {
-            const model = document.getElementById('ollama-model-to-pull').value.trim();
-            const url = document.getElementById('ollama-url').value;
-            if (!model) return showToast('Wpisz nazwę modelu do pobrania', 'error');
-            showToast('Pobieranie modelu rozpoczęte...', 'info');
-            const response = await fetch(`/api/v1/ai/ollama/models/pull?model=${encodeURIComponent(model)}&url=${encodeURIComponent(url)}`, {method: 'POST'});
-            const data = await response.json();
-            if (!data.success) throw new Error(data.error || t("Nie można pobrać modelu"));
-            showToast('Model pobrany', 'success');
-            await loadOllamaModels();
-            document.getElementById('ollama-model').value = model;
-            document.getElementById('ollama-model-to-pull').value = model;
-        } catch (error) {
-            showToast('Błąd: ' + error.message, 'error');
-        }
-    }
-
-    async function deleteOllamaModel(model) {
-        try {
-            const url = document.getElementById('ollama-url').value;
-            if (!confirm(t('Usunąć model {model}?', { model }))) return;
-            const response = await fetch(`/api/v1/ai/ollama/models/${encodeURIComponent(model)}?url=${encodeURIComponent(url)}`, {method: 'DELETE'});
-            const data = await response.json();
-            if (!data.success) throw new Error(data.error || t("Nie można usunąć modelu"));
-            showToast('Model usunięty', 'success');
-            await loadOllamaModels();
-        } catch (error) {
-            showToast('Błąd: ' + error.message, 'error');
-        }
-    }
-
 document.addEventListener('click', event => {
     const trigger = event.target.closest('[data-action]');
     if (!trigger) return;
@@ -288,12 +203,6 @@ document.addEventListener('click', event => {
             break;
         case 'load-opencode-models':
             void loadOpenCodeModels().catch(error => showToast('OpenCode: ' + error.message, 'error'));
-            break;
-        case 'pull-ollama-model':
-            void pullOllamaModel();
-            break;
-        case 'test-ollama':
-            void testOllamaConnection(trigger);
             break;
         case 'save-provider-settings':
             void saveProviderSettings(trigger);

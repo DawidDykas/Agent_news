@@ -360,7 +360,7 @@ is available in <a class="reference internal" href="autoapi/index.html"><span cl
 <li><p>PostgreSQL 16 with the <code class="docutils literal notranslate"><span class="pre">pgvector</span></code> image; no vector columns are used.</p></li>
 <li><p>Alembic migrations, applied by <code class="docutils literal notranslate"><span class="pre">docker-entrypoint.sh</span></code> before the API starts.</p></li>
 <li><p>Celery with Redis as broker and result backend.</p></li>
-<li><p>LangChain chat models for Ollama, OpenAI, Anthropic and OpenCode.</p></li>
+<li><p>LangChain chat models for OpenAI, Anthropic and OpenCode.</p></li>
 </ul>
 </section>
 <section id="application-factory-and-middleware">
@@ -484,9 +484,7 @@ and category-summary generation.</p>
 </ul>
 <p>Workers read <code class="docutils literal notranslate"><span class="pre">ai.default_provider</span></code>, <code class="docutils literal notranslate"><span class="pre">ai.default_model</span></code>,
 <code class="docutils literal notranslate"><span class="pre">ai.summary_language</span></code>, <code class="docutils literal notranslate"><span class="pre">email.*</span></code> and <code class="docutils literal notranslate"><span class="pre">summary.schedule.*</span></code> from the
-database. Provider base URLs and API keys come only from environment settings,
-so <code class="docutils literal notranslate"><span class="pre">ai.ollama_base_url</span></code> saved in the UI affects validation and test endpoints
-but not inference.</p>
+database. Provider base URLs and API keys come only from environment settings.</p>
 </section>
 <section id="background-jobs">
 <h2>Background jobs<a class="headerlink" href="#background-jobs" title="Link to this heading">¶</a></h2>

@@ -34,7 +34,6 @@ Functions
    app.ai.providers._api_key_value
    app.ai.providers._build_openai
    app.ai.providers._build_anthropic
-   app.ai.providers._build_ollama
    app.ai.providers._build_opencode
 
 
@@ -56,11 +55,6 @@ Module Contents
 
    .. py:attribute:: ANTHROPIC
       :value: 'anthropic'
-
-
-
-   .. py:attribute:: OLLAMA
-      :value: 'ollama'
 
 
 
@@ -104,19 +98,6 @@ Module Contents
    :returns: Configured chat model.
    :rtype: BaseChatModel
    :raises ValueError: If no Anthropic API key is configured.
-
-
-.. py:function:: _build_ollama(settings: app.config.Settings, model: str, temperature: float, max_tokens: int, kwargs: dict) -> langchain_core.language_models.BaseChatModel
-
-   Build an Ollama chat client.
-
-   :param settings: Application settings used for the default base URL.
-   :param model: Model identifier.
-   :param temperature: Sampling temperature.
-   :param max_tokens: Maximum response tokens.
-   :param kwargs: Extra arguments forwarded to ``ChatOllama``; ``base_url`` overrides the default.
-   :returns: Configured chat model.
-   :rtype: BaseChatModel
 
 
 .. py:function:: _build_opencode(settings: app.config.Settings, model: str, temperature: float, max_tokens: int, kwargs: dict) -> langchain_core.language_models.BaseChatModel

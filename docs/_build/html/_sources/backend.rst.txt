@@ -14,7 +14,7 @@ Runtime stack
 - PostgreSQL 16 with the ``pgvector`` image; no vector columns are used.
 - Alembic migrations, applied by ``docker-entrypoint.sh`` before the API starts.
 - Celery with Redis as broker and result backend.
-- LangChain chat models for Ollama, OpenAI, Anthropic and OpenCode.
+- LangChain chat models for OpenAI, Anthropic and OpenCode.
 
 Application factory and middleware
 ----------------------------------
@@ -162,9 +162,7 @@ Settings come from two places:
 
 Workers read ``ai.default_provider``, ``ai.default_model``,
 ``ai.summary_language``, ``email.*`` and ``summary.schedule.*`` from the
-database. Provider base URLs and API keys come only from environment settings,
-so ``ai.ollama_base_url`` saved in the UI affects validation and test endpoints
-but not inference.
+database. Provider base URLs and API keys come only from environment settings.
 
 Background jobs
 ---------------

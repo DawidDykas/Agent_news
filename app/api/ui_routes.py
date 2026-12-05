@@ -101,9 +101,8 @@ async def save_settings(request: Request, db: Session = Depends(get_db)):
     }
     recipient = str(form.get("report_recipient") or "").strip()
     values = {
-        "ai.default_provider": str(form.get("default_provider") or "ollama"),
-        "ai.default_model": str(form.get("default_model") or "llama3.1"),
-        "ai.ollama_base_url": str(form.get("ollama_url") or "").strip(),
+        "ai.default_provider": str(form.get("default_provider") or "openai"),
+        "ai.default_model": str(form.get("default_model") or "gpt-4o"),
         "ai.opencode_base_url": OPENCODE_BASE_URL,
         "ai.summary_language": str(
             form.get("model_language")
@@ -124,8 +123,6 @@ async def save_settings(request: Request, db: Session = Depends(get_db)):
     }
     if values["ai.summary_language"] not in {"en", "pl", "zh"}:
         raise HTTPException(status_code=422, detail="Nieobsługiwany język")
-    if values["ai.default_provider"] == "ollama" and not values["ai.ollama_base_url"]:
-        raise HTTPException(status_code=422, detail="URL Ollama jest wymagany")
     summary_interval = int(values["summary.schedule.interval_minutes"])
     if summary_interval < 15:
         raise HTTPException(status_code=422, detail="Interwał podsumowań musi wynosić co najmniej 15 minut")
@@ -217,7 +214,7 @@ async def save_provider_settings(request: Request, db: Session = Depends(get_db)
     model = str(form.get("model") or "").strip()
     language = str(form.get("language") or "").strip()
 
-    if provider not in {"openai", "anthropic", "ollama", "opencode"}:
+    if provider not in {"openai", "anthropic", "opencode"}:
         raise HTTPException(status_code=422, detail="Nieobsługiwany dostawca AI")
     if not model:
         raise HTTPException(status_code=422, detail="Model AI jest wymagany")

@@ -98,11 +98,10 @@ class CelerySettings(BaseSettings):
 class AISettings(BaseSettings):
     """Language-model provider, credentials and generation defaults."""
 
-    default_provider: str = "ollama"
-    default_model: str = "llama3.1"
+    default_provider: str = "openai"
+    default_model: str = "gpt-4o"
     openai_api_key: SecretStr | None = None
     anthropic_api_key: SecretStr | None = None
-    ollama_base_url: str = "http://localhost:11434"
     summary_language: str = "en"
     opencode_base_url: str = ""
     opencode_api_key: SecretStr | None = None

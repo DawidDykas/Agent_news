@@ -248,13 +248,13 @@ Module Contents
 
    .. py:attribute:: default_provider
       :type:  str
-      :value: 'ollama'
+      :value: 'openai'
 
 
 
    .. py:attribute:: default_model
       :type:  str
-      :value: 'llama3.1'
+      :value: 'gpt-4o'
 
 
 
@@ -267,12 +267,6 @@ Module Contents
    .. py:attribute:: anthropic_api_key
       :type:  pydantic.SecretStr | None
       :value: None
-
-
-
-   .. py:attribute:: ollama_base_url
-      :type:  str
-      :value: 'http://localhost:11434'
 
 
 

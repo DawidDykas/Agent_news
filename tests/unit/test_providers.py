@@ -18,7 +18,6 @@ def test_provider_enum_values() -> None:
     assert {provider.value for provider in LLMProvider} == {
         "openai",
         "anthropic",
-        "ollama",
         "opencode",
     }
 
@@ -55,3 +54,9 @@ def test_unknown_provider_raises() -> None:
     """Reject unknown provider names."""
     with pytest.raises(ValueError):
         LLMProviderFactory.create("unknown", model="test")
+
+
+def test_ollama_provider_is_rejected() -> None:
+    """Reject the removed Ollama provider."""
+    with pytest.raises(ValueError):
+        LLMProviderFactory.create("ollama", model="llama3.1")

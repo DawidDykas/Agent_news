@@ -6,7 +6,6 @@ from collections.abc import Callable
 
 from langchain_anthropic import ChatAnthropic
 from langchain_core.language_models import BaseChatModel
-from langchain_ollama import ChatOllama
 from langchain_openai import ChatOpenAI
 
 from app.config import Settings, get_settings
@@ -17,7 +16,6 @@ class LLMProvider(enum.StrEnum):
 
     OPENAI = "openai"
     ANTHROPIC = "anthropic"
-    OLLAMA = "ollama"
     OPENCODE = "opencode"
 
 
@@ -91,34 +89,6 @@ def _build_anthropic(
     )
 
 
-def _build_ollama(
-    settings: Settings,
-    model: str,
-    temperature: float,
-    max_tokens: int,
-    kwargs: dict,
-) -> BaseChatModel:
-    """Build an Ollama chat client.
-
-    :param settings: Application settings used for the default base URL.
-    :param model: Model identifier.
-    :param temperature: Sampling temperature.
-    :param max_tokens: Maximum response tokens.
-    :param kwargs: Extra arguments forwarded to ``ChatOllama``; ``base_url`` overrides the default.
-    :returns: Configured chat model.
-    :rtype: BaseChatModel
-    """
-    base_url = kwargs.pop("base_url", None) or settings.ai.ollama_base_url
-    return ChatOllama(
-        model=model,
-        temperature=temperature,
-        num_predict=max_tokens,
-        repeat_penalty=1.1,
-        base_url=base_url,
-        **kwargs,
-    )
-
-
 def _build_opencode(
     settings: Settings,
     model: str,
@@ -171,7 +141,6 @@ _PROVIDER_BUILDERS: dict[
 ] = {
     LLMProvider.OPENAI: _build_openai,
     LLMProvider.ANTHROPIC: _build_anthropic,
-    LLMProvider.OLLAMA: _build_ollama,
     LLMProvider.OPENCODE: _build_opencode,
 }
 
@@ -209,7 +178,7 @@ class LLMProviderFactory:
 
         reasoning_effort = kwargs.get("reasoning_effort")
         cache_key = f"{provider_enum.value}:{model}:{temperature}:{max_tokens}:{reasoning_effort}"
-        if provider_enum is not LLMProvider.OLLAMA and cache_key in cls._instances:
+        if cache_key in cls._instances:
             return cls._instances[cache_key]
 
         settings = get_settings()
@@ -221,8 +190,7 @@ class LLMProviderFactory:
             kwargs,
         )
 
-        if provider_enum is not LLMProvider.OLLAMA:
-            cls._instances[cache_key] = llm
+        cls._instances[cache_key] = llm
         return llm
 
     @classmethod

@@ -84,12 +84,12 @@ Module Contents
 
 
    .. py:attribute:: provider
-      :value: 'ollama'
+      :value: 'openai'
 
 
 
    .. py:attribute:: model
-      :value: 'llama3.1'
+      :value: 'gpt-4o'
 
 
 

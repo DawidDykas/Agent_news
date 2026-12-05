@@ -145,63 +145,6 @@
                     </div>
                 </div>
 
-                <!-- Ollama -->
-                <div class="bg-white border border-gray-200 rounded-xl p-6 flex flex-col h-full">
-                    <div class="flex items-start gap-3 mb-5">
-                        <div class="w-11 h-11 shrink-0 rounded-xl bg-orange-100 flex items-center justify-center">
-                            <svg class="w-6 h-6 text-orange-600" fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="2">
-                                <path stroke-linecap="round" stroke-linejoin="round" d="M10 20l4-16m4 4l4 4-4 4M6 16l-4-4 4-4" />
-                            </svg>
-                        </div>
-                        <div class="min-w-0">
-                            <h3 class="font-semibold text-gray-900">{{ t('Ollama (Lokalnie)') }}</h3>
-                            <p class="text-sm text-gray-500">Llama 3.1, Mistral, CodeLlama</p>
-                        </div>
-                    </div>
-                    <div class="flex-1 space-y-4">
-                        <div>
-                            <label for="ollama-url" class="block text-sm font-medium text-gray-700 mb-1">{{ t('URL serwera Ollama') }}</label>
-                            <input 
-                                type="url" 
-                                id="ollama-url"
-                                value="{{ saved.get('ai.ollama_base_url', settings.ai.ollama_base_url) }}"
-                                class="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500"
-                                placeholder="http://localhost:11434"
-                            >
-                        </div>
-                        <div>
-                            <label for="ollama-model" class="block text-sm font-medium text-gray-700 mb-1">{{ t('Model domyślny') }}</label>
-                            <select id="ollama-model" class="w-full px-3 py-2 border border-gray-300 rounded-lg">
-                                <option value="{{ saved.get('ai.default_model', settings.ai.default_model) }}">{{ saved.get('ai.default_model', settings.ai.default_model) }}</option>
-                            </select>
-                        </div>
-                        <div id="ollama-models" class="space-y-2 text-sm text-gray-600">
-                            {{ t('Modele zostaną pobrane po teście połączenia.') }}
-                        </div>
-                        <div class="flex flex-col sm:flex-row gap-2">
-                            <input id="ollama-model-to-pull" type="text"
-                                   value="{{ saved.get('ai.default_model', settings.ai.default_model) }}"
-                                   class="flex-1 min-w-0 px-3 py-2 border border-gray-300 rounded-lg"
-                                   placeholder="np. llama3.1:8b">
-                            <button type="button" data-action="pull-ollama-model"
-                                    class="px-4 py-2 border border-orange-300 text-orange-700 rounded-lg hover:bg-orange-50 transition-colors">
-                                {{ t('Pobierz model') }}
-                            </button>
-                        </div>
-                    </div>
-                    <div class="mt-5 pt-4 border-t border-gray-100 flex flex-col sm:flex-row gap-2">
-                        <button 
-                            type="button"
-                            data-action="test-ollama"
-                            class="px-4 py-2 border border-gray-300 rounded-lg text-gray-700 hover:bg-gray-50 transition-colors">
-                            {{ t('Testuj połączenie') }}
-                        </button>
-                        <button type="button" data-action="save-provider" data-provider="ollama"
-                                class="flex-1 px-4 py-2 bg-green-600 text-white rounded-lg font-medium hover:bg-green-700 transition-colors">
-                            {{ t("Zapisz konfigurację") }}
-                        </button>
-                    </div>
-                </div>
             </div>
 
             <div class="pt-6 border-t border-gray-200">
@@ -215,7 +158,6 @@
                         <select id="default-provider" class="w-full px-3 py-2 border border-gray-300 rounded-lg">
                             <option value="openai" {% if saved.get('ai.default_provider', settings.ai.default_provider) == 'openai' %}selected{% endif %}>OpenAI</option>
                             <option value="anthropic" {% if saved.get('ai.default_provider', settings.ai.default_provider) == 'anthropic' %}selected{% endif %}>Anthropic</option>
-                            <option value="ollama" {% if saved.get('ai.default_provider', settings.ai.default_provider) == 'ollama' %}selected{% endif %}>Ollama</option>
                             <option value="opencode" {% if saved.get('ai.default_provider', settings.ai.default_provider) == 'opencode' %}selected{% endif %}>OpenCode</option>
                         </select>
                     </div>
