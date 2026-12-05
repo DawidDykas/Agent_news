@@ -1,3 +1,5 @@
+"""AI helpers for article classification and summarization."""
+
 from app.ai.classifier import Classifier
 from app.ai.summarizer import Summarizer
 

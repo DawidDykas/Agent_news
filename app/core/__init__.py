@@ -1,3 +1,5 @@
+"""Shared exceptions and pagination helpers."""
+
 from app.core.exceptions import (
     AppException,
     ConfigurationError,

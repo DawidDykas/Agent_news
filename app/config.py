@@ -1,3 +1,5 @@
+"""Environment-backed application settings built with Pydantic."""
+
 from functools import lru_cache
 
 from pydantic import AliasChoices, Field, PostgresDsn, RedisDsn, SecretStr, model_validator
@@ -5,6 +7,8 @@ from pydantic_settings import BaseSettings, SettingsConfigDict
 
 
 class DatabaseSettings(BaseSettings):
+    """PostgreSQL connection and connection-pool settings."""
+
     host: str = "localhost"
     port: int = 5432
     user: str = "agent_news"
@@ -17,6 +21,11 @@ class DatabaseSettings(BaseSettings):
 
     @property
     def url(self) -> PostgresDsn:
+        """Build the synchronous SQLAlchemy URL.
+
+        :returns: ``postgresql+psycopg`` DSN.
+        :rtype: PostgresDsn
+        """
         return PostgresDsn.build(
             scheme="postgresql+psycopg",
             username=self.user,
@@ -28,6 +37,11 @@ class DatabaseSettings(BaseSettings):
 
     @property
     def async_url(self) -> PostgresDsn:
+        """Build the asynchronous SQLAlchemy URL.
+
+        :returns: ``postgresql+asyncpg`` DSN.
+        :rtype: PostgresDsn
+        """
         return PostgresDsn.build(
             scheme="postgresql+asyncpg",
             username=self.user,
@@ -39,6 +53,8 @@ class DatabaseSettings(BaseSettings):
 
 
 class RedisSettings(BaseSettings):
+    """Redis connection settings."""
+
     host: str = "localhost"
     port: int = 6379
     password: SecretStr | None = None
@@ -46,6 +62,11 @@ class RedisSettings(BaseSettings):
 
     @property
     def url(self) -> RedisDsn:
+        """Build the Redis DSN.
+
+        :returns: Redis URL including credentials and database index.
+        :rtype: RedisDsn
+        """
         password_part = f":{self.password.get_secret_value()}@" if self.password else ""
         return RedisDsn.build(
             scheme="redis",
@@ -58,6 +79,8 @@ class RedisSettings(BaseSettings):
 
 
 class CelerySettings(BaseSettings):
+    """Celery broker, result backend and worker tuning."""
+
     broker_url: RedisDsn | None = None
     result_backend: RedisDsn | None = None
     task_serializer: str = "json"
@@ -73,6 +96,8 @@ class CelerySettings(BaseSettings):
 
 
 class AISettings(BaseSettings):
+    """Language-model provider, credentials and generation defaults."""
+
     default_provider: str = "ollama"
     default_model: str = "llama3.1"
     openai_api_key: SecretStr | None = None
@@ -88,6 +113,8 @@ class AISettings(BaseSettings):
 
 
 class ScraperSettings(BaseSettings):
+    """HTTP fetch defaults for RSS and HTML scrapers."""
+
     default_fetch_interval_minutes: int = 60
     request_timeout: int = 30
     max_concurrent_fetches: int = 10
@@ -95,6 +122,8 @@ class ScraperSettings(BaseSettings):
 
 
 class EmailSettings(BaseSettings):
+    """SMTP settings used for scheduled reports."""
+
     host: str = "localhost"
     port: int = 587
     username: str = ""
@@ -111,6 +140,8 @@ class EmailSettings(BaseSettings):
 
 
 class Settings(BaseSettings):
+    """Root application settings with nested configuration groups."""
+
     model_config = SettingsConfigDict(
         env_file=".env",
         env_file_encoding="utf-8",
@@ -143,6 +174,11 @@ class Settings(BaseSettings):
 
     @model_validator(mode="after")
     def _apply_smtp_settings(self) -> "Settings":
+        """Apply flat ``SMTP_*`` overrides to the nested email settings.
+
+        :returns: The mutated settings instance.
+        :rtype: Settings
+        """
         if self.smtp_host:
             self.email.host = self.smtp_host
         if self.smtp_port:
@@ -161,20 +197,40 @@ class Settings(BaseSettings):
 
     @property
     def database_url(self) -> PostgresDsn:
+        """Return the synchronous database URL.
+
+        :returns: ``postgresql+psycopg`` DSN.
+        :rtype: PostgresDsn
+        """
         return self.database.url
 
     @property
     def redis_url(self) -> RedisDsn:
+        """Return the Redis URL.
+
+        :returns: Redis DSN.
+        :rtype: RedisDsn
+        """
         return self.redis.url
 
     @property
     def celery_broker_url(self) -> RedisDsn:
+        """Return the configured broker URL or fall back to Redis.
+
+        :returns: Celery broker URL.
+        :rtype: RedisDsn
+        """
         if self.celery.broker_url:
             return self.celery.broker_url
         return self.redis.url
 
     @property
     def celery_result_backend(self) -> RedisDsn:
+        """Return the configured result backend or fall back to Redis.
+
+        :returns: Celery result backend URL.
+        :rtype: RedisDsn
+        """
         if self.celery.result_backend:
             return self.celery.result_backend
         return self.redis.url
@@ -182,4 +238,9 @@ class Settings(BaseSettings):
 
 @lru_cache
 def get_settings() -> Settings:
+    """Return the process-wide cached settings instance.
+
+    :returns: Application settings.
+    :rtype: Settings
+    """
     return Settings()

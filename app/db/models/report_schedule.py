@@ -1,3 +1,5 @@
+"""Recurring e-mail report schedule model."""
+
 from datetime import datetime
 
 from sqlalchemy import Boolean, DateTime, String
@@ -7,6 +9,8 @@ from app.db.base import Base, TimestampMixin, UUIDMixin
 
 
 class ReportSchedule(Base, UUIDMixin, TimestampMixin):
+    """Recurring e-mail report schedule for one recipient."""
+
     __tablename__ = "report_schedules"
 
     recipient: Mapped[str] = mapped_column(String(320), nullable=False)

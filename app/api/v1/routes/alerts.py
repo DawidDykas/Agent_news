@@ -1,3 +1,5 @@
+"""Alert listing and resolution endpoints."""
+
 from uuid import UUID
 
 from fastapi import APIRouter, Depends, Query
@@ -20,6 +22,19 @@ def list_alerts(
     order_by: str | None = None,
     service=Depends(get_alert_service),
 ):
+    """List alerts with optional filters.
+
+    :param limit: Maximum rows to return.
+    :param offset: Number of rows to skip.
+    :param source_id: Optional source filter.
+    :param alert_type: Optional alert-type filter.
+    :param severity: Optional severity filter.
+    :param is_resolved: Optional resolved-state filter.
+    :param order_by: Optional column name.
+    :param service: Alert service dependency.
+    :returns: Alert list items.
+    :rtype: list[AlertListItem]
+    """
     page = service.list_alerts(
         limit=limit,
         offset=offset,
@@ -37,6 +52,13 @@ def get_alert(
     alert_id: UUID,
     service=Depends(get_alert_service),
 ):
+    """Return one alert.
+
+    :param alert_id: Alert identifier.
+    :param service: Alert service dependency.
+    :returns: Alert payload.
+    :rtype: AlertRead
+    """
     return service.get_alert(alert_id)
 
 
@@ -46,6 +68,14 @@ def resolve_alert(
     _: AlertResolveRequest,
     service=Depends(get_alert_service),
 ):
+    """Mark an alert as resolved.
+
+    :param alert_id: Alert identifier.
+    :param _: Empty request body.
+    :param service: Alert service dependency.
+    :returns: Updated alert.
+    :rtype: AlertRead
+    """
     return service.resolve_alert(alert_id)
 
 
@@ -54,5 +84,12 @@ def get_unresolved_count(
     source_id: UUID | None = None,
     service=Depends(get_alert_service),
 ):
+    """Count unresolved alerts.
+
+    :param source_id: Optional source filter.
+    :param service: Alert service dependency.
+    :returns: Mapping with an ``unresolved_count`` value.
+    :rtype: dict
+    """
     count = service.get_unresolved_count(source_id)
     return {"unresolved_count": count}

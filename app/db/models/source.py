@@ -1,3 +1,5 @@
+"""News source model and its protocol and status enums."""
+
 import enum
 from typing import Any
 
@@ -8,18 +10,27 @@ from app.db.base import Base, TimestampMixin, UUIDMixin
 
 
 class SourceType(enum.StrEnum):
+    """Supported source protocols."""
+
     RSS = "rss"
     HTML = "html"
     API = "api"
 
 
 class SourceStatus(enum.StrEnum):
+    """Lifecycle status of a source."""
+
     ACTIVE = "active"
     INACTIVE = "inactive"
     ERROR = "error"
 
 
 class Source(Base, UUIDMixin, TimestampMixin):
+    """RSS, HTML or API source with fetch health tracking.
+
+    ``url`` is not unique at the database level.
+    """
+
     __tablename__ = "sources"
 
     name: Mapped[str] = mapped_column(String(255), nullable=False, index=True)
@@ -55,4 +66,5 @@ class Source(Base, UUIDMixin, TimestampMixin):
     )
 
     def __repr__(self) -> str:
+        """Return a compact debug representation."""
         return f"<Source(id={self.id}, name={self.name}, type={self.source_type.value})>"

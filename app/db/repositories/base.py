@@ -1,3 +1,5 @@
+"""Generic repository primitives shared by all models."""
+
 from __future__ import annotations
 
 from typing import TYPE_CHECKING, Any, TypeVar
@@ -11,14 +13,33 @@ ModelType = TypeVar("ModelType")
 
 
 class BaseRepository[ModelType]:
+    """Generic CRUD and pagination helpers for SQLAlchemy models.
+
+    :param session: Active SQLAlchemy session.
+    :param model: Mapped model class.
+    """
+
     def __init__(self, session: Session, model: type[ModelType]) -> None:
+        """Store the session and model class."""
         self.session = session
         self.model = model
 
     def get(self, id: Any) -> ModelType | None:
+        """Fetch a row by primary key.
+
+        :param id: Primary-key value.
+        :returns: Model instance or ``None``.
+        :rtype: ModelType | None
+        """
         return self.session.get(self.model, id)
 
     def get_by(self, **kwargs) -> ModelType | None:
+        """Fetch the first row matching equality filters.
+
+        :param kwargs: Column equality filters.
+        :returns: Model instance or ``None``.
+        :rtype: ModelType | None
+        """
         stmt = select(self.model).filter_by(**kwargs)
         return self.session.execute(stmt).scalar_one_or_none()
 
@@ -30,6 +51,15 @@ class BaseRepository[ModelType]:
         order_by: Any = None,
         **filters,
     ) -> list[ModelType]:
+        """List rows with optional equality filters and pagination.
+
+        :param offset: Number of rows to skip.
+        :param limit: Maximum rows to return.
+        :param order_by: Optional SQLAlchemy ordering expression.
+        :param filters: Column equality filters.
+        :returns: Matching rows.
+        :rtype: list[ModelType]
+        """
         stmt = select(self.model)
         for key, value in filters.items():
             stmt = stmt.where(getattr(self.model, key) == value)
@@ -46,6 +76,15 @@ class BaseRepository[ModelType]:
         order_by: Any = None,
         **filters,
     ) -> tuple[list[ModelType], int]:
+        """Return one page of rows and the total count.
+
+        :param offset: Number of rows to skip.
+        :param limit: Maximum rows to return.
+        :param order_by: Optional SQLAlchemy ordering expression.
+        :param filters: Column equality filters.
+        :returns: Tuple ``(items, total)``.
+        :rtype: tuple[list[ModelType], int]
+        """
         stmt = select(self.model)
         for key, value in filters.items():
             stmt = stmt.where(getattr(self.model, key) == value)
@@ -63,26 +102,55 @@ class BaseRepository[ModelType]:
         return items, total
 
     def create(self, **kwargs) -> ModelType:
+        """Insert a row from keyword arguments and flush it.
+
+        :param kwargs: Column values.
+        :returns: Persisted model instance.
+        :rtype: ModelType
+        """
         instance = self.model(**kwargs)
         self.session.add(instance)
         self.session.flush()
         return instance
 
     def update(self, instance: ModelType, **kwargs) -> ModelType:
+        """Apply keyword values to an instance and flush.
+
+        :param instance: Model instance to update.
+        :param kwargs: Column values.
+        :returns: The updated instance.
+        :rtype: ModelType
+        """
         for key, value in kwargs.items():
             setattr(instance, key, value)
         self.session.flush()
         return instance
 
     def delete(self, instance: ModelType) -> None:
+        """Delete an instance and flush.
+
+        :param instance: Model instance to delete.
+        """
         self.session.delete(instance)
         self.session.flush()
 
     def count(self, **filters) -> int:
+        """Count rows matching equality filters.
+
+        :param filters: Column equality filters.
+        :returns: Number of matching rows.
+        :rtype: int
+        """
         stmt = select(func.count(self.model.id))
         for key, value in filters.items():
             stmt = stmt.where(getattr(self.model, key) == value)
         return self.session.execute(stmt).scalar_one()
 
     def exists(self, **filters) -> bool:
+        """Report whether any row matches the filters.
+
+        :param filters: Column equality filters.
+        :returns: ``True`` when at least one row matches.
+        :rtype: bool
+        """
         return self.count(**filters) > 0

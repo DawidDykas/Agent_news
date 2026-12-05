@@ -1,3 +1,5 @@
+"""RSS and Atom feed parsing."""
+
 import logging
 from datetime import UTC, datetime
 from typing import Any
@@ -14,11 +16,27 @@ logger = logging.getLogger(__name__)
 
 @ScraperRegistry.register("rss")
 class RSSScraper(Scraper):
+    """Fetch and parse RSS or Atom feeds.
+
+    :param timeout: Fetch timeout in seconds.
+    :param user_agent: HTTP user agent.
+    """
+
     def __init__(self, timeout: int = 30, user_agent: str = "AgentNews/1.0") -> None:
+        """Store the fetch configuration."""
         self.timeout = timeout
         self.user_agent = user_agent
 
     async def fetch(self, source_id: UUID, url: str, **kwargs) -> list[ScrapedArticle]:
+        """Fetch a feed and parse its entries.
+
+        :param source_id: Source identifier.
+        :param url: Feed URL.
+        :param kwargs: Unused scraper options.
+        :returns: Parsed articles.
+        :rtype: list[ScrapedArticle]
+        :raises httpx.HTTPStatusError: If the feed request fails with an HTTP error.
+        """
         articles = []
 
         try:
@@ -53,6 +71,13 @@ class RSSScraper(Scraper):
         return articles
 
     async def validate(self, url: str, **kwargs) -> bool:
+        """Check whether a URL serves an RSS or Atom feed.
+
+        :param url: URL to validate.
+        :param kwargs: Unused scraper options.
+        :returns: ``True`` when the response looks like a feed.
+        :rtype: bool
+        """
         try:
             async with httpx.AsyncClient(
                 timeout=10,
@@ -74,6 +99,13 @@ class RSSScraper(Scraper):
             return False
 
     def _parse_entry(self, entry: Any, source_url: str) -> ScrapedArticle | None:
+        """Convert a feed entry into a scraped article.
+
+        :param entry: feedparser entry.
+        :param source_url: Feed URL used for metadata.
+        :returns: Parsed article or ``None`` when title or link is missing.
+        :rtype: ScrapedArticle | None
+        """
         title = getattr(entry, "title", None)
         link = getattr(entry, "link", None)
 
@@ -120,9 +152,17 @@ class RSSScraper(Scraper):
 
     @staticmethod
     def _clean_text(value: str) -> str:
+        """Strip HTML tags from a feed value.
+
+        :param value: Raw feed text.
+        :returns: Plain text.
+        :rtype: str
+        """
         return BeautifulSoup(value, "html.parser").get_text(" ", strip=True)
 
 
 @ScraperRegistry.register("atom")
 class AtomScraper(RSSScraper):
+    """Atom feeds use the same parser as RSS."""
+
     pass

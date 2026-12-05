@@ -1,3 +1,5 @@
+"""Schemas for category management."""
+
 from uuid import UUID
 
 from pydantic import Field
@@ -6,6 +8,8 @@ from app.schemas.common import BaseSchema, TimestampMixin
 
 
 class CategoryBase(BaseSchema):
+    """Shared category fields."""
+
     name: str = Field(..., min_length=1, max_length=100)
     description: str | None = None
     keywords: list[str] = Field(default_factory=list)
@@ -16,10 +20,14 @@ class CategoryBase(BaseSchema):
 
 
 class CategoryCreate(CategoryBase):
+    """Payload for creating a category."""
+
     pass
 
 
 class CategoryUpdate(BaseSchema):
+    """Partial category update payload."""
+
     name: str | None = Field(None, min_length=1, max_length=100)
     description: str | None = None
     keywords: list[str] | None = None
@@ -31,11 +39,15 @@ class CategoryUpdate(BaseSchema):
 
 
 class CategoryRead(CategoryBase, TimestampMixin):
+    """Persisted category."""
+
     id: UUID
     is_active: bool
 
 
 class CategoryListItem(BaseSchema):
+    """Compact category row with optional article count."""
+
     id: UUID
     name: str
     description: str | None

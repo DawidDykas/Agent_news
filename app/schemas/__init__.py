@@ -1,3 +1,5 @@
+"""Pydantic request and response schemas."""
+
 from app.schemas.ai import (
     ArticleProcessRequest,
     ArticleProcessResponse,

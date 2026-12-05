@@ -1,3 +1,5 @@
+"""Schemas for system alerts."""
+
 from datetime import datetime
 from uuid import UUID
 
@@ -6,6 +8,8 @@ from app.schemas.common import BaseSchema, TimestampMixin
 
 
 class AlertBase(BaseSchema):
+    """Shared alert fields."""
+
     alert_type: AlertType
     severity: AlertSeverity = AlertSeverity.WARNING
     message: str
@@ -13,16 +17,22 @@ class AlertBase(BaseSchema):
 
 
 class AlertCreate(AlertBase):
+    """Payload for creating an alert."""
+
     pass
 
 
 class AlertRead(AlertBase, TimestampMixin):
+    """Persisted alert."""
+
     id: UUID
     is_resolved: bool
     resolved_at: datetime | None = None
 
 
 class AlertListItem(BaseSchema):
+    """Compact alert row with an optional source name."""
+
     id: UUID
     alert_type: AlertType
     severity: AlertSeverity
@@ -35,4 +45,6 @@ class AlertListItem(BaseSchema):
 
 
 class AlertResolveRequest(BaseSchema):
+    """Empty request body used when resolving an alert."""
+
     pass

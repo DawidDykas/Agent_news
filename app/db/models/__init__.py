@@ -1,3 +1,5 @@
+"""SQLAlchemy ORM models exported for metadata registration."""
+
 from app.db.models.alert import Alert, AlertSeverity, AlertType
 from app.db.models.app_setting import AppSetting
 from app.db.models.article import Article, ArticleCategory

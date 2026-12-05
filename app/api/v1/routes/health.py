@@ -1,3 +1,5 @@
+"""Liveness and readiness endpoints."""
+
 from fastapi import APIRouter, Depends
 from sqlalchemy import text
 from sqlalchemy.orm import Session
@@ -10,6 +12,8 @@ router = APIRouter(prefix="/health", tags=["health"])
 
 
 class HealthResponse(BaseSchema):
+    """Liveness response payload."""
+
     status: str
     app: str
     version: str
@@ -17,12 +21,20 @@ class HealthResponse(BaseSchema):
 
 
 class ReadinessResponse(BaseSchema):
+    """Readiness response with dependency checks."""
+
     status: str
     checks: dict[str, bool]
 
 
 @router.get("/live", response_model=HealthResponse)
 async def liveness_check(settings: Settings = Depends(get_settings_dependency)):
+    """Report that the process is running.
+
+    :param settings: Application settings dependency.
+    :returns: Liveness payload.
+    :rtype: HealthResponse
+    """
     return HealthResponse(
         status="ok",
         app=settings.app_name,
@@ -36,6 +48,13 @@ async def readiness_check(
     db: Session = Depends(get_db),
     settings: Settings = Depends(get_settings_dependency),
 ):
+    """Check database and Redis connectivity.
+
+    :param db: Request-scoped session.
+    :param settings: Application settings dependency.
+    :returns: Readiness payload with per-dependency checks.
+    :rtype: ReadinessResponse
+    """
     checks = {}
 
     # Database check

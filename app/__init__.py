@@ -1,0 +1,1 @@
+"""Agent News application package."""

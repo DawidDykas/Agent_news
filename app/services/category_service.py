@@ -1,3 +1,5 @@
+"""Category CRUD and default-taxonomy seeding."""
+
 from uuid import UUID
 
 from sqlalchemy.orm import Session
@@ -10,7 +12,10 @@ from app.schemas.category import CategoryCreate, CategoryListItem, CategoryRead,
 
 
 class CategoryService:
+    """Coordinate category queries, validation and seeding."""
+
     def __init__(self, session: Session) -> None:
+        """Bind the service to a session and category repository."""
         self.session = session
         self.repo = CategoryRepository(session)
 
@@ -23,6 +28,16 @@ class CategoryService:
         search: str | None = None,
         order_by: str | None = None,
     ) -> Page[CategoryListItem]:
+        """Return one page of categories with optional filters.
+
+        :param limit: Maximum rows to return.
+        :param offset: Number of rows to skip.
+        :param is_active: Optional active-state filter.
+        :param search: Optional case-insensitive name fragment.
+        :param order_by: Optional column name.
+        :returns: Page of category list items.
+        :rtype: Page[CategoryListItem]
+        """
         items, total = self.repo.list_with_filters(
             offset=offset,
             limit=limit,
@@ -48,19 +63,46 @@ class CategoryService:
         return Page(items=schema_items, total=total, limit=limit, offset=offset)
 
     def get_category(self, category_id: UUID) -> Category:
+        """Fetch a category or raise when it does not exist.
+
+        :param category_id: Category identifier.
+        :returns: Category instance.
+        :rtype: Category
+        :raises NotFoundError: If the category is missing.
+        """
         category = self.repo.get(category_id)
         if not category:
             raise NotFoundError("Category", category_id)
         return category
 
     def get_category_read(self, category_id: UUID) -> CategoryRead:
+        """Fetch a category as a response schema.
+
+        :param category_id: Category identifier.
+        :returns: Serialized category.
+        :rtype: CategoryRead
+        :raises NotFoundError: If the category is missing.
+        """
         category = self.get_category(category_id)
         return CategoryRead.model_validate(category)
 
     def get_category_by_name(self, name: str) -> Category | None:
+        """Fetch a category by exact name.
+
+        :param name: Category name.
+        :returns: Category or ``None``.
+        :rtype: Category | None
+        """
         return self.repo.get_by_name(name)
 
     def create_category(self, data: CategoryCreate) -> CategoryRead:
+        """Create and commit a category after checking name uniqueness.
+
+        :param data: Category creation payload.
+        :returns: Persisted category.
+        :rtype: CategoryRead
+        :raises ConflictError: If the name is already used.
+        """
         existing = self.repo.get_by_name(data.name)
         if existing:
             raise ConflictError(
@@ -79,6 +121,15 @@ class CategoryService:
         return CategoryRead.model_validate(category)
 
     def update_category(self, category_id: UUID, data: CategoryUpdate) -> CategoryRead:
+        """Update a category after checking name uniqueness.
+
+        :param category_id: Category identifier.
+        :param data: Partial update payload.
+        :returns: Updated category.
+        :rtype: CategoryRead
+        :raises NotFoundError: If the category is missing.
+        :raises ConflictError: If the new name is already used.
+        """
         category = self.get_category(category_id)
 
         if data.name and data.name != category.name:
@@ -95,11 +146,23 @@ class CategoryService:
         return CategoryRead.model_validate(updated)
 
     def delete_category(self, category_id: UUID) -> None:
+        """Delete a category and commit.
+
+        :param category_id: Category identifier.
+        :raises NotFoundError: If the category is missing.
+        """
         category = self.get_category(category_id)
         self.repo.delete(category)
         self.session.commit()
 
     def seed_default_categories(self) -> list[CategoryRead]:
+        """Insert the built-in taxonomy and fill missing presentation fields.
+
+        Existing categories are kept and only missing color, icon and keyword values are filled in.
+
+        :returns: Categories after seeding.
+        :rtype: list[CategoryRead]
+        """
         defaults = [
             {
                 "name": "Politics",

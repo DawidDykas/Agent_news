@@ -1,3 +1,5 @@
+"""Server-rendered pages and HTMX partials for the web UI."""
+
 from typing import Optional
 from uuid import UUID
 
@@ -32,6 +34,13 @@ OPENCODE_BASE_URL = "https://opencode.ai/inference/go/openai/v1"
 
 @router.get("/dashboard", response_class=HTMLResponse)
 async def dashboard_page(request: Request, db: Session = Depends(get_db)):
+    """Render the dashboard page.
+
+    :param request: Incoming request.
+    :param db: Request-scoped session.
+    :returns: HTML page.
+    :rtype: HTMLResponse
+    """
     from app.ui.templates import templates
     stats = await get_dashboard_stats(db)
     stats_dict = {
@@ -47,6 +56,13 @@ async def dashboard_page(request: Request, db: Session = Depends(get_db)):
 
 @router.get("/summaries", response_class=HTMLResponse)
 async def summaries_page(request: Request, db: Session = Depends(get_db)):
+    """Render category summaries grouped by period.
+
+    :param request: Incoming request.
+    :param db: Request-scoped session.
+    :returns: HTML page.
+    :rtype: HTMLResponse
+    """
     summaries = db.execute(
         select(CategorySummary).order_by(CategorySummary.created_at.desc())
     ).scalars().all()
@@ -66,6 +82,14 @@ async def summaries_page(request: Request, db: Session = Depends(get_db)):
 
 @router.post("/settings/form", response_class=JSONResponse)
 async def save_settings(request: Request, db: Session = Depends(get_db)):
+    """Persist settings submitted from the settings form.
+
+    :param request: Form request.
+    :param db: Request-scoped session.
+    :returns: JSON status payload.
+    :rtype: JSONResponse
+    :raises HTTPException: If submitted values are invalid.
+    """
     form = await request.form()
     app_settings = get_settings()
     saved_settings = {
@@ -176,6 +200,14 @@ async def save_settings(request: Request, db: Session = Depends(get_db)):
 
 @router.post("/settings/provider", response_class=JSONResponse)
 async def save_provider_settings(request: Request, db: Session = Depends(get_db)):
+    """Persist provider, model and summary language.
+
+    :param request: Form request.
+    :param db: Request-scoped session.
+    :returns: JSON status payload.
+    :rtype: JSONResponse
+    :raises HTTPException: If the provider, model or language is invalid.
+    """
     form = await request.form()
     provider = str(form.get("provider") or "").strip()
     model = str(form.get("model") or "").strip()
@@ -228,6 +260,14 @@ async def save_provider_settings(request: Request, db: Session = Depends(get_db)
 
 @router.post("/settings/language", response_class=JSONResponse)
 async def save_language(request: Request, db: Session = Depends(get_db)):
+    """Persist the UI language from the language cookie.
+
+    :param request: Incoming request carrying the cookie.
+    :param db: Request-scoped session.
+    :returns: JSON status payload.
+    :rtype: JSONResponse
+    :raises HTTPException: If the language is unsupported.
+    """
     language = request.cookies.get("agent-news-language", "en")
     if language not in {"en", "pl", "zh"}:
         raise HTTPException(status_code=422, detail="Nieobsługiwany język")
@@ -242,11 +282,26 @@ async def save_language(request: Request, db: Session = Depends(get_db)):
 
 @router.get("/dashboard/partial", response_class=HTMLResponse)
 async def dashboard_partial(request: Request, db: Session = Depends(get_db)):
+    """Render the dashboard statistics partial.
+
+    :param request: Incoming request.
+    :param db: Request-scoped session.
+    :returns: HTML fragment.
+    :rtype: HTMLResponse
+    """
     stats = await get_dashboard_stats(db)
     return _render_template("partials/dashboard_stats.html", request, {"stats": stats})
 
 
 def _render_template(template_name: str, request: Request, context: dict) -> HTMLResponse:
+    """Render a Jinja2 template with the resolved UI language.
+
+    :param template_name: Template path relative to the templates directory.
+    :param request: Incoming request.
+    :param context: Template context; a ``_db`` key is consumed for language lookup.
+    :returns: Rendered HTML response.
+    :rtype: HTMLResponse
+    """
     from app.ui.templates import templates
     template = templates.get_template(template_name)
     html = template.render(request=request, lang=_get_ui_language(request, context.pop("_db", None)), **context)
@@ -254,6 +309,13 @@ def _render_template(template_name: str, request: Request, context: dict) -> HTM
 
 
 def _get_ui_language(request: Request, db: Session | None) -> str:
+    """Resolve the UI language from the cookie or the database.
+
+    :param request: Incoming request.
+    :param db: Optional session used for the persisted fallback.
+    :returns: Language code, defaulting to ``en``.
+    :rtype: str
+    """
     value = request.cookies.get("agent-news-language")
     if value in {"en", "pl", "zh"}:
         return value
@@ -274,6 +336,18 @@ async def _render_sources_list(
     source_type: Optional[str] = None,
     status: Optional[str] = None,
 ) -> HTMLResponse:
+    """Render the sources table partial.
+
+    :param request: Incoming request.
+    :param db: Request-scoped session.
+    :param limit: Maximum rows to render.
+    :param offset: Number of rows to skip.
+    :param search: Optional name or URL fragment.
+    :param source_type: Optional protocol filter.
+    :param status: Optional status filter.
+    :returns: HTML fragment.
+    :rtype: HTMLResponse
+    """
     source_type_enum = SourceType(source_type) if source_type else None
     status_enum = SourceStatus(status) if status else None
     sources, total = await get_sources_list(
@@ -290,6 +364,13 @@ async def _render_sources_list(
 
 @router.get("/sources", response_class=HTMLResponse)
 async def sources_page(request: Request, db: Session = Depends(get_db)):
+    """Render the sources management page.
+
+    :param request: Incoming request.
+    :param db: Request-scoped session.
+    :returns: HTML page.
+    :rtype: HTMLResponse
+    """
     sources, total = await get_sources_list(db)
     categories = db.execute(select(Category).where(Category.is_active)).scalars().all()
     return _render_template("sources.html", request, {
@@ -314,6 +395,20 @@ async def sources_partial(
     action: Optional[str] = None,
     id: Optional[str] = None
 ):
+    """Render source table, modal or toggle actions for HTMX requests.
+
+    :param request: Incoming request.
+    :param db: Request-scoped session.
+    :param limit: Maximum rows to render.
+    :param offset: Number of rows to skip.
+    :param search: Optional name or URL fragment.
+    :param source_type: Optional protocol filter.
+    :param status: Optional status filter.
+    :param action: Optional action name such as ``create``, ``edit`` or ``toggle``.
+    :param id: Source identifier for item actions.
+    :returns: HTML fragment or JSON action result.
+    :rtype: HTMLResponse
+    """
     if action == "create":
         categories = db.execute(select(Category).where(Category.is_active)).scalars().all()
         return _render_template("partials/modals.html", request, {
@@ -366,6 +461,19 @@ async def sources_partial_delete(
     status: Optional[str] = None,
     id: Optional[str] = None,
 ):
+    """Delete a source and re-render the sources table.
+
+    :param request: Incoming request.
+    :param db: Request-scoped session.
+    :param limit: Maximum rows to render.
+    :param offset: Number of rows to skip.
+    :param search: Optional name or URL fragment.
+    :param source_type: Optional protocol filter.
+    :param status: Optional status filter.
+    :param id: Source identifier.
+    :returns: HTML fragment.
+    :rtype: HTMLResponse
+    """
     if id:
         SourceService(db).delete_source(UUID(id))
     return await _render_sources_list(
@@ -375,6 +483,14 @@ async def sources_partial_delete(
 
 
 def _hx_trigger_response(event: str, message: str, type_: str = "success") -> HTMLResponse:
+    """Build an empty HTMX response that raises UI events.
+
+    :param event: Custom event name emitted through ``HX-Trigger``.
+    :param message: Toast message.
+    :param type_: Toast severity.
+    :returns: Empty HTML response with trigger headers.
+    :rtype: HTMLResponse
+    """
     import json
 
     resp = HTMLResponse("")
@@ -386,6 +502,12 @@ def _hx_trigger_response(event: str, message: str, type_: str = "success") -> HT
 
 
 def _form_json(value: Optional[str]) -> dict | None:
+    """Parse an optional JSON object from a form field.
+
+    :param value: Raw form value.
+    :returns: Parsed dictionary or ``None`` when absent or invalid.
+    :rtype: dict | None
+    """
     import json
 
     if not value or not str(value).strip():
@@ -401,6 +523,12 @@ def _handle_form_error(event: str, db: Session, exc: Exception) -> HTMLResponse:
     """Roll back and turn expected form errors into a toast trigger.
 
     Unexpected exceptions are re-raised so they surface as server errors.
+
+    :param event: HTMX event name emitted on failure.
+    :param db: Session to roll back.
+    :param exc: Exception raised while handling the form.
+    :returns: Error toast response, or the original exception re-raised.
+    :rtype: HTMLResponse
     """
     from pydantic import ValidationError
     from sqlalchemy.exc import IntegrityError
@@ -423,6 +551,13 @@ def _handle_form_error(event: str, db: Session, exc: Exception) -> HTMLResponse:
 
 @router.post("/sources/form", response_class=HTMLResponse)
 async def sources_form(request: Request, db: Session = Depends(get_db)):
+    """Create or update a source from form data.
+
+    :param request: Form request.
+    :param db: Request-scoped session.
+    :returns: HTMX trigger response or an error toast.
+    :rtype: HTMLResponse
+    """
     from app.schemas.source import SourceCreate, SourceUpdate
 
     form = await request.form()
@@ -450,6 +585,13 @@ async def sources_form(request: Request, db: Session = Depends(get_db)):
 
 @router.post("/sources/test", response_class=HTMLResponse)
 async def sources_test(request: Request, db: Session = Depends(get_db)):
+    """Probe a source URL submitted from the UI.
+
+    :param request: Form request.
+    :param db: Request-scoped session.
+    :returns: Rendered test-result partial.
+    :rtype: HTMLResponse
+    """
     from starlette.concurrency import run_in_threadpool
 
     from app.schemas.source import SourceTestRequest, SourceTestResult
@@ -469,6 +611,13 @@ async def sources_test(request: Request, db: Session = Depends(get_db)):
 
 @router.post("/categories/form", response_class=HTMLResponse)
 async def categories_form(request: Request, db: Session = Depends(get_db)):
+    """Create or update a category from form data.
+
+    :param request: Form request.
+    :param db: Request-scoped session.
+    :returns: HTMX trigger response or an error toast.
+    :rtype: HTMLResponse
+    """
     from app.schemas.category import CategoryCreate, CategoryUpdate
 
     form = await request.form()
@@ -502,6 +651,14 @@ async def preferences_form(
     db: Session = Depends(get_db),
     user_id: str = Depends(get_current_user_id),
 ):
+    """Create a category preference for the current user.
+
+    :param request: Form request.
+    :param db: Request-scoped session.
+    :param user_id: User identifier resolved from ``X-User-ID``.
+    :returns: HTMX trigger response or an error toast.
+    :rtype: HTMLResponse
+    """
     from app.schemas.preference import UserPreferenceCreate
 
     form = await request.form()
@@ -518,6 +675,13 @@ async def preferences_form(
 
 @router.get("/articles", response_class=HTMLResponse)
 async def articles_page(request: Request, db: Session = Depends(get_db)):
+    """Render the articles management page.
+
+    :param request: Incoming request.
+    :param db: Request-scoped session.
+    :returns: HTML page.
+    :rtype: HTMLResponse
+    """
     articles, total = await get_articles_list(db)
     categories = db.execute(select(Category).where(Category.is_active)).scalars().all()
     return _render_template("articles.html", request, {
@@ -538,6 +702,19 @@ async def articles_partial(
     date_filter: Optional[str] = None,
     action: Optional[str] = None
 ):
+    """Render the articles table or queue batch AI processing.
+
+    :param request: Incoming request.
+    :param db: Request-scoped session.
+    :param limit: Maximum rows to render or process.
+    :param offset: Number of rows to skip.
+    :param search: Optional title fragment.
+    :param category: Optional category identifier.
+    :param date_filter: Optional day filter such as ``7d``.
+    :param action: Optional action name.
+    :returns: HTML fragment or JSON action result.
+    :rtype: HTMLResponse
+    """
     if action == "ai-process-batch":
         from app.workers.tasks.ai import process_unprocessed_articles
         process_unprocessed_articles.delay(limit)
@@ -563,6 +740,15 @@ async def articles_partial(
 async def article_detail_page(
     article_id: UUID, request: Request, db: Session = Depends(get_db)
 ):
+    """Render one article's detail page.
+
+    :param article_id: Article identifier.
+    :param request: Incoming request.
+    :param db: Request-scoped session.
+    :returns: HTML page.
+    :rtype: HTMLResponse
+    :raises HTTPException: If the article does not exist.
+    """
     article = db.execute(select(Article).where(Article.id == article_id)).scalar_one_or_none()
     if not article:
         raise HTTPException(status_code=404, detail="Article not found")
@@ -572,6 +758,13 @@ async def article_detail_page(
 
 
 def _render_categories_grid(request: Request, db: Session) -> HTMLResponse:
+    """Render the categories grid partial.
+
+    :param request: Incoming request.
+    :param db: Request-scoped session.
+    :returns: HTML fragment.
+    :rtype: HTMLResponse
+    """
     categories = db.execute(select(Category).order_by(Category.name)).scalars().all()
     return _render_template("partials/categories_grid.html", request, {
         "categories": [_serialize_category(c) for c in categories]
@@ -580,6 +773,13 @@ def _render_categories_grid(request: Request, db: Session) -> HTMLResponse:
 
 @router.get("/categories", response_class=HTMLResponse)
 async def categories_page(request: Request, db: Session = Depends(get_db)):
+    """Render the categories management page.
+
+    :param request: Incoming request.
+    :param db: Request-scoped session.
+    :returns: HTML page.
+    :rtype: HTMLResponse
+    """
     categories = db.execute(select(Category).order_by(Category.name)).scalars().all()
     return _render_template("categories.html", request, {
         "categories": [_serialize_category(c) for c in categories]
@@ -593,6 +793,15 @@ async def categories_partial(
     action: Optional[str] = None,
     id: Optional[str] = None
 ):
+    """Render category modals, toggle activity or the grid.
+
+    :param request: Incoming request.
+    :param db: Request-scoped session.
+    :param action: Optional action name.
+    :param id: Category identifier for item actions.
+    :returns: HTML fragment.
+    :rtype: HTMLResponse
+    """
     if action == "category_create":
         return _render_template("partials/modals.html", request, {
             "action": "category_create"
@@ -621,12 +830,28 @@ async def categories_partial_delete(
     db: Session = Depends(get_db),
     id: Optional[str] = None,
 ):
+    """Delete a category and re-render the categories grid.
+
+    :param request: Incoming request.
+    :param db: Request-scoped session.
+    :param id: Category identifier.
+    :returns: HTML fragment.
+    :rtype: HTMLResponse
+    """
     if id:
         CategoryService(db).delete_category(UUID(id))
     return _render_categories_grid(request, db)
 
 
 async def _render_preferences_grid(request: Request, db: Session, user_id: str) -> HTMLResponse:
+    """Render the preferences grid partial.
+
+    :param request: Incoming request.
+    :param db: Request-scoped session.
+    :param user_id: User identifier.
+    :returns: HTML fragment.
+    :rtype: HTMLResponse
+    """
     preferences = await get_user_preferences(db, user_id)
     categories = db.execute(select(Category).where(Category.is_active)).scalars().all()
     return _render_template("partials/preferences_grid.html", request, {
@@ -642,6 +867,15 @@ async def preferences_partial_delete(
     user_id: str = Depends(get_current_user_id),
     id: Optional[str] = None,
 ):
+    """Delete a preference and re-render the preferences grid.
+
+    :param request: Incoming request.
+    :param db: Request-scoped session.
+    :param user_id: User identifier resolved from ``X-User-ID``.
+    :param id: Category identifier of the preference.
+    :returns: HTML fragment.
+    :rtype: HTMLResponse
+    """
     if id:
         UserPreferenceService(db).delete_preference(user_id, UUID(id))
     return await _render_preferences_grid(request, db, user_id)
@@ -653,6 +887,14 @@ async def preferences_page(
     db: Session = Depends(get_db),
     user_id: str = Depends(get_current_user_id)
 ):
+    """Render the preferences management page.
+
+    :param request: Incoming request.
+    :param db: Request-scoped session.
+    :param user_id: User identifier resolved from ``X-User-ID``.
+    :returns: HTML page.
+    :rtype: HTMLResponse
+    """
     preferences = await get_user_preferences(db, user_id)
     return _render_template("preferences.html", request, {
         "preferences": preferences
@@ -666,6 +908,15 @@ async def preferences_partial(
     user_id: str = Depends(get_current_user_id),
     action: Optional[str] = None
 ):
+    """Render the preference creation modal or the preferences grid.
+
+    :param request: Incoming request.
+    :param db: Request-scoped session.
+    :param user_id: User identifier resolved from ``X-User-ID``.
+    :param action: Optional action name.
+    :returns: HTML fragment.
+    :rtype: HTMLResponse
+    """
     if action == "preference_create":
         categories = db.execute(select(Category).where(Category.is_active)).scalars().all()
         return _render_template("partials/modals.html", request, {
@@ -682,6 +933,14 @@ async def feed_page(
     db: Session = Depends(get_db),
     user_id: str = Depends(get_current_user_id)
 ):
+    """Render the personalized feed page.
+
+    :param request: Incoming request.
+    :param db: Request-scoped session.
+    :param user_id: User identifier resolved from ``X-User-ID``.
+    :returns: HTML page.
+    :rtype: HTMLResponse
+    """
     from app.services.article_service import ArticleService
 
     service = ArticleService(db)
@@ -705,6 +964,18 @@ async def feed_partial(
     category: Optional[str] = None,
     refresh: bool = False
 ):
+    """Render one page of feed articles.
+
+    :param request: Incoming request.
+    :param db: Request-scoped session.
+    :param user_id: User identifier resolved from ``X-User-ID``.
+    :param limit: Maximum rows to render.
+    :param offset: Number of rows to skip.
+    :param category: Optional category identifier.
+    :param refresh: Whether the request is a manual refresh.
+    :returns: HTML fragment.
+    :rtype: HTMLResponse
+    """
     from app.services.article_service import ArticleService
 
     service = ArticleService(db)
@@ -720,6 +991,13 @@ async def feed_partial(
 
 @router.get("/settings", response_class=HTMLResponse)
 async def settings_page(request: Request, db: Session = Depends(get_db)):
+    """Render the settings page with environment and database values.
+
+    :param request: Incoming request.
+    :param db: Request-scoped session.
+    :returns: HTML page.
+    :rtype: HTMLResponse
+    """
     from app.config import get_settings
     from app.ui.templates import templates
     settings = get_settings()
@@ -747,6 +1025,12 @@ async def settings_page(request: Request, db: Session = Depends(get_db)):
 
 
 async def get_dashboard_stats(db: Session):
+    """Collect dashboard counters for the last 24 hours.
+
+    :param db: Request-scoped session.
+    :returns: Object with active source, article and token counters.
+    :rtype: object
+    """
     from datetime import datetime, timedelta
     sources_count = db.execute(select(func.count(Source.id)).where(Source.status == SourceStatus.ACTIVE)).scalar()
     articles_24h = db.execute(
@@ -767,6 +1051,17 @@ async def get_sources_list(
     source_type: Optional[SourceType] = None,
     status: Optional[SourceStatus] = None
 ):
+    """Return one page of sources for the UI.
+
+    :param db: Request-scoped session.
+    :param limit: Maximum rows to return.
+    :param offset: Number of rows to skip.
+    :param search: Optional name or URL fragment.
+    :param source_type: Optional protocol filter.
+    :param status: Optional status filter.
+    :returns: Tuple ``(items, total)``.
+    :rtype: tuple[list[Source], int]
+    """
     repo = SourceRepository(db)
     return repo.list_with_filters(
         offset=offset,
@@ -785,6 +1080,17 @@ async def get_articles_list(
     category: Optional[str] = None,
     date_filter: Optional[str] = None
 ):
+    """Return one page of articles with UI filters.
+
+    :param db: Request-scoped session.
+    :param limit: Maximum rows to return.
+    :param offset: Number of rows to skip.
+    :param search: Optional title fragment.
+    :param category: Optional category identifier.
+    :param date_filter: Optional day filter such as ``7d``.
+    :returns: Tuple ``(items, total)``.
+    :rtype: tuple[list[Article], int]
+    """
     from sqlalchemy import func, select
 
     from app.db.models import ArticleCategory
@@ -812,6 +1118,12 @@ async def get_articles_list(
 
 
 def _serialize_source(source: Source) -> dict:
+    """Convert a source into a template-friendly dictionary.
+
+    :param source: Source instance.
+    :returns: Serialized fields.
+    :rtype: dict
+    """
     return {
         "id": source.id,
         "name": source.name,
@@ -832,6 +1144,12 @@ def _serialize_source(source: Source) -> dict:
     }
 
 def _serialize_category(category: Category) -> dict:
+    """Convert a category into a template-friendly dictionary.
+
+    :param category: Category instance.
+    :returns: Serialized fields.
+    :rtype: dict
+    """
     return {
         "id": category.id,
         "name": category.name,
@@ -847,6 +1165,12 @@ def _serialize_category(category: Category) -> dict:
     }
 
 def _serialize_article(article: Article) -> dict:
+    """Convert an article into a template-friendly dictionary.
+
+    :param article: Article instance.
+    :returns: Serialized fields including the latest summary and categories.
+    :rtype: dict
+    """
     latest_summary = article.summaries.order_by(Summary.created_at.desc()).first()
     return {
         "id": article.id,
@@ -881,6 +1205,12 @@ def _serialize_article(article: Article) -> dict:
     }
 
 def _serialize_preference(pref: UserPreference) -> dict:
+    """Convert a preference into a template-friendly dictionary.
+
+    :param pref: Preference instance.
+    :returns: Serialized fields.
+    :rtype: dict
+    """
     return {
         "id": pref.id,
         "user_id": pref.user_id,
@@ -893,6 +1223,13 @@ def _serialize_preference(pref: UserPreference) -> dict:
 
 
 async def get_user_preferences(db: Session, user_id: str):
+    """Return serialized preferences for one user.
+
+    :param db: Request-scoped session.
+    :param user_id: User identifier.
+    :returns: Serialized preference rows.
+    :rtype: list[dict]
+    """
     prefs = db.execute(
         select(UserPreference).where(UserPreference.user_id == user_id)
     ).scalars().all()

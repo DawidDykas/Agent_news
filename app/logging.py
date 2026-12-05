@@ -1,3 +1,5 @@
+"""Structured logging configuration built on structlog."""
+
 import logging
 import sys
 from typing import Any
@@ -9,6 +11,14 @@ from app.config import get_settings
 
 
 def add_app_name(logger: Any, method_name: str, event_dict: EventDict) -> EventDict:
+    """Add the application name and environment to a log event.
+
+    :param logger: Wrapped logger instance.
+    :param method_name: Logging method that was called.
+    :param event_dict: Log event being processed.
+    :returns: Updated event dictionary.
+    :rtype: EventDict
+    """
     settings = get_settings()
     event_dict["app"] = settings.app_name
     event_dict["environment"] = settings.environment
@@ -16,6 +26,14 @@ def add_app_name(logger: Any, method_name: str, event_dict: EventDict) -> EventD
 
 
 def add_request_id(logger: Any, method_name: str, event_dict: EventDict) -> EventDict:
+    """Add the current request identifier from context variables when present.
+
+    :param logger: Wrapped logger instance.
+    :param method_name: Logging method that was called.
+    :param event_dict: Log event being processed.
+    :returns: Updated event dictionary.
+    :rtype: EventDict
+    """
     import contextvars
 
     request_id: contextvars.ContextVar[str] = contextvars.ContextVar("request_id", default="")
@@ -26,11 +44,24 @@ def add_request_id(logger: Any, method_name: str, event_dict: EventDict) -> Even
 
 
 def drop_color_message_key(logger: Any, method_name: str, event_dict: EventDict) -> EventDict:
+    """Remove the ``color_message`` key from a log event.
+
+    :param logger: Wrapped logger instance.
+    :param method_name: Logging method that was called.
+    :param event_dict: Log event being processed.
+    :returns: Updated event dictionary.
+    :rtype: EventDict
+    """
     event_dict.pop("color_message", None)
     return event_dict
 
 
 def setup_logging() -> None:
+    """Configure structlog and the standard library logging system.
+
+    Uses JSON rendering when ``log_format`` is ``json`` and a colored console
+    renderer otherwise.
+    """
     settings = get_settings()
 
     shared_processors: list[Processor] = [
@@ -71,4 +102,10 @@ def setup_logging() -> None:
 
 
 def get_logger(name: str) -> structlog.stdlib.BoundLogger:
+    """Return a bound structlog logger for the given name.
+
+    :param name: Logger name, typically ``__name__``.
+    :returns: Bound structlog logger.
+    :rtype: structlog.stdlib.BoundLogger
+    """
     return structlog.get_logger(name)

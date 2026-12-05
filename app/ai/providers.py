@@ -1,3 +1,5 @@
+"""LangChain chat-model provider factory backed by an enum dispatch table."""
+
 import enum
 import os
 from collections.abc import Callable
@@ -11,6 +13,8 @@ from app.config import Settings, get_settings
 
 
 class LLMProvider(enum.StrEnum):
+    """Chat-model providers supported by :class:`LLMProviderFactory`."""
+
     OPENAI = "openai"
     ANTHROPIC = "anthropic"
     OLLAMA = "ollama"
@@ -18,6 +22,12 @@ class LLMProvider(enum.StrEnum):
 
 
 def _api_key_value(api_key: object) -> object:
+    """Return a plain API key string from a secret wrapper or raw value.
+
+    :param api_key: Secret value, plain string or ``None``.
+    :returns: The unwrapped key value.
+    :rtype: object
+    """
     return api_key.get_secret_value() if hasattr(api_key, "get_secret_value") else api_key
 
 
@@ -28,6 +38,17 @@ def _build_openai(
     max_tokens: int,
     kwargs: dict,
 ) -> BaseChatModel:
+    """Build an OpenAI chat client.
+
+    :param settings: Application settings used for the default API key.
+    :param model: Model identifier.
+    :param temperature: Sampling temperature.
+    :param max_tokens: Maximum response tokens.
+    :param kwargs: Extra arguments forwarded to ``ChatOpenAI``.
+    :returns: Configured chat model.
+    :rtype: BaseChatModel
+    :raises ValueError: If no OpenAI API key is configured.
+    """
     api_key = kwargs.get("api_key") or settings.ai.openai_api_key
     if not api_key:
         raise ValueError("OpenAI API key not configured")
@@ -47,6 +68,17 @@ def _build_anthropic(
     max_tokens: int,
     kwargs: dict,
 ) -> BaseChatModel:
+    """Build an Anthropic chat client.
+
+    :param settings: Application settings used for the default API key.
+    :param model: Model identifier.
+    :param temperature: Sampling temperature.
+    :param max_tokens: Maximum response tokens.
+    :param kwargs: Extra arguments forwarded to ``ChatAnthropic``.
+    :returns: Configured chat model.
+    :rtype: BaseChatModel
+    :raises ValueError: If no Anthropic API key is configured.
+    """
     api_key = kwargs.get("api_key") or settings.ai.anthropic_api_key
     if not api_key:
         raise ValueError("Anthropic API key not configured")
@@ -66,6 +98,16 @@ def _build_ollama(
     max_tokens: int,
     kwargs: dict,
 ) -> BaseChatModel:
+    """Build an Ollama chat client.
+
+    :param settings: Application settings used for the default base URL.
+    :param model: Model identifier.
+    :param temperature: Sampling temperature.
+    :param max_tokens: Maximum response tokens.
+    :param kwargs: Extra arguments forwarded to ``ChatOllama``; ``base_url`` overrides the default.
+    :returns: Configured chat model.
+    :rtype: BaseChatModel
+    """
     base_url = kwargs.pop("base_url", None) or settings.ai.ollama_base_url
     return ChatOllama(
         model=model,
@@ -84,6 +126,17 @@ def _build_opencode(
     max_tokens: int,
     kwargs: dict,
 ) -> BaseChatModel:
+    """Build an OpenAI-compatible OpenCode chat client.
+
+    :param settings: Application settings used for credentials and the base URL.
+    :param model: Model identifier.
+    :param temperature: Sampling temperature.
+    :param max_tokens: Maximum response tokens.
+    :param kwargs: Extra arguments such as ``api_key``, ``base_url`` or ``session_id``.
+    :returns: Configured chat model.
+    :rtype: BaseChatModel
+    :raises ValueError: If the API key or base URL is missing.
+    """
     api_key = (
         kwargs.pop("api_key", None)
         or settings.ai.opencode_api_key
@@ -124,6 +177,8 @@ _PROVIDER_BUILDERS: dict[
 
 
 class LLMProviderFactory:
+    """Create and cache LangChain chat models for each supported provider."""
+
     _instances: dict[str, BaseChatModel] = {}
 
     @classmethod
@@ -135,6 +190,18 @@ class LLMProviderFactory:
         max_tokens: int = 4000,
         **kwargs,
     ) -> BaseChatModel:
+        """Create or reuse a chat model for the requested provider.
+
+        :param provider: Provider identifier; unknown values raise ``ValueError``.
+        :param model: Model identifier.
+        :param temperature: Sampling temperature.
+        :param max_tokens: Maximum response tokens.
+        :param kwargs: Provider-specific overrides such as ``api_key``,
+            ``base_url`` or ``reasoning_effort``.
+        :returns: Cached or newly created chat model.
+        :rtype: BaseChatModel
+        :raises ValueError: If the provider is unknown or its credentials are missing.
+        """
         try:
             provider_enum = LLMProvider(provider)
         except (TypeError, ValueError) as exc:
@@ -160,6 +227,12 @@ class LLMProviderFactory:
 
     @classmethod
     def get_default(cls) -> BaseChatModel:
+        """Create the model configured as the application default.
+
+        :returns: Default chat model.
+        :rtype: BaseChatModel
+        :raises ValueError: If the configured provider or credentials are invalid.
+        """
         settings = get_settings()
         return cls.create(
             provider=settings.ai.default_provider,
@@ -170,4 +243,5 @@ class LLMProviderFactory:
 
     @classmethod
     def clear_cache(cls) -> None:
+        """Drop every cached model instance."""
         cls._instances.clear()

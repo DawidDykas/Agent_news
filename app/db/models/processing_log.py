@@ -1,3 +1,5 @@
+"""Audit model for background task execution."""
+
 from sqlalchemy import JSON, ForeignKey, Index, String, Text
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
@@ -5,6 +7,11 @@ from app.db.base import Base, TimestampMixin, UUIDMixin
 
 
 class ProcessingLog(Base, UUIDMixin, TimestampMixin):
+    """Audit record for background task execution.
+
+    Defined for future use; no task currently writes to this table.
+    """
+
     __tablename__ = "processing_logs"
 
     task_name: Mapped[str] = mapped_column(String(100), nullable=False, index=True)
@@ -32,4 +39,5 @@ class ProcessingLog(Base, UUIDMixin, TimestampMixin):
     )
 
     def __repr__(self) -> str:
+        """Return a compact debug representation."""
         return f"<ProcessingLog(id={self.id}, task={self.task_name}, status={self.status})>"

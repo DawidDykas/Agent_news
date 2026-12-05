@@ -1,3 +1,5 @@
+"""FastAPI application factory and route registration for Agent News."""
+
 from contextlib import asynccontextmanager
 
 from fastapi import FastAPI
@@ -23,7 +25,12 @@ from app.logging import setup_logging
 
 
 def add_routes_with_prefix(app: FastAPI, router, prefix: str) -> None:
-    """Manually add routes from a router with a prefix."""
+    """Manually add routes from a router with a prefix.
+
+    :param app: Target FastAPI application.
+    :param router: Router whose routes are copied.
+    :param prefix: Path prefix prepended to every route.
+    """
     for route in router.routes:
         if hasattr(route, "path"):
             new_route = APIRoute(
@@ -47,11 +54,20 @@ def add_routes_with_prefix(app: FastAPI, router, prefix: str) -> None:
 
 @asynccontextmanager
 async def lifespan(app: FastAPI):
+    """Configure application logging for the lifetime of the process.
+
+    :param app: FastAPI application instance.
+    """
     setup_logging()
     yield
 
 
 def create_app() -> FastAPI:
+    """Create and configure the FastAPI application.
+
+    :returns: Configured application instance.
+    :rtype: FastAPI
+    """
     settings = get_settings()
 
     app = FastAPI(
@@ -89,6 +105,11 @@ def create_app() -> FastAPI:
 
     @app.get("/")
     async def root():
+        """Return basic service metadata.
+
+        :returns: Service name, version and documentation links.
+        :rtype: dict[str, str]
+        """
         return {
             "name": settings.app_name,
             "version": "0.3.0",

@@ -1,3 +1,5 @@
+"""Source-fetch tasks and article persistence helpers."""
+
 import asyncio
 import logging
 from datetime import UTC, datetime
@@ -26,10 +28,25 @@ logger = logging.getLogger(__name__)
     retry_kwargs={"max_retries": 3},
 )
 def fetch_source(self, source_id: str, force: bool = False) -> dict[str, Any]:
+    """Celery task fetching one source with retries.
+
+    :param source_id: Source identifier.
+    :param force: Ignore status and failure thresholds.
+    :returns: Fetch result payload.
+    :rtype: dict
+    """
     return asyncio.run(_fetch_source_async(source_id, force=force))
 
 
 async def _fetch_source_async(source_id: str, force: bool = False) -> dict[str, Any]:
+    """Fetch a source, persist new articles and update its health.
+
+    :param source_id: Source identifier.
+    :param force: Ignore status and failure thresholds.
+    :returns: Fetch result payload.
+    :rtype: dict
+    :raises ValueError: If the source or its scraper is missing.
+    """
     settings = get_settings()
     db = SessionLocal()
 
@@ -110,6 +127,14 @@ async def _fetch_source_async(source_id: str, force: bool = False) -> dict[str, 
 
 
 def _store_article(db: Session, source_id: str, scraped: ScrapedArticle) -> Article | None:
+    """Insert a new article or refresh an existing one by URL.
+
+    :param db: Active session.
+    :param source_id: Source identifier.
+    :param scraped: Scraped article payload.
+    :returns: Persisted article or ``None``.
+    :rtype: Article | None
+    """
     existing = db.execute(
         select(Article).where(Article.url == scraped.url),
     ).scalar_one_or_none()
@@ -145,6 +170,11 @@ def _store_article(db: Session, source_id: str, scraped: ScrapedArticle) -> Arti
 
 @celery_app.task(name="app.workers.tasks.fetch.fetch_due_sources")
 def fetch_due_sources() -> dict[str, Any]:
+    """Queue fetches for sources whose interval has elapsed.
+
+    :returns: Dispatch result payload.
+    :rtype: dict
+    """
     db = SessionLocal()
     try:
         source_repo = SourceRepository(db)
@@ -169,6 +199,11 @@ def fetch_due_sources() -> dict[str, Any]:
 
 @celery_app.task(name="app.workers.tasks.fetch.fetch_all_active")
 def fetch_all_active_sources() -> dict[str, Any]:
+    """Queue fetches for every active source.
+
+    :returns: Dispatch result payload.
+    :rtype: dict
+    """
     db = SessionLocal()
     try:
         source_repo = SourceRepository(db)
@@ -193,10 +228,22 @@ def fetch_all_active_sources() -> dict[str, Any]:
 
 @celery_app.task(name="app.workers.tasks.fetch.test_source")
 def test_source_fetch(source_id: str) -> dict[str, Any]:
+    """Celery task trial-fetching one source.
+
+    :param source_id: Source identifier.
+    :returns: Trial result payload.
+    :rtype: dict
+    """
     return asyncio.run(_test_source_async(source_id))
 
 
 async def _test_source_async(source_id: str) -> dict[str, Any]:
+    """Fetch a source without persisting articles.
+
+    :param source_id: Source identifier.
+    :returns: Trial result payload.
+    :rtype: dict
+    """
     db = SessionLocal()
     try:
         source_repo = SourceRepository(db)

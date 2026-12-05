@@ -1,3 +1,5 @@
+"""Title-first article classification against the configured category taxonomy."""
+
 from typing import TYPE_CHECKING
 import logging
 
@@ -15,20 +17,38 @@ if TYPE_CHECKING:
 
 
 class CategoryClassification(BaseModel):
+    """One category assignment produced by the language model.
+
+    :param name: Category name exactly as returned by the model.
+    :param confidence: Model confidence in the range 0.0 to 1.0.
+    """
+
     name: str = Field(description="Nazwa kategorii")
     confidence: float = Field(ge=0.0, le=1.0, description="Pewność klasyfikacji 0-1")
 
 
 class ClassificationResult(BaseModel):
+    """Validated wrapper for the model's category assignments.
+
+    :param categories: At most five category assignments.
+    """
+
     categories: list[CategoryClassification] = Field(max_length=5)
 
 
 class Classifier:
+    """Run the title-classification chain against the active category taxonomy.
+
+    :param provider: Optional provider name; falls back to application settings.
+    :param model: Optional model name; falls back to application settings.
+    """
+
     def __init__(
         self,
         provider: str | None = None,
         model: str | None = None,
     ) -> None:
+        """Initialize the classifier and build its LangChain chain."""
         self.settings = get_settings()
         self.provider = provider or self.settings.ai.default_provider
         self.model = model or self.settings.ai.default_model
@@ -42,6 +62,12 @@ class Classifier:
         self.chain: Runnable = classification_prompt | self.llm | self.parser
 
     def _get_category_list(self, categories: list[dict]) -> str:
+        """Render the category taxonomy for the classification prompt.
+
+        :param categories: Category dictionaries with ``name``, ``description`` and ``keywords``.
+        :returns: One prompt line per category.
+        :rtype: str
+        """
         lines = []
         for cat in categories:
             keywords = ", ".join(cat.get("keywords", [])) if cat.get("keywords") else "brak"
@@ -56,6 +82,15 @@ class Classifier:
         content: str,
         categories: list[dict],
     ) -> list[dict]:
+        """Classify a title and keep only categories that exist in the taxonomy.
+
+        :param title: Article title.
+        :param content: Optional article body; truncated to 8000 characters.
+        :param categories: Available categories with names, descriptions and keywords.
+        :returns: Validated assignments as dictionaries with ``name`` and ``confidence``.
+        :rtype: list[dict]
+        :raises ValueError: If the model response cannot be validated.
+        """
         category_list = self._get_category_list(categories)
 
         result = await self.chain.ainvoke(
@@ -97,5 +132,15 @@ async def classify_article(
     provider: str | None = None,
     model: str | None = None,
 ) -> list[dict]:
+    """Classify an article title using a short-lived classifier instance.
+
+    :param title: Article title.
+    :param content: Optional article body.
+    :param categories: Available categories with names, descriptions and keywords.
+    :param provider: Optional provider override.
+    :param model: Optional model override.
+    :returns: Validated assignments as dictionaries with ``name`` and ``confidence``.
+    :rtype: list[dict]
+    """
     classifier = Classifier(provider=provider, model=model)
     return await classifier.classify(title, content, categories)

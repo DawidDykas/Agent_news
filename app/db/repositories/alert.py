@@ -1,3 +1,5 @@
+"""Alert queries and resolution helpers."""
+
 from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
@@ -6,7 +8,10 @@ from app.db.repositories.base import BaseRepository
 
 
 class AlertRepository(BaseRepository[Alert]):
+    """Data access helpers for alerts."""
+
     def __init__(self, session: Session) -> None:
+        """Bind the repository to a session."""
         super().__init__(session, Alert)
 
     def list_with_filters(
@@ -20,6 +25,18 @@ class AlertRepository(BaseRepository[Alert]):
         is_resolved: bool | None = None,
         order_by: str | None = None,
     ) -> tuple[list[Alert], int]:
+        """Return one page of alerts and the total count.
+
+        :param offset: Number of rows to skip.
+        :param limit: Maximum rows to return.
+        :param source_id: Optional source filter.
+        :param alert_type: Optional alert-type filter.
+        :param severity: Optional severity filter.
+        :param is_resolved: Optional resolved-state filter.
+        :param order_by: Optional column name; defaults to creation time.
+        :returns: Tuple ``(items, total)``.
+        :rtype: tuple[list[Alert], int]
+        """
         stmt = select(Alert)
 
         if source_id:
@@ -38,12 +55,24 @@ class AlertRepository(BaseRepository[Alert]):
         return self.paginate(offset=offset, limit=limit, order_by=order_column)
 
     def get_unresolved_count(self, source_id: str | None = None) -> int:
+        """Count unresolved alerts, optionally for one source.
+
+        :param source_id: Optional source filter.
+        :returns: Number of unresolved alerts.
+        :rtype: int
+        """
         stmt = select(func.count(Alert.id)).where(Alert.is_resolved.is_(False))
         if source_id:
             stmt = stmt.where(Alert.source_id == source_id)
         return self.session.execute(stmt).scalar_one()
 
     def mark_resolved(self, alert_id: str) -> Alert | None:
+        """Mark an alert as resolved and set its resolution timestamp.
+
+        :param alert_id: Alert identifier.
+        :returns: Updated alert or ``None`` when missing.
+        :rtype: Alert | None
+        """
         alert = self.get(alert_id)
         if alert:
             alert.is_resolved = True
@@ -59,6 +88,15 @@ class AlertRepository(BaseRepository[Alert]):
         message: str,
         source_id: str | None = None,
     ) -> Alert:
+        """Insert an alert.
+
+        :param alert_type: Alert category.
+        :param severity: Alert severity.
+        :param message: Human-readable description.
+        :param source_id: Optional related source.
+        :returns: Persisted alert.
+        :rtype: Alert
+        """
         return self.create(
             alert_type=alert_type,
             severity=severity,

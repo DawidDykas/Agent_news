@@ -1,3 +1,5 @@
+"""Celery application, queue routing and Beat schedule."""
+
 from celery import Celery
 from celery.signals import worker_process_init, worker_process_shutdown
 
@@ -9,6 +11,11 @@ settings = get_settings()
 
 
 def create_celery_app() -> Celery:
+    """Build the Celery application with queues, routes and the Beat schedule.
+
+    :returns: Configured Celery application.
+    :rtype: Celery
+    """
     celery = Celery(
         "agent_news",
         include=[
@@ -78,14 +85,27 @@ celery_app = create_celery_app()
 
 @worker_process_init.connect
 def init_worker(**kwargs) -> None:
+    """Configure logging when a worker process starts.
+
+    :param kwargs: Celery signal keyword arguments.
+    """
     setup_logging()
 
 
 @worker_process_shutdown.connect
 def shutdown_worker(**kwargs) -> None:
+    """Dispose the database engine when a worker process stops.
+
+    :param kwargs: Celery signal keyword arguments.
+    """
     engine.dispose()
 
 
 @celery_app.task(bind=True, ignore_result=True)
 def debug_task(self) -> None:
+    """No-op diagnostic task.
+
+    :returns: ``None``.
+    :rtype: None
+    """
     pass

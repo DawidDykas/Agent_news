@@ -1,3 +1,5 @@
+"""Category CRUD and seeding endpoints."""
+
 from uuid import UUID
 
 from fastapi import APIRouter, Depends, Query, status
@@ -17,6 +19,17 @@ def list_categories(
     order_by: str | None = None,
     service=Depends(get_category_service),
 ):
+    """List categories with optional filters.
+
+    :param limit: Maximum rows to return.
+    :param offset: Number of rows to skip.
+    :param is_active: Optional active-state filter.
+    :param search: Optional case-insensitive name fragment.
+    :param order_by: Optional column name.
+    :param service: Category service dependency.
+    :returns: Category list items.
+    :rtype: list[CategoryListItem]
+    """
     page = service.list_categories(
         limit=limit,
         offset=offset,
@@ -32,6 +45,13 @@ def create_category(
     data: CategoryCreate,
     service=Depends(get_category_service),
 ):
+    """Create a category.
+
+    :param data: Category creation payload.
+    :param service: Category service dependency.
+    :returns: Created category.
+    :rtype: CategoryRead
+    """
     return service.create_category(data)
 
 
@@ -40,6 +60,13 @@ def get_category(
     category_id: UUID,
     service=Depends(get_category_service),
 ):
+    """Return one category.
+
+    :param category_id: Category identifier.
+    :param service: Category service dependency.
+    :returns: Category payload.
+    :rtype: CategoryRead
+    """
     return service.get_category(category_id)
 
 
@@ -49,6 +76,14 @@ def update_category(
     data: CategoryUpdate,
     service=Depends(get_category_service),
 ):
+    """Update a category.
+
+    :param category_id: Category identifier.
+    :param data: Partial update payload.
+    :param service: Category service dependency.
+    :returns: Updated category.
+    :rtype: CategoryRead
+    """
     return service.update_category(category_id, data)
 
 
@@ -57,6 +92,11 @@ def delete_category(
     category_id: UUID,
     service=Depends(get_category_service),
 ) -> None:
+    """Delete a category.
+
+    :param category_id: Category identifier.
+    :param service: Category service dependency.
+    """
     service.delete_category(category_id)
 
 
@@ -64,4 +104,10 @@ def delete_category(
 def seed_categories(
     service=Depends(get_category_service),
 ):
+    """Insert the built-in category taxonomy.
+
+    :param service: Category service dependency.
+    :returns: Categories after seeding.
+    :rtype: list[CategoryRead]
+    """
     return service.seed_default_categories()

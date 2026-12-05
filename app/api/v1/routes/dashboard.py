@@ -1,3 +1,5 @@
+"""Dashboard statistics endpoints."""
+
 from datetime import UTC, datetime, timedelta
 
 from fastapi import APIRouter, Depends, Query
@@ -12,6 +14,12 @@ router = APIRouter(prefix="/dashboard", tags=["dashboard"])
 
 @router.get("/stats")
 def dashboard_stats(db: Session = Depends(get_db)) -> dict[str, int]:
+    """Return dashboard counters for the last 24 hours.
+
+    :param db: Request-scoped session.
+    :returns: Counters for active sources, new articles, alerts and tokens.
+    :rtype: dict[str, int]
+    """
     since = datetime.now(UTC) - timedelta(hours=24)
     return {
         "active_sources": db.scalar(
@@ -35,6 +43,13 @@ def source_health(
     limit: int = Query(10, ge=1, le=100),
     db: Session = Depends(get_db),
 ) -> list[dict]:
+    """Return a compact health view of sources.
+
+    :param limit: Maximum sources to return.
+    :param db: Request-scoped session.
+    :returns: Source health rows.
+    :rtype: list[dict]
+    """
     sources = db.scalars(
         select(Source).order_by(Source.status, Source.name).limit(limit),
     ).all()
@@ -53,6 +68,12 @@ def source_health(
 
 @router.get("/ai-usage")
 def ai_usage(db: Session = Depends(get_db)) -> list[dict]:
+    """Aggregate token usage by provider and model.
+
+    :param db: Request-scoped session.
+    :returns: Usage rows ordered by token count.
+    :rtype: list[dict]
+    """
     rows = db.execute(
         select(
             Summary.model_provider,

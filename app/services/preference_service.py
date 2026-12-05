@@ -1,3 +1,5 @@
+"""Per-user category preference business logic."""
+
 from uuid import UUID
 
 from sqlalchemy.orm import Session
@@ -10,7 +12,10 @@ from app.schemas.preference import UserPreferenceCreate, UserPreferenceListItem,
 
 
 class UserPreferenceService:
+    """Coordinate preference queries and validation."""
+
     def __init__(self, session: Session) -> None:
+        """Bind the service to a session and preference repository."""
         self.session = session
         self.repo = UserPreferenceRepository(session)
 
@@ -22,6 +27,15 @@ class UserPreferenceService:
         offset: int = 0,
         order_by: str = "weight",
     ) -> Page[UserPreferenceListItem]:
+        """Return one page of a user's preferences.
+
+        :param user_id: User identifier.
+        :param limit: Maximum rows to return.
+        :param offset: Number of rows to skip.
+        :param order_by: Column name to sort descending.
+        :returns: Page of preference rows.
+        :rtype: Page[UserPreferenceListItem]
+        """
         items, total = self.repo.paginate_by_user(
             user_id=user_id,
             offset=offset,
@@ -44,12 +58,29 @@ class UserPreferenceService:
         return Page(items=schema_items, total=total, limit=limit, offset=offset)
 
     def get_preference(self, user_id: str, category_id: UUID) -> UserPreference:
+        """Fetch one preference or raise when it does not exist.
+
+        :param user_id: User identifier.
+        :param category_id: Category identifier.
+        :returns: Preference instance.
+        :rtype: UserPreference
+        :raises NotFoundError: If the preference is missing.
+        """
         pref = self.repo.get_by_user_and_category(user_id, category_id)
         if not pref:
             raise NotFoundError("UserPreference", f"{user_id}:{category_id}")
         return pref
 
     def create_preference(self, user_id: str, data: "UserPreferenceCreate") -> "UserPreferenceRead":
+        """Create a preference after checking duplicates and category existence.
+
+        :param user_id: User identifier.
+        :param data: Preference creation payload.
+        :returns: Persisted preference.
+        :rtype: UserPreferenceRead
+        :raises ConflictError: If the preference already exists.
+        :raises NotFoundError: If the category does not exist.
+        """
         existing = self.repo.get_by_user_and_category(user_id, data.category_id)
         if existing:
             raise ConflictError(
@@ -76,17 +107,38 @@ class UserPreferenceService:
     def update_preference(
         self, user_id: str, category_id: UUID, weight: float,
     ) -> "UserPreferenceRead":
+        """Update a preference weight and commit.
+
+        :param user_id: User identifier.
+        :param category_id: Category identifier.
+        :param weight: New preference weight.
+        :returns: Updated preference.
+        :rtype: UserPreferenceRead
+        :raises NotFoundError: If the preference is missing.
+        """
         pref = self.get_preference(user_id, category_id)
         pref.weight = weight
         self.session.commit()
         return UserPreferenceRead.model_validate(pref)
 
     def delete_preference(self, user_id: str, category_id: UUID) -> None:
+        """Delete a preference and commit.
+
+        :param user_id: User identifier.
+        :param category_id: Category identifier.
+        :raises NotFoundError: If the preference is missing.
+        """
         deleted = self.repo.delete_by_user_and_category(user_id, category_id)
         if not deleted:
             raise NotFoundError("UserPreference", f"{user_id}:{category_id}")
         self.session.commit()
 
     def get_user_categories(self, user_id: str) -> list[UUID]:
+        """Return the categories a user has selected.
+
+        :param user_id: User identifier.
+        :returns: Preferred category identifiers.
+        :rtype: list[UUID]
+        """
         prefs = self.repo.list_by_user(user_id, limit=100)
         return [p.category_id for p in prefs]

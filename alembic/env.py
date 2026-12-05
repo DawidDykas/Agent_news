@@ -1,3 +1,5 @@
+"""Alembic migration environment for the Agent News database."""
+
 import sys
 from logging.config import fileConfig
 from pathlib import Path
@@ -23,6 +25,10 @@ target_metadata = Base.metadata
 
 
 def run_migrations_offline() -> None:
+    """Run migrations in offline mode.
+
+    Configures Alembic with a database URL instead of a live connection.
+    """
     url = config.get_main_option("sqlalchemy.url")
     context.configure(
         url=url,
@@ -38,6 +44,10 @@ def run_migrations_offline() -> None:
 
 
 def run_migrations_online() -> None:
+    """Run migrations in online mode.
+
+    Opens a database connection, configures Alembic and applies migrations.
+    """
     connectable = engine_from_config(
         config.get_section(config.config_ini_section, {}),
         prefix="sqlalchemy.",

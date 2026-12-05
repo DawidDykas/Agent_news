@@ -1,3 +1,5 @@
+"""Article and article-to-category association models."""
+
 from datetime import UTC, datetime
 from typing import Any
 
@@ -8,6 +10,11 @@ from app.db.base import Base, TimestampMixin, UUIDMixin
 
 
 class Article(Base, UUIDMixin, TimestampMixin):
+    """Fetched article with optional body, summary and raw HTML.
+
+    ``url`` is globally unique and deleting a source cascades to its articles.
+    """
+
     __tablename__ = "articles"
 
     source_id: Mapped[str] = mapped_column(
@@ -50,10 +57,16 @@ class Article(Base, UUIDMixin, TimestampMixin):
     )
 
     def __repr__(self) -> str:
+        """Return a compact debug representation."""
         return f"<Article(id={self.id}, title={self.title[:50]}...)>"
 
 
 class ArticleCategory(Base):
+    """Association row linking an article to a category.
+
+    The composite primary key is ``(article_id, category_id)``.
+    """
+
     __tablename__ = "article_categories"
 
     article_id: Mapped[str] = mapped_column(
@@ -76,4 +89,5 @@ class ArticleCategory(Base):
     category = relationship("Category", back_populates="article_categories")
 
     def __repr__(self) -> str:
+        """Return a compact debug representation."""
         return f"<ArticleCategory(article={self.article_id}, category={self.category_id}, confidence={self.confidence})>"

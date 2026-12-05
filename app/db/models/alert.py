@@ -1,3 +1,5 @@
+"""Alerts raised by fetch and AI processing failures."""
+
 import enum
 from typing import Any
 
@@ -8,6 +10,8 @@ from app.db.base import Base, TimestampMixin, UUIDMixin
 
 
 class AlertType(enum.StrEnum):
+    """Alert categories emitted by background tasks."""
+
     FETCH_FAILED = "fetch_failed"
     PARSE_ERROR = "parse_error"
     RATE_LIMIT = "rate_limit"
@@ -16,12 +20,20 @@ class AlertType(enum.StrEnum):
 
 
 class AlertSeverity(enum.StrEnum):
+    """Alert severities used for filtering and display."""
+
     INFO = "info"
     WARNING = "warning"
     CRITICAL = "critical"
 
 
 class Alert(Base, UUIDMixin, TimestampMixin):
+    """System alert tied to an optional source.
+
+    ``alert_type`` and ``severity`` use string enums; indexes support unresolved
+    and recent-alert queries.
+    """
+
     __tablename__ = "alerts"
 
     source_id: Mapped[str | None] = mapped_column(
@@ -50,6 +62,7 @@ class Alert(Base, UUIDMixin, TimestampMixin):
     )
 
     def __repr__(self) -> str:
+        """Return a compact debug representation."""
         return (
             f"<Alert(id={self.id}, type={self.alert_type.value}, severity={self.severity.value})>"
         )

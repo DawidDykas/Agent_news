@@ -1,3 +1,5 @@
+"""Router aggregation for the versioned API."""
+
 from fastapi import APIRouter
 
 from app.api.v1.routes import ai, alerts, categories, feed, health, preferences, sources, tasks

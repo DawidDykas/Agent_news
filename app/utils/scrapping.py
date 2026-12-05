@@ -1,15 +1,14 @@
+"""Ad-hoc crawl4ai scraping utility."""
+
 from crawl4ai import *
 
 
 async def main(URL: str = "https://www.nbcnews.com/business"):
-    """
-    Main function to scrape the business section of NBC News website
+    """Scrape the business section of the NBC News website.
 
-    Parameters:
-        URL (str): URL of the website to scrape
-
-    Returns:
-        str: HTML content of the scraped website
+    :param URL: URL of the website to scrape.
+    :returns: Crawl result for the scraped page.
+    :rtype: Any
     """
     async with AsyncWebCrawler() as crawler:
         return await crawler.arun(

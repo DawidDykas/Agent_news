@@ -1,3 +1,5 @@
+"""HTML article extraction backed by crawl4ai and BeautifulSoup."""
+
 import logging
 from datetime import UTC, datetime
 from typing import Any
@@ -13,6 +15,15 @@ logger = logging.getLogger(__name__)
 
 @ScraperRegistry.register("html")
 class HTMLScraper(Scraper):
+    """Crawl a single HTML page and extract article fields.
+
+    :param timeout: Fetch timeout in seconds.
+    :param user_agent: HTTP user agent.
+    :param wait_for: CSS selector awaited before extraction.
+    :param css_selector: Optional content selector.
+    :param exclude_selectors: Selectors removed from the extracted content.
+    """
+
     def __init__(
         self,
         timeout: int = 30,
@@ -21,6 +32,7 @@ class HTMLScraper(Scraper):
         css_selector: str | None = None,
         exclude_selectors: list[str] | None = None,
     ) -> None:
+        """Store the extraction configuration."""
         self.timeout = timeout
         self.user_agent = user_agent
         self.wait_for = wait_for
@@ -43,6 +55,15 @@ class HTMLScraper(Scraper):
         ]
 
     async def fetch(self, source_id: UUID, url: str, **kwargs) -> list[ScrapedArticle]:
+        """Fetch and extract an article from an HTML page.
+
+        :param source_id: Source identifier.
+        :param url: Page URL.
+        :param kwargs: Optional ``selectors`` mapping.
+        :returns: Extracted articles, usually one.
+        :rtype: list[ScrapedArticle]
+        :raises Exception: If the crawl fails.
+        """
         articles = []
 
         try:
@@ -75,6 +96,13 @@ class HTMLScraper(Scraper):
         return articles
 
     async def validate(self, url: str, **kwargs) -> bool:
+        """Check whether a URL can be crawled.
+
+        :param url: URL to validate.
+        :param kwargs: Unused scraper options.
+        :returns: ``True`` when the crawl succeeds.
+        :rtype: bool
+        """
         try:
             config = CrawlerRunConfig(
                 cache_mode=CacheMode.BYPASS,
@@ -92,6 +120,14 @@ class HTMLScraper(Scraper):
         url: str,
         custom_selectors: dict | None = None,
     ) -> ScrapedArticle | None:
+        """Build a scraped article from a crawl result.
+
+        :param result: crawl4ai result object.
+        :param url: Source URL.
+        :param custom_selectors: Optional selector overrides.
+        :returns: Extracted article or ``None`` when there is no content.
+        :rtype: ScrapedArticle | None
+        """
         if not result.markdown and not result.html:
             return None
 
@@ -118,6 +154,13 @@ class HTMLScraper(Scraper):
         )
 
     def _extract_title(self, soup: BeautifulSoup, result: Any) -> str | None:
+        """Extract the article title from metadata or common selectors.
+
+        :param soup: Parsed HTML document.
+        :param result: crawl4ai result object.
+        :returns: Title or ``None``.
+        :rtype: str | None
+        """
         if result.metadata and "title" in result.metadata:
             return result.metadata["title"]
 
@@ -141,6 +184,14 @@ class HTMLScraper(Scraper):
         soup: BeautifulSoup,
         custom_selectors: dict | None,
     ) -> str | None:
+        """Extract the article body, preferring custom selectors and Markdown.
+
+        :param result: crawl4ai result object.
+        :param soup: Parsed HTML document.
+        :param custom_selectors: Optional selector overrides.
+        :returns: Extracted text or ``None``.
+        :rtype: str | None
+        """
         if custom_selectors and "content" in custom_selectors:
             elem = soup.select_one(custom_selectors["content"])
             if elem:
@@ -167,6 +218,12 @@ class HTMLScraper(Scraper):
         return soup.get_text(separator="\n", strip=True) if soup else None
 
     def _extract_author(self, soup: BeautifulSoup) -> str | None:
+        """Extract the author from markup or metadata.
+
+        :param soup: Parsed HTML document.
+        :returns: Author name or ``None``.
+        :rtype: str | None
+        """
         for selector in [
             '[rel="author"]',
             ".author",
@@ -188,6 +245,12 @@ class HTMLScraper(Scraper):
         return None
 
     def _extract_published_at(self, soup: BeautifulSoup) -> datetime | None:
+        """Extract the publication timestamp from markup.
+
+        :param soup: Parsed HTML document.
+        :returns: Parsed timestamp or ``None``.
+        :rtype: datetime | None
+        """
         for selector in [
             "time[datetime]",
             ".published",

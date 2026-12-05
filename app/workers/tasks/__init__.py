@@ -1,7 +1,16 @@
+"""Lazy task-module exports that avoid importing optional AI dependencies eagerly."""
+
 # Lazy imports to avoid SSL issues with optional AI dependencies
 __all__ = ["fetch", "health", "ai"]
 
 def __getattr__(name: str):
+    """Import a task module on first attribute access.
+
+    :param name: Requested module name.
+    :returns: Imported task module.
+    :rtype: module
+    :raises AttributeError: If the name is unknown.
+    """
     if name == "fetch":
         from app.workers.tasks import fetch
         return fetch

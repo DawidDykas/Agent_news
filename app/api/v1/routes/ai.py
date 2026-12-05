@@ -1,3 +1,5 @@
+"""AI processing, model discovery and task-status endpoints."""
+
 from uuid import UUID
 
 from fastapi import APIRouter, Depends, HTTPException, Query, status
@@ -28,6 +30,16 @@ def trigger_article_processing(
     model: str | None = Query(None),
     force: bool = Query(False),
 ):
+    """Queue AI processing for one article.
+
+    :param article_id: Article identifier.
+    :param provider: Optional provider override from the query string.
+    :param model: Optional model override from the query string.
+    :param force: Reprocess even when a summary already exists.
+    :returns: Queued task handle.
+    :rtype: ArticleProcessResponse
+    :raises HTTPException: If the article is missing or the AI provider is unusable.
+    """
     from app.db.models import AppSetting, Article
     from app.db.session import SessionLocal
     db = SessionLocal()
@@ -50,6 +62,13 @@ def trigger_article_processing(
 
 @router.post("/test-process/{article_id}", response_class=HTMLResponse)
 def test_article_processing(article_id: UUID):
+    """Run article processing synchronously and return rendered summary HTML.
+
+    :param article_id: Article identifier.
+    :returns: HTML fragment with the summary and key points.
+    :rtype: HTMLResponse
+    :raises HTTPException: If the article is missing or processing fails.
+    """
     from app.workers.tasks.ai import _process_article_async
     from app.db.models import Article, Summary
     from app.db.session import SessionLocal
@@ -95,6 +114,13 @@ def trigger_category_summaries(
     period: str = Query("24h", pattern="^(24h|7d)$"),
     force: bool = Query(False),
 ):
+    """Queue category summary generation.
+
+    :param period: Summary window, ``24h`` or ``7d``.
+    :param force: Regenerate even when the article set is unchanged.
+    :returns: Task identifier and queue status.
+    :rtype: dict
+    """
     from app.workers.tasks.ai import generate_category_summaries
 
     task = generate_category_summaries.delay(period, force=force)
@@ -106,6 +132,13 @@ def trigger_email_report(
     recipient: str | None = None,
     period: str = Query("24h", pattern="^(24h|7d)$"),
 ):
+    """Queue an e-mail report.
+
+    :param recipient: Optional recipient override.
+    :param period: Summary window, ``24h`` or ``7d``.
+    :returns: Task identifier and queue status.
+    :rtype: dict
+    """
     from app.workers.tasks.ai import send_report_email
 
     task = send_report_email.delay(recipient, period)
@@ -118,6 +151,13 @@ def trigger_email_report(
 def trigger_batch_processing(
     limit: int = Query(50, ge=1, le=200),
 ):
+    """Queue batch processing for unsummarized articles.
+
+    :param limit: Maximum articles to queue.
+    :returns: Queued task handle.
+    :rtype: ArticleProcessResponse
+    :raises HTTPException: If the AI provider is unusable.
+    """
     from app.workers.tasks.ai import process_unprocessed_articles
     from app.db.models import AppSetting
     from app.db.session import SessionLocal
@@ -139,6 +179,12 @@ def trigger_batch_processing(
 
 
 def _validate_ai_configuration(db: Session, saved_settings: dict[str, str]) -> None:
+    """Validate provider settings before queueing work.
+
+    :param db: Session retained for future configuration lookups.
+    :param saved_settings: Runtime settings loaded from the database.
+    :raises HTTPException: If the Ollama model or endpoint is unavailable.
+    """
     from app.config import get_settings
     import httpx
 
@@ -173,6 +219,12 @@ def _validate_ai_configuration(db: Session, saved_settings: dict[str, str]) -> N
 def get_task_status(
     task_id: str,
 ):
+    """Return the status of an asynchronous task.
+
+    :param task_id: Celery task identifier.
+    :returns: Task status, result and traceback when failed.
+    :rtype: ArticleProcessStatus
+    """
     from app.workers.celery_app import celery_app
 
     result = celery_app.AsyncResult(task_id)
@@ -187,6 +239,11 @@ def get_task_status(
 
 @router.get("/queue-status")
 def get_processing_queue_status():
+    """Count articles that still have no summary.
+
+    :returns: Mapping with a ``remaining`` count.
+    :rtype: dict
+    """
     from app.db.models import Article
     from app.db.session import SessionLocal
 
@@ -204,6 +261,14 @@ def regenerate_article_summary(
     request: SummaryRegenerateRequest,
     db: Session = Depends(get_db),
 ):
+    """Queue summary regeneration for one article.
+
+    :param article_id: Article identifier.
+    :param request: Optional provider and model overrides.
+    :param db: Request-scoped session.
+    :returns: Queued task handle.
+    :rtype: SummaryResponse
+    """
     task = regenerate_summary.delay(
         str(article_id),
         request.provider,
@@ -218,6 +283,12 @@ def regenerate_article_summary(
 
 @router.get("/test-ollama")
 def test_ollama_connection(url: str | None = Query(None, max_length=500)):
+    """Check whether an Ollama endpoint is reachable and list its models.
+
+    :param url: Optional endpoint override.
+    :returns: Connectivity result with models and model availability.
+    :rtype: dict
+    """
     import httpx
 
     from app.config import get_settings
@@ -244,6 +315,12 @@ def test_ollama_connection(url: str | None = Query(None, max_length=500)):
 
 
 def _ollama_url(url: str | None) -> str:
+    """Resolve the Ollama base URL.
+
+    :param url: Optional explicit URL.
+    :returns: URL without a trailing slash.
+    :rtype: str
+    """
     from app.config import get_settings
 
     return (url or get_settings().ai.ollama_base_url).rstrip("/")
@@ -251,6 +328,12 @@ def _ollama_url(url: str | None) -> str:
 
 @router.get("/ollama/models")
 def list_ollama_models(url: str | None = Query(None, max_length=500)):
+    """List models exposed by an Ollama endpoint.
+
+    :param url: Optional endpoint override.
+    :returns: Model list or an error payload.
+    :rtype: dict
+    """
     import httpx
 
     base = _ollama_url(url)
@@ -266,6 +349,12 @@ def list_ollama_models(url: str | None = Query(None, max_length=500)):
 def list_opencode_models(
     url: str | None = Query(None, max_length=500),
 ):
+    """List models exposed by the OpenCode inference endpoint.
+
+    :param url: Optional endpoint override.
+    :returns: Model list or an error payload.
+    :rtype: dict
+    """
     import httpx
     import os
 
@@ -299,6 +388,13 @@ def pull_ollama_model(
     model: str = Query(..., min_length=1, max_length=200),
     url: str | None = Query(None, max_length=500),
 ):
+    """Ask Ollama to pull a model.
+
+    :param model: Model name to pull.
+    :param url: Optional endpoint override.
+    :returns: Result payload.
+    :rtype: dict
+    """
     import httpx
 
     base = _ollama_url(url)
@@ -319,6 +415,13 @@ def delete_ollama_model(
     model: str,
     url: str | None = Query(None, max_length=500),
 ):
+    """Ask Ollama to delete a local model.
+
+    :param model: Model name to delete.
+    :param url: Optional endpoint override.
+    :returns: Result payload.
+    :rtype: dict
+    """
     import httpx
 
     base = _ollama_url(url)
@@ -337,6 +440,11 @@ def delete_ollama_model(
 
 @router.get("/providers")
 def list_providers():
+    """Return the static provider and model catalogue.
+
+    :returns: Supported providers and defaults.
+    :rtype: dict
+    """
     return {
         "providers": [
             {"name": "openai", "models": ["gpt-4o", "gpt-4o-mini", "gpt-3.5-turbo"]},

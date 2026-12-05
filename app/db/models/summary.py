@@ -1,3 +1,5 @@
+"""Article summaries and per-user category preferences."""
+
 from sqlalchemy import JSON, ForeignKey, Index, String, Text, UniqueConstraint
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
@@ -5,6 +7,11 @@ from app.db.base import Base, TimestampMixin, UUIDMixin
 
 
 class Summary(Base, UUIDMixin, TimestampMixin):
+    """AI-generated summary for an article and model.
+
+    Multiple rows per article are possible; no uniqueness is enforced.
+    """
+
     __tablename__ = "summaries"
 
     article_id: Mapped[str] = mapped_column(
@@ -25,10 +32,16 @@ class Summary(Base, UUIDMixin, TimestampMixin):
     __table_args__ = (Index("ix_summaries_article_provider", "article_id", "model_provider"),)
 
     def __repr__(self) -> str:
+        """Return a compact debug representation."""
         return f"<Summary(id={self.id}, article={self.article_id}, provider={self.model_provider})>"
 
 
 class UserPreference(Base, UUIDMixin, TimestampMixin):
+    """Per-user category weight used by the feed and summarization filter.
+
+    ``(user_id, category_id)`` is unique.
+    """
+
     __tablename__ = "user_preferences"
 
     user_id: Mapped[str] = mapped_column(String(255), nullable=False, index=True)
@@ -46,4 +59,5 @@ class UserPreference(Base, UUIDMixin, TimestampMixin):
     )
 
     def __repr__(self) -> str:
+        """Return a compact debug representation."""
         return f"<UserPreference(user={self.user_id}, category={self.category_id}, weight={self.weight})>"

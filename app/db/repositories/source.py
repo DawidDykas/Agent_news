@@ -1,3 +1,5 @@
+"""Source queries and fetch-health updates."""
+
 from sqlalchemy import func, or_, select
 from sqlalchemy.orm import Session
 
@@ -6,7 +8,10 @@ from app.db.repositories.base import BaseRepository
 
 
 class SourceRepository(BaseRepository[Source]):
+    """Data access helpers for news sources."""
+
     def __init__(self, session: Session) -> None:
+        """Bind the repository to a session."""
         super().__init__(session, Source)
 
     def list_with_filters(
@@ -21,6 +26,19 @@ class SourceRepository(BaseRepository[Source]):
         category: str | None = None,
         order_by: str | None = None,
     ) -> tuple[list[Source], int]:
+        """Return one page of sources and the total count.
+
+        :param offset: Number of rows to skip.
+        :param limit: Maximum rows to return.
+        :param is_active: Optional active-state filter mapped to ``status``.
+        :param source_type: Optional protocol filter.
+        :param status: Optional status filter.
+        :param search: Optional case-insensitive name or URL fragment.
+        :param category: Optional source category filter.
+        :param order_by: Optional column name; defaults to creation time.
+        :returns: Tuple ``(items, total)``.
+        :rtype: tuple[list[Source], int]
+        """
         stmt = select(Source)
 
         if is_active is not None:
@@ -60,6 +78,12 @@ class SourceRepository(BaseRepository[Source]):
         return items, total
 
     def get_due_sources(self, limit: int = 100) -> list[Source]:
+        """Return active sources whose fetch interval has elapsed.
+
+        :param limit: Maximum sources to return.
+        :returns: Due sources, never-fetched first.
+        :rtype: list[Source]
+        """
         stmt = (
             select(Source)
             .where(
@@ -82,6 +106,13 @@ class SourceRepository(BaseRepository[Source]):
         return list(self.session.execute(stmt).scalars().all())
 
     def increment_failure(self, source_id: str, error: str) -> Source | None:
+        """Record a failed fetch and move the source to error after the threshold.
+
+        :param source_id: Source identifier.
+        :param error: Error message to persist.
+        :returns: Updated source or ``None`` when missing.
+        :rtype: Source | None
+        """
         source = self.get(source_id)
         if source:
             source.consecutive_failures += 1
@@ -92,6 +123,12 @@ class SourceRepository(BaseRepository[Source]):
         return source
 
     def record_success(self, source_id: str) -> Source | None:
+        """Reset failure counters and mark the source active.
+
+        :param source_id: Source identifier.
+        :returns: Updated source or ``None`` when missing.
+        :rtype: Source | None
+        """
         source = self.get(source_id)
         if source:
             source.consecutive_failures = 0
@@ -102,6 +139,12 @@ class SourceRepository(BaseRepository[Source]):
         return source
 
     def update_last_fetched(self, source_id: str) -> Source | None:
+        """Stamp the source with the current fetch time.
+
+        :param source_id: Source identifier.
+        :returns: Updated source or ``None`` when missing.
+        :rtype: Source | None
+        """
         source = self.get(source_id)
         if source:
             source.last_fetched_at = func.now()

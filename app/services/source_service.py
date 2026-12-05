@@ -1,3 +1,5 @@
+"""Source CRUD, toggling and connectivity validation."""
+
 from uuid import UUID
 
 from sqlalchemy.orm import Session
@@ -17,7 +19,10 @@ from app.schemas.source import (
 
 
 class SourceService:
+    """Coordinate source queries, validation and fetch settings."""
+
     def __init__(self, session: Session) -> None:
+        """Bind the service to a session and source repository."""
         self.session = session
         self.repo = SourceRepository(session)
 
@@ -33,6 +38,19 @@ class SourceService:
         category: str | None = None,
         order_by: str | None = None,
     ) -> Page[SourceListItem]:
+        """Return one page of sources with optional filters.
+
+        :param limit: Maximum rows to return.
+        :param offset: Number of rows to skip.
+        :param is_active: Optional active-state filter.
+        :param source_type: Optional protocol filter.
+        :param status: Optional status filter.
+        :param search: Optional case-insensitive name or URL fragment.
+        :param category: Optional category filter.
+        :param order_by: Optional column name.
+        :returns: Page of source list items.
+        :rtype: Page[SourceListItem]
+        """
         items, total = self.repo.list_with_filters(
             offset=offset,
             limit=limit,
@@ -64,16 +82,37 @@ class SourceService:
         return Page(items=schema_items, total=total, limit=limit, offset=offset)
 
     def get_source(self, source_id: UUID) -> Source:
+        """Fetch a source or raise when it does not exist.
+
+        :param source_id: Source identifier.
+        :returns: Source instance.
+        :rtype: Source
+        :raises NotFoundError: If the source is missing.
+        """
         source = self.repo.get(source_id)
         if not source:
             raise NotFoundError("Source", source_id)
         return source
 
     def get_source_read(self, source_id: UUID) -> SourceRead:
+        """Fetch a source as a response schema.
+
+        :param source_id: Source identifier.
+        :returns: Serialized source.
+        :rtype: SourceRead
+        :raises NotFoundError: If the source is missing.
+        """
         source = self.get_source(source_id)
         return SourceRead.model_validate(source)
 
     def create_source(self, data: SourceCreate) -> SourceRead:
+        """Create and commit a source after checking URL uniqueness.
+
+        :param data: Source creation payload.
+        :returns: Persisted source.
+        :rtype: SourceRead
+        :raises ConflictError: If the URL is already used.
+        """
         existing = self.repo.get_by(url=str(data.url))
         if existing:
             raise ConflictError(
@@ -94,6 +133,15 @@ class SourceService:
         return SourceRead.model_validate(source)
 
     def update_source(self, source_id: UUID, data: SourceUpdate) -> SourceRead:
+        """Update a source after checking URL uniqueness.
+
+        :param source_id: Source identifier.
+        :param data: Partial update payload.
+        :returns: Updated source.
+        :rtype: SourceRead
+        :raises NotFoundError: If the source is missing.
+        :raises ConflictError: If the new URL is already used.
+        """
         source = self.get_source(source_id)
 
         if data.url and str(data.url) != source.url:
@@ -112,11 +160,23 @@ class SourceService:
         return SourceRead.model_validate(updated)
 
     def delete_source(self, source_id: UUID) -> None:
+        """Delete a source and commit.
+
+        :param source_id: Source identifier.
+        :raises NotFoundError: If the source is missing.
+        """
         source = self.get_source(source_id)
         self.repo.delete(source)
         self.session.commit()
 
     def toggle_source(self, source_id: UUID) -> SourceRead:
+        """Switch a source between active and inactive and commit.
+
+        :param source_id: Source identifier.
+        :returns: Updated source.
+        :rtype: SourceRead
+        :raises NotFoundError: If the source is missing.
+        """
         source = self.get_source(source_id)
         new_status = (
             SourceStatus.INACTIVE if source.status == SourceStatus.ACTIVE else SourceStatus.ACTIVE
@@ -126,6 +186,12 @@ class SourceService:
         return SourceRead.model_validate(updated)
 
     def validate_source(self, request: SourceTestRequest) -> SourceTestResult:
+        """Probe a source URL without persisting anything.
+
+        :param request: URL plus optional custom headers.
+        :returns: Connectivity result with status, content type and preview.
+        :rtype: SourceTestResult
+        """
         import httpx
 
         try:

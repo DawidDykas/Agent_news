@@ -1,3 +1,5 @@
+"""Classification, summarization, category-report and e-mail tasks."""
+
 import asyncio
 import logging
 import time
@@ -23,6 +25,12 @@ SUMMARY_LOCK_TTL_SECONDS = 1800
 
 
 def _article_lock(article_id: str):
+    """Acquire the Redis lock that prevents duplicate article processing.
+
+    :param article_id: Article identifier.
+    :returns: Redis client, lock key and acquisition flag.
+    :rtype: tuple
+    """
     import redis
 
     client = redis.Redis.from_url(str(get_settings().redis.url), decode_responses=True)
@@ -32,6 +40,13 @@ def _article_lock(article_id: str):
 
 
 def _summary_lock(period: str, force: bool = False):
+    """Acquire the Redis lock for category-summary generation.
+
+    :param period: Summary window such as ``24h`` or ``7d``.
+    :param force: Use a separate lock scope for manual runs.
+    :returns: Redis client, lock key and acquisition flag.
+    :rtype: tuple
+    """
     import redis
 
     client = redis.Redis.from_url(str(get_settings().redis.url), decode_responses=True)
@@ -42,6 +57,11 @@ def _summary_lock(period: str, force: bool = False):
 
 
 def _classification_lock():
+    """Acquire the Redis lock for title classification.
+
+    :returns: Redis client, lock key and acquisition flag.
+    :rtype: tuple
+    """
     import redis
 
     client = redis.Redis.from_url(str(get_settings().redis.url), decode_responses=True)
@@ -59,6 +79,13 @@ def _classification_lock():
     retry_kwargs={"max_retries": 3},
 )
 def process_article(self, article_id: str, force: bool = False) -> dict[str, Any]:
+    """Celery task that summarizes one article after acquiring its lock.
+
+    :param article_id: Article identifier.
+    :param force: Reprocess even when a summary already exists.
+    :returns: Task result payload.
+    :rtype: dict
+    """
     client, lock_key, acquired = _article_lock(article_id)
     if not acquired:
         return {"status": "skipped", "reason": "already queued", "article_id": article_id}
@@ -69,6 +96,14 @@ def process_article(self, article_id: str, force: bool = False) -> dict[str, Any
 
 
 async def _process_article_async(article_id: str, force: bool = False) -> dict[str, Any]:
+    """Classify, filter by preferences and summarize one article.
+
+    :param article_id: Article identifier.
+    :param force: Reprocess even when a summary already exists.
+    :returns: Processing result payload.
+    :rtype: dict
+    :raises ValueError: If the article does not exist.
+    """
     start_time = time.time()
     db = SessionLocal()
 
@@ -205,6 +240,12 @@ async def _process_article_async(article_id: str, force: bool = False) -> dict[s
 
 
 async def _classify_pending_titles(limit: int) -> int:
+    """Classify titles for articles that have no classification timestamp.
+
+    :param limit: Maximum articles to classify.
+    :returns: Number of articles classified.
+    :rtype: int
+    """
     db = SessionLocal()
     classified = 0
 
@@ -281,6 +322,12 @@ async def _classify_pending_titles(limit: int) -> int:
 
 @celery_app.task(name="app.workers.tasks.ai.process_unprocessed")
 def process_unprocessed_articles(limit: int = 50) -> dict[str, Any]:
+    """Classify pending titles and queue summarization for preferred articles.
+
+    :param limit: Maximum articles to classify and queue.
+    :returns: Batch result payload.
+    :rtype: dict
+    """
     client, lock_key, lock_acquired = _classification_lock()
     try:
         classified = asyncio.run(_classify_pending_titles(limit)) if lock_acquired else 0
@@ -358,6 +405,13 @@ def process_unprocessed_articles(limit: int = 50) -> dict[str, Any]:
 
 @celery_app.task(name="app.workers.tasks.ai.generate_category_summaries")
 def generate_category_summaries(period: str = "24h", force: bool = False) -> dict[str, Any]:
+    """Celery task generating per-category and aggregate summaries.
+
+    :param period: Summary window such as ``24h`` or ``7d``.
+    :param force: Regenerate even when the article set is unchanged.
+    :returns: Generation result payload.
+    :rtype: dict
+    """
     client, lock_key, acquired = _summary_lock(period, force=force)
     if not acquired:
         return {"status": "skipped", "reason": "already queued", "period": period}
@@ -372,6 +426,13 @@ def generate_category_summaries(period: str = "24h", force: bool = False) -> dic
 async def _generate_category_summaries_async(
     period: str, force: bool = False
 ) -> dict[str, Any]:
+    """Build category summaries and a weighted aggregate report.
+
+    :param period: Summary window such as ``24h`` or ``7d``.
+    :param force: Regenerate even when the article set is unchanged.
+    :returns: Generation result payload.
+    :rtype: dict
+    """
     db = SessionLocal()
     try:
         settings = get_settings()
@@ -509,6 +570,14 @@ async def _generate_category_summaries_async(
 
 @celery_app.task(name="app.workers.tasks.ai.send_report_email")
 def send_report_email(recipient: str | None = None, period: str = "24h") -> dict[str, Any]:
+    """Render and send the e-mail report for one period.
+
+    :param recipient: Optional recipient override.
+    :param period: Summary window such as ``24h`` or ``7d``.
+    :returns: Delivery result payload.
+    :rtype: dict
+    :raises ValueError: If no recipient is configured.
+    """
     from email.message import EmailMessage
     import smtplib
 
@@ -553,6 +622,11 @@ def send_report_email(recipient: str | None = None, period: str = "24h") -> dict
 
 @celery_app.task(name="app.workers.tasks.ai.send_due_reports")
 def send_due_reports() -> dict[str, Any]:
+    """Queue report generation and delivery for schedules that are due.
+
+    :returns: Queue result payload.
+    :rtype: dict
+    """
     from datetime import UTC, datetime, timedelta
     db = SessionLocal()
     try:
@@ -583,6 +657,11 @@ def send_due_reports() -> dict[str, Any]:
 
 @celery_app.task(name="app.workers.tasks.ai.generate_scheduled_summaries")
 def generate_scheduled_summaries() -> dict[str, Any]:
+    """Queue summaries when the UI schedule is enabled and due.
+
+    :returns: Scheduling result payload.
+    :rtype: dict
+    """
     from datetime import UTC, datetime, timedelta
 
     db = SessionLocal()
@@ -611,12 +690,29 @@ def generate_scheduled_summaries() -> dict[str, Any]:
 
 @celery_app.task(name="app.workers.tasks.ai.regenerate_summary")
 def regenerate_summary(article_id: str, provider: str = None, model: str = None) -> dict[str, Any]:
+    """Celery task regenerating one article summary.
+
+    :param article_id: Article identifier.
+    :param provider: Optional provider override.
+    :param model: Optional model override.
+    :returns: Regeneration result payload.
+    :rtype: dict
+    """
     return asyncio.run(_regenerate_summary_async(article_id, provider, model))
 
 
 async def _regenerate_summary_async(
     article_id: str, provider: str = None, model: str = None,
 ) -> dict[str, Any]:
+    """Regenerate and persist a summary for one article.
+
+    :param article_id: Article identifier.
+    :param provider: Optional provider override.
+    :param model: Optional model override.
+    :returns: Regeneration result payload.
+    :rtype: dict
+    :raises ValueError: If the article does not exist.
+    """
     db = SessionLocal()
     try:
         article = db.execute(select(Article).where(Article.id == article_id)).scalar_one_or_none()

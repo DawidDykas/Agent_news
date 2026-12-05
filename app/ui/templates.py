@@ -1,3 +1,5 @@
+"""Shared Jinja2 template environment."""
+
 from fastapi.templating import Jinja2Templates
 from pathlib import Path
 

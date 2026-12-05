@@ -1,3 +1,5 @@
+"""Schemas for source management and source testing."""
+
 from datetime import datetime
 from uuid import UUID
 
@@ -8,6 +10,8 @@ from app.schemas.common import BaseSchema, TimestampMixin
 
 
 class SourceBase(BaseSchema):
+    """Shared source fields."""
+
     name: str = Field(..., min_length=1, max_length=255)
     url: HttpUrl
     source_type: SourceType = SourceType.RSS
@@ -18,15 +22,26 @@ class SourceBase(BaseSchema):
 
 
 class SourceCreate(SourceBase):
+    """Payload for creating a source."""
+
     @field_validator("url")
     @classmethod
     def validate_url(cls, v: HttpUrl) -> HttpUrl:
+        """Reject non-HTTP(S) URLs.
+
+        :param v: Parsed URL.
+        :returns: The unchanged URL.
+        :rtype: HttpUrl
+        :raises ValueError: If the scheme is not HTTP or HTTPS.
+        """
         if v.scheme not in ("http", "https"):
             raise ValueError("URL must be http or https")
         return v
 
 
 class SourceUpdate(BaseSchema):
+    """Partial source update payload."""
+
     name: str | None = Field(None, min_length=1, max_length=255)
     url: HttpUrl | None = None
     source_type: SourceType | None = None
@@ -38,6 +53,8 @@ class SourceUpdate(BaseSchema):
 
 
 class SourceRead(SourceBase, TimestampMixin):
+    """Persisted source with fetch-health fields."""
+
     id: UUID
     status: SourceStatus
     last_fetched_at: datetime | None = None
@@ -48,6 +65,8 @@ class SourceRead(SourceBase, TimestampMixin):
 
 
 class SourceListItem(BaseSchema):
+    """Compact source row for listings."""
+
     id: UUID
     name: str
     url: str
@@ -62,6 +81,8 @@ class SourceListItem(BaseSchema):
 
 
 class SourceTestRequest(BaseSchema):
+    """Payload for testing a source URL."""
+
     url: HttpUrl
     source_type: SourceType = SourceType.RSS
     headers: dict | None = None
@@ -69,6 +90,8 @@ class SourceTestRequest(BaseSchema):
 
 
 class SourceTestResult(BaseSchema):
+    """Result of a source connectivity test."""
+
     success: bool
     status_code: int | None = None
     content_type: str | None = None

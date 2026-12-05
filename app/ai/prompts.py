@@ -1,3 +1,5 @@
+"""Prompt templates used by the classification and summarization chains."""
+
 from langchain_core.prompts import ChatPromptTemplate
 
 CLASSIFICATION_SYSTEM = """You are an expert at categorizing news articles.

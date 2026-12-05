@@ -1,3 +1,5 @@
+"""Category queries used by classification and the UI."""
+
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
@@ -6,7 +8,10 @@ from app.db.repositories.base import BaseRepository
 
 
 class CategoryRepository(BaseRepository[Category]):
+    """Data access helpers for categories."""
+
     def __init__(self, session: Session) -> None:
+        """Bind the repository to a session."""
         super().__init__(session, Category)
 
     def list_with_filters(
@@ -18,6 +23,16 @@ class CategoryRepository(BaseRepository[Category]):
         search: str | None = None,
         order_by: str | None = None,
     ) -> tuple[list[Category], int]:
+        """Return one page of categories and the total count.
+
+        :param offset: Number of rows to skip.
+        :param limit: Maximum rows to return.
+        :param is_active: Optional active-state filter.
+        :param search: Optional case-insensitive name fragment.
+        :param order_by: Optional column name; defaults to name.
+        :returns: Tuple ``(items, total)``.
+        :rtype: tuple[list[Category], int]
+        """
         stmt = select(Category)
 
         if is_active is not None:
@@ -34,8 +49,19 @@ class CategoryRepository(BaseRepository[Category]):
         return self.paginate(offset=offset, limit=limit, order_by=order_column)
 
     def get_by_name(self, name: str) -> Category | None:
+        """Fetch a category by exact name.
+
+        :param name: Category name.
+        :returns: Category or ``None``.
+        :rtype: Category | None
+        """
         stmt = select(Category).where(Category.name == name)
         return self.session.execute(stmt).scalar_one_or_none()
 
     def get_default_categories(self) -> list[Category]:
+        """Return active categories ordered by name.
+
+        :returns: Active categories.
+        :rtype: list[Category]
+        """
         return self.list(is_active=True, order_by=Category.name)

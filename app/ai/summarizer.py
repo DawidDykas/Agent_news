@@ -1,3 +1,5 @@
+"""Map-reduce article summarization with JSON validation and language review."""
+
 from typing import TYPE_CHECKING
 import json
 import logging
@@ -27,18 +29,33 @@ if TYPE_CHECKING:
 
 
 class SummaryResult(BaseModel):
+    """Validated summary payload returned by the language model.
+
+    :param summary: Summary text with at least four sentences.
+    :param key_points: Between one and five key points.
+    :param sentiment: One of ``positive``, ``negative`` or ``neutral``.
+    """
+
     summary: str = Field(description="Streszczenie zawierające co najmniej 4 pełne zdania")
     key_points: list[str] = Field(min_length=1, max_length=5, description="Kluczowe punkty")
     sentiment: str = Field(pattern="^(positive|negative|neutral)$", description="Sentyment")
 
 
 class Summarizer:
+    """Generate summaries through direct, map-reduce, review and extractive paths.
+
+    :param provider: Optional provider override.
+    :param model: Optional model override.
+    :param language: Optional output language override (``en``, ``pl`` or ``zh``).
+    """
+
     def __init__(
         self,
         provider: str | None = None,
         model: str | None = None,
         language: str | None = None,
     ) -> None:
+        """Initialize the summarizer, prompt chain and text splitter."""
         self.settings = get_settings()
         self.provider = provider or self.settings.ai.default_provider
         self.model = model or self.settings.ai.default_model
@@ -61,6 +78,11 @@ class Summarizer:
 
     @property
     def language(self) -> str:
+        """Return the human-readable output language expected by the prompts.
+
+        :returns: Language name such as ``English`` or ``Polish``.
+        :rtype: str
+        """
         return {"en": "English", "pl": "Polish", "zh": "Chinese"}.get(
             self.requested_language or self.settings.ai.summary_language,
             "English",
@@ -71,6 +93,14 @@ class Summarizer:
         title: str,
         content: str,
     ) -> dict:
+        """Summarize an article, choosing direct or map-reduce processing by length.
+
+        :param title: Article title; required.
+        :param content: Article body; the title is used when empty.
+        :returns: Validated dictionary with ``summary``, ``key_points`` and ``sentiment``.
+        :rtype: dict
+        :raises ValueError: If the title is empty or no valid summary can be produced.
+        """
         title = self._clean_input(title)
         content = self._clean_input(content)
         if not title:
@@ -88,6 +118,14 @@ class Summarizer:
         content: str,
         min_sentences: int = 4,
     ) -> dict:
+        """Summarize a short article in one pass, retrying and falling back to extraction.
+
+        :param title: Article title.
+        :param content: Article body up to 3000 characters.
+        :param min_sentences: Minimum sentence count for the result.
+        :returns: Validated summary dictionary.
+        :rtype: dict
+        """
         prompt = summarization_prompt | self.llm
         for attempt, input_content in enumerate((content, content[:1800])):
             result = await prompt.ainvoke(
@@ -119,6 +157,14 @@ class Summarizer:
             return self._extractive_fallback(title, content)
 
     async def _summarize_map_reduce(self, title: str, content: str) -> dict:
+        """Split long content into chunks, summarize each, then combine the results.
+
+        :param title: Article title.
+        :param content: Article body longer than 3000 characters.
+        :returns: Validated summary dictionary.
+        :rtype: dict
+        :raises ValueError: If both combine attempts return invalid JSON.
+        """
         chunks = self.text_splitter.split_text(content)
         chunk_summaries = []
 
@@ -149,6 +195,14 @@ class Summarizer:
                     raise
 
     def _parse_result(self, text: str, min_sentences: int = 4) -> dict:
+        """Parse and validate a model response.
+
+        :param text: Raw model output.
+        :param min_sentences: Minimum sentence count for the summary.
+        :returns: Validated summary dictionary.
+        :rtype: dict
+        :raises ValueError: If the JSON is invalid or the summary is too short.
+        """
         try:
             cleaned = self._clean_json_response(text)
             parsed = json.loads(cleaned)
@@ -168,6 +222,12 @@ class Summarizer:
 
     @staticmethod
     def _sentence_count(summary: str) -> int:
+        """Count sentences using terminal punctuation.
+
+        :param summary: Text to inspect.
+        :returns: Number of non-empty sentence fragments.
+        :rtype: int
+        """
         return len(
             [
                 sentence
@@ -178,6 +238,12 @@ class Summarizer:
 
     @staticmethod
     def _clean_input(value: object) -> str:
+        """Strip HTML and collapse whitespace in an input value.
+
+        :param value: Raw value; non-strings become an empty string.
+        :returns: Normalized text.
+        :rtype: str
+        """
         if not isinstance(value, str):
             return ""
         text = BeautifulSoup(value, "html.parser").get_text(" ", strip=True)
@@ -185,6 +251,13 @@ class Summarizer:
 
     @staticmethod
     def _coerce_summary_payload(payload: object) -> dict:
+        """Normalize loosely shaped model payloads into the expected keys.
+
+        :param payload: Decoded JSON value.
+        :returns: Dictionary with ``summary``, ``key_points`` and ``sentiment``.
+        :rtype: dict
+        :raises TypeError: If the payload is not a dictionary.
+        """
         if not isinstance(payload, dict):
             raise TypeError("Summary response must be an object")
 
@@ -216,7 +289,13 @@ class Summarizer:
         }
 
     async def _polish_result(self, result: dict, min_sentences: int = 4) -> dict:
-        """Run a separate language-editing pass without risking a valid result."""
+        """Polish a valid result with a second language-editing pass.
+
+        :param result: Previously validated summary payload.
+        :param min_sentences: Minimum sentence count for the reviewed summary.
+        :returns: Reviewed summary, or the original result when review fails.
+        :rtype: dict
+        """
         try:
             response = await (polish_review_prompt | self.llm).ainvoke(
                 {
@@ -231,6 +310,13 @@ class Summarizer:
 
     @staticmethod
     def _extractive_fallback(title: str, content: str) -> dict:
+        """Build a neutral summary from the first sentences of the content.
+
+        :param title: Article title used when no sentence is usable.
+        :param content: Article body.
+        :returns: Dictionary with summary, key points and neutral sentiment.
+        :rtype: dict
+        """
         sentences = [
             sentence.strip()
             for sentence in re.split(r"(?<=[.!?])\s+", re.sub(r"\s+", " ", content))
@@ -249,6 +335,13 @@ class Summarizer:
 
     @staticmethod
     def _clean_json_response(text: str) -> str:
+        """Strip code fences, extract the JSON object and remove trailing commas.
+
+        :param text: Raw model output.
+        :returns: Cleaned JSON text.
+        :rtype: str
+        :raises TypeError: If the response is not text.
+        """
         if not isinstance(text, str):
             raise TypeError("Summary response must be text")
         cleaned = text.strip()
@@ -267,6 +360,12 @@ class Summarizer:
 
     @staticmethod
     def _normalize_sentiment(value: object) -> str:
+        """Map free-form sentiment labels onto the three supported values.
+
+        :param value: Raw sentiment value.
+        :returns: ``positive``, ``negative`` or ``neutral``.
+        :rtype: str
+        """
         if not isinstance(value, str):
             return "neutral"
         sentiment = value.strip().lower()
@@ -281,6 +380,13 @@ class Summarizer:
         return "neutral"
 
     async def extract_key_points(self, title: str, content: str) -> list[str]:
+        """Extract key points from an article using the dedicated prompt.
+
+        :param title: Article title.
+        :param content: Article body; truncated to 8000 characters.
+        :returns: Key points parsed from the model response; empty on invalid JSON.
+        :rtype: list[str]
+        """
         result = await (key_points_prompt | self.llm).ainvoke(
             {
                 "title": title,
@@ -296,6 +402,13 @@ class Summarizer:
             return []
 
     async def analyze_sentiment(self, title: str, content: str) -> str:
+        """Classify article sentiment using the dedicated prompt.
+
+        :param title: Article title.
+        :param content: Article body; truncated to 8000 characters.
+        :returns: ``positive``, ``negative`` or ``neutral``.
+        :rtype: str
+        """
         result = await (sentiment_prompt | self.llm).ainvoke(
             {
                 "title": title,
@@ -316,6 +429,16 @@ async def summarize_article(
     model: str | None = None,
     language: str | None = None,
 ) -> dict:
+    """Summarize an article using a short-lived summarizer instance.
+
+    :param title: Article title.
+    :param content: Article body.
+    :param provider: Optional provider override.
+    :param model: Optional model override.
+    :param language: Optional output language override.
+    :returns: Validated summary dictionary.
+    :rtype: dict
+    """
     summarizer = Summarizer(provider=provider, model=model, language=language)
     return await summarizer.summarize(title, content)
 
@@ -327,6 +450,16 @@ async def extract_key_points(
     model: str | None = None,
     language: str | None = None,
 ) -> list[str]:
+    """Extract key points using a short-lived summarizer instance.
+
+    :param title: Article title.
+    :param content: Article body.
+    :param provider: Optional provider override.
+    :param model: Optional model override.
+    :param language: Optional output language override.
+    :returns: Key points parsed from the model response.
+    :rtype: list[str]
+    """
     summarizer = Summarizer(provider=provider, model=model, language=language)
     return await summarizer.extract_key_points(title, content)
 
@@ -338,5 +471,15 @@ async def analyze_sentiment(
     model: str | None = None,
     language: str | None = None,
 ) -> str:
+    """Classify sentiment using a short-lived summarizer instance.
+
+    :param title: Article title.
+    :param content: Article body.
+    :param provider: Optional provider override.
+    :param model: Optional model override.
+    :param language: Optional output language override.
+    :returns: ``positive``, ``negative`` or ``neutral``.
+    :rtype: str
+    """
     summarizer = Summarizer(provider=provider, model=model, language=language)
     return await summarizer.analyze_sentiment(title, content)

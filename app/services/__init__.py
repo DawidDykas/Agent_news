@@ -1,3 +1,5 @@
+"""Application services coordinating repositories and business rules."""
+
 from app.services.alert_service import AlertService
 from app.services.article_service import ArticleService
 from app.services.category_service import CategoryService

@@ -1,3 +1,5 @@
+"""Category taxonomy model."""
+
 from sqlalchemy import JSON, DateTime, String, Text
 from datetime import datetime
 from sqlalchemy.orm import Mapped, mapped_column, relationship
@@ -6,6 +8,8 @@ from app.db.base import Base, TimestampMixin, UUIDMixin
 
 
 class Category(Base, UUIDMixin, TimestampMixin):
+    """Taxonomy entry used for classification, preferences and summaries."""
+
     __tablename__ = "categories"
 
     name: Mapped[str] = mapped_column(String(100), unique=True, nullable=False, index=True)
@@ -26,4 +30,5 @@ class Category(Base, UUIDMixin, TimestampMixin):
     )
 
     def __repr__(self) -> str:
+        """Return a compact debug representation."""
         return f"<Category(id={self.id}, name={self.name})>"

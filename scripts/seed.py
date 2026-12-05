@@ -1,3 +1,5 @@
+"""Seed the database with the default article categories."""
+
 import sys
 from pathlib import Path
 
@@ -9,6 +11,10 @@ from app.services.category_service import CategoryService
 
 
 def main() -> None:
+    """Seed the database with the default article categories.
+
+    :raises SystemExit: If seeding fails; the transaction is rolled back first.
+    """
     get_settings()
 
     db = SessionLocal()

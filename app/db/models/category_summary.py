@@ -1,3 +1,5 @@
+"""Generated category and aggregate summary model."""
+
 from sqlalchemy import JSON, ForeignKey, Text, UniqueConstraint
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
@@ -5,6 +7,12 @@ from app.db.base import Base, TimestampMixin, UUIDMixin
 
 
 class CategorySummary(Base, UUIDMixin, TimestampMixin):
+    """Generated summary for one category and period.
+
+    A ``NULL`` category stores the aggregate report; PostgreSQL unique constraints
+    do not cover that row.
+    """
+
     __tablename__ = "category_summaries"
 
     category_id: Mapped[str | None] = mapped_column(

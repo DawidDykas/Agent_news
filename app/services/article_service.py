@@ -1,3 +1,5 @@
+"""Personalized feed and article detail queries."""
+
 from uuid import UUID
 
 from sqlalchemy import Select, func, select
@@ -10,7 +12,10 @@ from app.schemas.article import ArticleDetail, ArticleFeedItem
 
 
 class ArticleService:
+    """Build the personalized feed and fetch article details."""
+
     def __init__(self, session: Session) -> None:
+        """Bind the service to a session."""
         self.session = session
 
     def _build_feed_stmt(
@@ -20,6 +25,14 @@ class ArticleService:
         *,
         apply_preferences: bool,
     ) -> Select:
+        """Build the article query with optional preference and category filters.
+
+        :param preferred_category_ids: Categories preferred by the user.
+        :param category_id: Optional single-category filter.
+        :param apply_preferences: Whether to filter by preferred categories.
+        :returns: Ordered select statement.
+        :rtype: Select
+        """
         stmt = select(Article)
 
         if apply_preferences and preferred_category_ids:
@@ -44,6 +57,18 @@ class ArticleService:
         offset: int = 0,
         category_id: UUID | str | None = None,
     ) -> tuple[list[Article], int]:
+        """Return one page of feed articles and the total count.
+
+        If the preference-filtered feed is empty, the filter is dropped and all
+        articles are returned.
+
+        :param user_id: User identifier whose preferences are applied.
+        :param limit: Maximum rows to return.
+        :param offset: Number of rows to skip.
+        :param category_id: Optional category filter; invalid strings are ignored.
+        :returns: Tuple ``(items, total)``.
+        :rtype: tuple[list[Article], int]
+        """
         from app.db.repositories.preference import UserPreferenceRepository
 
         pref_repo = UserPreferenceRepository(self.session)
@@ -69,6 +94,12 @@ class ArticleService:
         return items, total
 
     def _to_feed_item(self, item: Article) -> ArticleFeedItem:
+        """Convert an article into a feed row with its latest summary.
+
+        :param item: Article instance.
+        :returns: Feed item payload.
+        :rtype: ArticleFeedItem
+        """
         latest_summary = item.summaries.order_by(Summary.created_at.desc()).first()
         return ArticleFeedItem(
             id=item.id,
@@ -91,6 +122,15 @@ class ArticleService:
         offset: int = 0,
         category_id: UUID | str | None = None,
     ) -> Page[ArticleFeedItem]:
+        """Return a paginated personalized feed.
+
+        :param user_id: User identifier whose preferences are applied.
+        :param limit: Maximum rows to return.
+        :param offset: Number of rows to skip.
+        :param category_id: Optional category filter.
+        :returns: Page of feed items.
+        :rtype: Page[ArticleFeedItem]
+        """
         items, total = self.get_feed_articles(
             user_id,
             limit=limit,
@@ -106,9 +146,22 @@ class ArticleService:
         )
 
     def get_by_id(self, article_id: UUID) -> Article | None:
+        """Fetch an article by identifier.
+
+        :param article_id: Article identifier.
+        :returns: Article or ``None``.
+        :rtype: Article | None
+        """
         return self.session.get(Article, article_id)
 
     def get_article_detail(self, article_id: UUID) -> ArticleDetail:
+        """Fetch an article with full content.
+
+        :param article_id: Article identifier.
+        :returns: Article detail payload.
+        :rtype: ArticleDetail
+        :raises NotFoundError: If the article is missing.
+        """
         article = self.get_by_id(article_id)
         if article is None:
             raise NotFoundError("Article", str(article_id))
@@ -122,6 +175,11 @@ class ArticleService:
         )
 
     def delete_article(self, article_id: UUID) -> None:
+        """Delete an article and commit.
+
+        :param article_id: Article identifier.
+        :raises NotFoundError: If the article is missing.
+        """
         article = self.get_by_id(article_id)
         if article is None:
             raise NotFoundError("Article", str(article_id))
