@@ -22,6 +22,7 @@ from app.api.v1.routes import (
 )
 from app.config import get_settings
 from app.logging import setup_logging
+from app.ui.csrf import CSRFMiddleware
 
 
 def add_routes_with_prefix(app: FastAPI, router, prefix: str) -> None:
@@ -78,6 +79,7 @@ def create_app() -> FastAPI:
         lifespan=lifespan,
     )
 
+    app.add_middleware(CSRFMiddleware)
     app.add_middleware(
         CORSMiddleware,
         allow_origins=["*"],

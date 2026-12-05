@@ -416,7 +416,11 @@
             if (document.getElementById('report-enabled-settings').checked) data.set('report_enabled', 'true');
             const result = document.getElementById('settings-result');
             try {
-                const response = await fetch('/settings/form', {method: 'POST', body: data});
+                const response = await fetch('/settings/form', {
+                    method: 'POST',
+                    body: data,
+                    headers: csrfHeaders(),
+                });
                 const payload = await response.json();
                 if (!response.ok) throw new Error(payload.detail || 'Nie udało się zapisać ustawień');
                 document.getElementById('default-provider').value = payload.settings.default_provider;
@@ -453,6 +457,7 @@
             const response = await fetch('/settings/provider', {
                 method: 'POST',
                 body: new URLSearchParams({provider, model, language}),
+                headers: csrfHeaders(),
             });
             const payload = await response.json();
             if (!response.ok || payload.verified !== true) {
@@ -490,6 +495,7 @@
             const response = await fetch('/settings/provider', {
                 method: 'POST',
                 body: new URLSearchParams({provider, model, language}),
+                headers: csrfHeaders(),
             });
             const payload = await response.json();
             if (!response.ok || payload.verified !== true) {

@@ -3,6 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="csrf-token" content="{{ csrf_token() }}">
     <title>{% block title %}Agent News{% endblock %}</title>
     <script src="https://cdn.tailwindcss.com"></script>
     <script src="https://unpkg.com/htmx.org@1.9.10"></script>
@@ -254,6 +255,14 @@
         function safeColor(value) {
             const color = String(value ?? '').trim();
             return /^#[0-9a-fA-F]{3,8}$/.test(color) ? color : '';
+        }
+
+        function csrfToken() {
+            return document.querySelector('meta[name="csrf-token"]')?.content || '';
+        }
+
+        function csrfHeaders(extra = {}) {
+            return { ...extra, 'X-CSRF-Token': csrfToken() };
         }
 
         const uiTranslations = {
@@ -1046,7 +1055,10 @@
             if (event.target.id !== 'ui-language') return;
             setUiLanguage(event.target.value);
             try {
-                const response = await fetch('/settings/language', { method: 'POST' });
+                const response = await fetch('/settings/language', {
+                    method: 'POST',
+                    headers: csrfHeaders(),
+                });
                 if (!response.ok) throw new Error('Nie udało się zapisać języka');
                 showToast(
                     event.target.value === 'pl'
@@ -1122,6 +1134,7 @@
         // Global HTMX config
         document.body.addEventListener('htmx:configRequest', (evt) => {
             evt.detail.headers['X-Requested-With'] = 'XMLHttpRequest';
+            evt.detail.headers['X-CSRF-Token'] = csrfToken();
         });
 
         // Show loading indicator
