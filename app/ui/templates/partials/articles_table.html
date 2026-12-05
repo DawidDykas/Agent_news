@@ -99,7 +99,7 @@
                         </svg>
                     </a>
                     <button
-                        onclick="processArticle('{{ article.id }}', this)"
+                        data-action="process-article" data-article-id="{{ article.id }}"
                         class="p-2 text-gray-500 hover:text-purple-600 hover:bg-purple-50 rounded-lg transition-colors"
                         title="Przetwórz AI"
                         >

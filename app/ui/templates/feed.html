@@ -120,7 +120,7 @@
                         Czytaj oryginał
                     </a>
                     <button
-                        onclick="processFeedArticle('{{ article.id }}', this)"
+                        data-action="process-feed-article" data-article-id="{{ article.id }}"
                         class="px-4 py-2 bg-purple-600 text-white rounded-lg font-medium hover:bg-purple-700 transition-colors text-sm flex items-center gap-2"
                         >
                         <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="2">
@@ -214,37 +214,5 @@
 {% endblock %}
 
 {% block scripts %}
-<script>
-    async function processFeedArticle(articleId, button) {
-        const original = button.textContent.trim();
-        button.disabled = true;
-        button.textContent = 'Kolejka...';
-        try {
-            const response = await fetch(`/api/v1/ai/process/${articleId}?force=true`, {method: 'POST'});
-            const data = await response.json();
-            if (!response.ok) throw new Error(data.detail || 'Nie można rozpocząć przetwarzania');
-            let status = 'PENDING';
-            while (['PENDING', 'STARTED', 'RETRY'].includes(status)) {
-                const taskResponse = await fetch(`/api/v1/ai/task/${data.task_id}`);
-                const task = await taskResponse.json();
-                status = task.status;
-                button.textContent = status === 'STARTED' ? 'Przetwarzanie...' : 'W kolejce...';
-                if (status === 'SUCCESS') {
-                    button.textContent = 'Gotowe';
-                    setTimeout(() => window.location.reload(), 500);
-                    return;
-                }
-                if (status === 'FAILURE') throw new Error(task.traceback || 'Przetwarzanie zakończone błędem');
-                await new Promise(resolve => setTimeout(resolve, 1000));
-            }
-        } catch (error) {
-            button.textContent = error.message;
-            setTimeout(() => {
-                button.textContent = original;
-                button.disabled = false;
-            }, 5000);
-        }
-    }
-
-</script>
+<script type="module" src="/static/js/pages/feed.js"></script>
 {% endblock %}

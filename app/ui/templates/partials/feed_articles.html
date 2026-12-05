@@ -82,7 +82,7 @@
                 Czytaj oryginał
             </a>
             <button
-                onclick="processFeedArticle('{{ article.id }}', this)"
+                data-action="process-feed-article" data-article-id="{{ article.id }}"
                 class="px-4 py-2 bg-purple-600 text-white rounded-lg font-medium hover:bg-purple-700 transition-colors text-sm flex items-center gap-2"
                 >
                 <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="2">
