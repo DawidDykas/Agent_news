@@ -102,3 +102,24 @@ def translate(context: dict[str, Any], text: str, **params: object) -> str:
     if params:
         return translated.format(**params)
     return translated
+
+
+def catalog_for(language: object) -> dict[str, str]:
+    """Return the translation catalogue for a language.
+
+    :param language: Candidate language code.
+    :returns: Source-to-translation mapping; empty for Polish.
+    :rtype: dict[str, str]
+    """
+    return dict(_catalog(normalize_language(language)))
+
+
+@pass_context
+def translation_catalog(context: dict[str, Any]) -> dict[str, str]:
+    """Jinja global exposing the catalogue to the client-side helper.
+
+    :param context: Jinja render context.
+    :returns: Catalogue for the active language.
+    :rtype: dict[str, str]
+    """
+    return catalog_for(context.get("lang"))
