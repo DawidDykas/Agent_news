@@ -6,6 +6,8 @@ from urllib.parse import urlparse
 from fastapi.templating import Jinja2Templates
 from jinja2 import pass_context
 
+from app.ui.i18n import translate
+
 templates = Jinja2Templates(directory=str(Path(__file__).parent.parent / "ui" / "templates"))
 
 
@@ -45,3 +47,4 @@ def csrf_token(context: dict) -> str:
 
 templates.env.filters["safe_url"] = safe_url
 templates.env.globals["csrf_token"] = csrf_token
+templates.env.globals["t"] = translate

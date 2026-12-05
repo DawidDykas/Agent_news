@@ -36,7 +36,7 @@
                     <button 
                         @click="sidebarOpen = false" 
                         class="lg:hidden p-2 rounded-md text-gray-500 hover:text-gray-700 hover:bg-gray-100"
-                        aria-label="Close sidebar"
+                        aria-label="{{ t('Close sidebar') }}"
                     >
                         <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="2">
                             <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" />
@@ -56,7 +56,7 @@
                         <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="2">
                             <path stroke-linecap="round" stroke-linejoin="round" d="M4 6a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2H6a2 2 0 01-2-2V6zM14 6a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2h-2a2 2 0 01-2-2V6zM4 16a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2H6a2 2 0 01-2-2v-2zM14 16a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2h-2a2 2 0 01-2-2v-2z" />
                         </svg>
-                        Przegląd
+                        {{ t('Przegląd') }}
                     </a>
                     <a href="/sources" 
                        class="flex items-center gap-3 px-3 py-2.5 rounded-lg text-gray-600 hover:text-gray-900 hover:bg-gray-100 transition-colors font-medium"
@@ -68,7 +68,7 @@
                         <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="2">
                             <path stroke-linecap="round" stroke-linejoin="round" d="M13.828 10.172a4 4 0 00-5.656 0l-4 4a4 4 0 105.656 5.656l4-4a4 4 0 000-5.656l-4-4a4 4 0 10-5.656 5.656l4 4a4 4 0 005.656-5.656l4-4a4 4 0 10-5.656-5.656l-4 4a4 4 0 000 5.656z" />
                         </svg>
-                        Źródła
+                        {{ t('Źródła') }}
                     </a>
                     <a href="/articles" 
                        class="flex items-center gap-3 px-3 py-2.5 rounded-lg text-gray-600 hover:text-gray-900 hover:bg-gray-100 transition-colors font-medium"
@@ -80,7 +80,7 @@
                         <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="2">
                             <path stroke-linecap="round" stroke-linejoin="round" d="M19 20H5a2 2 0 01-2-2V6a2 2 0 012-2h10a2 2 0 012 2v2m-2 4h6m-6 4H7" />
                         </svg>
-                        Artykuły
+                        {{ t('Artykuły') }}
                     </a>
                     <a href="/categories" 
                        class="flex items-center gap-3 px-3 py-2.5 rounded-lg text-gray-600 hover:text-gray-900 hover:bg-gray-100 transition-colors font-medium"
@@ -92,12 +92,12 @@
                         <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="2">
                             <path stroke-linecap="round" stroke-linejoin="round" d="M7 7h.01M7 3h5c.512 0 1.024.195 1.414.586l7 7a2 2 0 010 2.828l-7 7a2 2 0 01-2.828 0l-7-7A1.994 1.994 0 013 12V7a4 4 0 014-4z" />
                         </svg>
-                        Kategorie
+                        {{ t('Kategorie') }}
                     </a>
                     <a href="/summaries"
                        class="flex items-center gap-3 px-3 py-2.5 rounded-lg text-gray-600 hover:text-gray-900 hover:bg-gray-100 transition-colors font-medium">
                         <span class="w-5 text-center">▤</span>
-                        Podsumowania
+                        {{ t('Podsumowania') }}
                     </a>
                     <a href="/preferences" 
                        class="flex items-center gap-3 px-3 py-2.5 rounded-lg text-gray-600 hover:text-gray-900 hover:bg-gray-100 transition-colors font-medium"
@@ -109,7 +109,7 @@
                         <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="2">
                             <path stroke-linecap="round" stroke-linejoin="round" d="M12 9.75L15 7.5L18 15M4.5 9.75h15" />
                         </svg>
-                        Preferencje
+                        {{ t('Preferencje') }}
                     </a>
                     <a href="/settings" 
                        class="flex items-center gap-3 px-3 py-2.5 rounded-lg text-gray-600 hover:text-gray-900 hover:bg-gray-100 transition-colors font-medium"
@@ -118,7 +118,7 @@
                             <path stroke-linecap="round" stroke-linejoin="round" d="M10.325 4.317c.426-1.756 2.924-1.756 3.35 0a1.724 1.724 0 002.573 1.066c1.543-.94 3.31.826 2.37 2.37a1.724 1.724 0 001.065 2.572c1.756.426 1.756 2.924 0 3.35a1.724 1.724 0 00-1.066 2.573c.94 1.543-.826 3.31-2.37 2.37a1.724 1.724 0 00-2.572 1.065c-.426 1.756-2.924 1.756-3.35 0a1.724 1.724 0 00-2.573-1.066c-1.543.94-3.31-.826-2.37-2.37a1.724 1.724 0 00-1.065-2.572c-1.756-.426-1.756-2.924 0-3.35a1.724 1.724 0 001.066-2.573c-.94-1.543.826-3.31 2.37-2.37.996.608 2.296.07 2.572-1.065z" />
                             <path stroke-linecap="round" stroke-linejoin="round" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z" />
                         </svg>
-                        Ustawienia
+                        {{ t('Ustawienia') }}
                     </a>
                 </nav>
 
@@ -146,7 +146,7 @@
                         <button 
                             @click="sidebarOpen = true" 
                             class="lg:hidden p-2 rounded-md text-gray-500 hover:text-gray-700 hover:bg-gray-100"
-                            aria-label="Open sidebar"
+                            aria-label="{{ t('Open sidebar') }}"
                         >
                             <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="2">
                                 <path stroke-linecap="round" stroke-linejoin="round" d="M4 6h16M4 12h16M4 18h16" />
@@ -155,7 +155,7 @@
                         <h1 id="page-title" class="text-xl font-semibold text-gray-900 lg:hidden">Agent News</h1>
                     </div>
                     <div class="flex items-center gap-4">
-                        <select id="ui-language" class="px-2 py-1 text-sm border border-gray-300 rounded-lg" aria-label="Language">
+                        <select id="ui-language" class="px-2 py-1 text-sm border border-gray-300 rounded-lg" aria-label="{{ t('Language') }}">
                             <option value="en" {% if lang|default('en') == 'en' %}selected{% endif %}>English</option>
                             <option value="pl" {% if lang|default('en') == 'pl' %}selected{% endif %}>Polski</option>
                             <option value="zh" {% if lang|default('en') == 'zh' %}selected{% endif %}>中文</option>
@@ -164,7 +164,7 @@
                             type="button"
                             data-action="toggle-theme"
                             class="p-2 rounded-lg text-gray-600 hover:text-gray-900 hover:bg-gray-100"
-                            aria-label="Przełącz motyw">
+                            aria-label="{{ t('Przełącz motyw') }}">
                             <span id="theme-toggle-icon">☾</span>
                         </button>
                         <!-- User Menu -->
@@ -172,14 +172,14 @@
                             <button 
                                 @click="open = !open" 
                                 class="flex items-center gap-2 p-2 rounded-lg text-gray-600 hover:text-gray-900 hover:bg-gray-100 transition-colors"
-                                aria-label="User menu"
+                                aria-label="{{ t('User menu') }}"
                             >
                                 <div class="w-8 h-8 rounded-full bg-blue-100 flex items-center justify-center">
                                     <svg class="w-5 h-5 text-blue-600" fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="2">
                                         <path stroke-linecap="round" stroke-linejoin="round" d="M16 7a4 4 0 11-8 0 4 4 0 018 0zM12 14a7 7 0 00-7 7h18a7 7 0 00-7-7z" />
                                     </svg>
                                 </div>
-                                <span class="hidden sm:block text-sm font-medium text-gray-700">Użytkownik</span>
+                                <span class="hidden sm:block text-sm font-medium text-gray-700">{{ t('Użytkownik') }}</span>
                                 <svg class="w-4 h-4 text-gray-400" fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="2">
                                     <path stroke-linecap="round" stroke-linejoin="round" d="M19 9l-7 7-7-7" />
                                 </svg>
@@ -189,10 +189,10 @@
                                 @click.outside="open = false"
                                 class="absolute right-0 mt-2 w-48 bg-white rounded-lg shadow-lg border border-gray-200 py-1 z-50 animate-fade-in"
                             >
-                                <a href="#" class="block px-4 py-2 text-sm text-gray-700 hover:bg-gray-100">Profil</a>
-                                <a href="#" class="block px-4 py-2 text-sm text-gray-700 hover:bg-gray-100">Ustawienia</a>
+                                <a href="#" class="block px-4 py-2 text-sm text-gray-700 hover:bg-gray-100">{{ t('Profil') }}</a>
+                                <a href="#" class="block px-4 py-2 text-sm text-gray-700 hover:bg-gray-100">{{ t('Ustawienia') }}</a>
                                 <hr class="my-1 border-gray-200">
-                                <button class="w-full text-left px-4 py-2 text-sm text-red-600 hover:bg-gray-100">Wyloguj</button>
+                                <button class="w-full text-left px-4 py-2 text-sm text-red-600 hover:bg-gray-100">{{ t('Wyloguj') }}</button>
                             </div>
                         </div>
                     </div>
