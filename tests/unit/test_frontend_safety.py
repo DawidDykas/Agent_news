@@ -69,3 +69,10 @@ def test_no_jinja_safe_filter() -> None:
 def test_safe_url(value: object, expected: str) -> None:
     """Allow only absolute HTTP(S) URLs in rendered links."""
     assert safe_url(value) == expected
+
+
+def test_navigation_uses_full_page_loads() -> None:
+    """Keep page scripts executing by avoiding partial main-content swaps."""
+    base = (TEMPLATES / "base.html").read_text(encoding="utf-8")
+    assert 'hx-target="#main-content"' not in base
+    assert 'hx-select="#main-content"' not in base
