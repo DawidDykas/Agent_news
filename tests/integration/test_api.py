@@ -310,8 +310,8 @@ class TestCategoriesEndpoints:
         data = response.json()
         assert len(data) >= 9
         names = {c["name"] for c in data}
-        assert "Polityka" in names
-        assert "Technologia" in names
+        assert "Politics" in names
+        assert "Technology" in names
 
 
 class TestAIEndpoints:

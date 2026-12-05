@@ -288,6 +288,7 @@ The UI includes:
 - **Feed** — articles filtered by the current user's preferences.
 - **Articles** — article list, detail view, and processing status.
 - **Summaries** — generated category summaries.
+- **Alerts** — review and resolve system alerts.
 - **Settings** — AI provider/model, summary language, SMTP, report schedules,
   and processing options.
 
@@ -341,6 +342,21 @@ uv run uvicorn app.main:app --reload
 
 The application still needs the configured background services (database,
 Redis, and optionally Ollama/SMTP) to be reachable.
+
+### Frontend assets
+
+Templates live in `app/ui/templates`, translations in `app/ui/locales`, and
+browser code in `app/static/js`. Tailwind is compiled to
+`app/static/css/app.css`, which is committed:
+
+```bash
+npm ci
+npm run build      # rebuild app/static/css/app.css
+npm run lint:js    # node --check every module
+```
+
+HTMX and Alpine are vendored in `app/static/vendor`, so the UI makes no CDN
+requests at runtime.
 
 ### Tests
 
