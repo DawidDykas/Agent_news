@@ -1,12 +1,126 @@
-
+import enum
 import os
+from collections.abc import Callable
 
 from langchain_anthropic import ChatAnthropic
 from langchain_core.language_models import BaseChatModel
 from langchain_ollama import ChatOllama
 from langchain_openai import ChatOpenAI
 
-from app.config import get_settings
+from app.config import Settings, get_settings
+
+
+class LLMProvider(enum.StrEnum):
+    OPENAI = "openai"
+    ANTHROPIC = "anthropic"
+    OLLAMA = "ollama"
+    OPENCODE = "opencode"
+
+
+def _api_key_value(api_key: object) -> object:
+    return api_key.get_secret_value() if hasattr(api_key, "get_secret_value") else api_key
+
+
+def _build_openai(
+    settings: Settings,
+    model: str,
+    temperature: float,
+    max_tokens: int,
+    kwargs: dict,
+) -> BaseChatModel:
+    api_key = kwargs.get("api_key") or settings.ai.openai_api_key
+    if not api_key:
+        raise ValueError("OpenAI API key not configured")
+    return ChatOpenAI(
+        model=model,
+        temperature=temperature,
+        max_tokens=max_tokens,
+        api_key=_api_key_value(api_key),
+        **kwargs,
+    )
+
+
+def _build_anthropic(
+    settings: Settings,
+    model: str,
+    temperature: float,
+    max_tokens: int,
+    kwargs: dict,
+) -> BaseChatModel:
+    api_key = kwargs.get("api_key") or settings.ai.anthropic_api_key
+    if not api_key:
+        raise ValueError("Anthropic API key not configured")
+    return ChatAnthropic(
+        model=model,
+        temperature=temperature,
+        max_tokens=max_tokens,
+        api_key=_api_key_value(api_key),
+        **kwargs,
+    )
+
+
+def _build_ollama(
+    settings: Settings,
+    model: str,
+    temperature: float,
+    max_tokens: int,
+    kwargs: dict,
+) -> BaseChatModel:
+    base_url = kwargs.pop("base_url", None) or settings.ai.ollama_base_url
+    return ChatOllama(
+        model=model,
+        temperature=temperature,
+        num_predict=max_tokens,
+        repeat_penalty=1.1,
+        base_url=base_url,
+        **kwargs,
+    )
+
+
+def _build_opencode(
+    settings: Settings,
+    model: str,
+    temperature: float,
+    max_tokens: int,
+    kwargs: dict,
+) -> BaseChatModel:
+    api_key = (
+        kwargs.pop("api_key", None)
+        or settings.ai.opencode_api_key
+        or os.getenv("OPENCODE_API_KEY")
+    )
+    base_url = kwargs.pop("base_url", None) or settings.ai.opencode_base_url or os.getenv(
+        "OPENCODE_BASE_URL",
+    )
+    if not api_key:
+        raise ValueError("OpenCode API key not configured")
+    if not base_url:
+        raise ValueError("OpenCode base URL not configured")
+    reasoning_effort = kwargs.pop("reasoning_effort", None)
+    headers = dict(kwargs.pop("default_headers", None) or {})
+    headers.setdefault("x-opencode-session", kwargs.pop("session_id", "agent-news"))
+    headers.setdefault("User-Agent", "agent-news/1.0")
+    return ChatOpenAI(
+        model=model,
+        temperature=temperature,
+        max_tokens=max_tokens,
+        api_key=_api_key_value(api_key),
+        base_url=base_url.rstrip("/"),
+        reasoning_effort=(reasoning_effort or settings.ai.opencode_reasoning_effort),
+        default_headers=headers,
+        **kwargs,
+    )
+
+
+_PROVIDER_BUILDERS: dict[
+    LLMProvider,
+    Callable[[Settings, str, float, int, dict], BaseChatModel],
+] = {
+    LLMProvider.OPENAI: _build_openai,
+    LLMProvider.ANTHROPIC: _build_anthropic,
+    LLMProvider.OLLAMA: _build_ollama,
+    LLMProvider.OPENCODE: _build_opencode,
+}
 
 
 class LLMProviderFactory:
@@ -21,84 +135,26 @@ class LLMProviderFactory:
         max_tokens: int = 4000,
         **kwargs,
     ) -> BaseChatModel:
+        try:
+            provider_enum = LLMProvider(provider)
+        except (TypeError, ValueError) as exc:
+            raise ValueError(f"Unknown provider: {provider}") from exc
+
         reasoning_effort = kwargs.get("reasoning_effort")
-        cache_key = f"{provider}:{model}:{temperature}:{max_tokens}:{reasoning_effort}"
-        if provider != "ollama" and cache_key in cls._instances:
+        cache_key = f"{provider_enum.value}:{model}:{temperature}:{max_tokens}:{reasoning_effort}"
+        if provider_enum is not LLMProvider.OLLAMA and cache_key in cls._instances:
             return cls._instances[cache_key]
 
         settings = get_settings()
+        llm = _PROVIDER_BUILDERS[provider_enum](
+            settings,
+            model,
+            temperature,
+            max_tokens,
+            kwargs,
+        )
 
-        if provider == "openai":
-            api_key = kwargs.get("api_key") or settings.ai.openai_api_key
-            if not api_key:
-                raise ValueError("OpenAI API key not configured")
-            llm = ChatOpenAI(
-                model=model,
-                temperature=temperature,
-                max_tokens=max_tokens,
-                api_key=(
-                    api_key.get_secret_value() if hasattr(api_key, "get_secret_value") else api_key
-                ),
-                **kwargs,
-            )
-        elif provider == "anthropic":
-            api_key = kwargs.get("api_key") or settings.ai.anthropic_api_key
-            if not api_key:
-                raise ValueError("Anthropic API key not configured")
-            llm = ChatAnthropic(
-                model=model,
-                temperature=temperature,
-                max_tokens=max_tokens,
-                api_key=(
-                    api_key.get_secret_value() if hasattr(api_key, "get_secret_value") else api_key
-                ),
-                **kwargs,
-            )
-        elif provider == "ollama":
-            base_url = kwargs.pop("base_url", None) or settings.ai.ollama_base_url
-            llm = ChatOllama(
-                model=model,
-                temperature=temperature,
-                num_predict=max_tokens,
-                repeat_penalty=1.1,
-                base_url=base_url,
-                **kwargs,
-            )
-        elif provider == "opencode":
-            api_key = (
-                kwargs.pop("api_key", None)
-                or settings.ai.opencode_api_key
-                or os.getenv("OPENCODE_API_KEY")
-            )
-            base_url = kwargs.pop("base_url", None) or settings.ai.opencode_base_url or os.getenv(
-                "OPENCODE_BASE_URL",
-            )
-            if not api_key:
-                raise ValueError("OpenCode API key not configured")
-            if not base_url:
-                raise ValueError("OpenCode base URL not configured")
-            kwargs.pop("reasoning_effort", None)
-            headers = dict(kwargs.pop("default_headers", None) or {})
-            headers.setdefault("x-opencode-session", kwargs.pop("session_id", "agent-news"))
-            headers.setdefault("User-Agent", "agent-news/1.0")
-            llm = ChatOpenAI(
-                model=model,
-                temperature=temperature,
-                max_tokens=max_tokens,
-                api_key=(
-                    api_key.get_secret_value() if hasattr(api_key, "get_secret_value") else api_key
-                ),
-                base_url=base_url.rstrip("/"),
-                reasoning_effort=(
-                    reasoning_effort or settings.ai.opencode_reasoning_effort
-                ),
-                default_headers=headers,
-                **kwargs,
-            )
-        else:
-            raise ValueError(f"Unknown provider: {provider}")
-
-        if provider != "ollama":
+        if provider_enum is not LLMProvider.OLLAMA:
             cls._instances[cache_key] = llm
         return llm
 
