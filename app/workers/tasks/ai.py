@@ -612,7 +612,7 @@ def send_report_email(recipient: str | None = None, period: str = "24h") -> dict
         with smtplib.SMTP(host, port, timeout=30) as smtp:
             if use_tls:
                 smtp.starttls()
-            if username:
+            if username and password:
                 smtp.login(username, password)
             smtp.send_message(message)
         return {"status": "sent", "recipient": recipient, "period": period}
