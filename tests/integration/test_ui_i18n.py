@@ -6,6 +6,7 @@ import pytest
 from httpx import ASGITransport, AsyncClient
 
 from app.main import app
+from app.ui.csrf import COOKIE_NAME, HEADER_NAME
 
 HTTP_OK = 200
 
@@ -47,3 +48,29 @@ async def test_unknown_language_uses_supported_fallback(client: AsyncClient) -> 
     )
     assert response.status_code == HTTP_OK
     assert any(label in response.text for label in labels)
+
+
+@pytest.mark.parametrize(
+    ("language", "expected"),
+    [
+        ("en", "Provider and language have been saved and verified"),
+        ("pl", "Dostawca i język zostały zapisane i potwierdzone"),
+        ("zh", "提供商和语言已保存并验证"),
+    ],
+)
+async def test_provider_save_message_uses_ui_language(
+    client: AsyncClient, language: str, expected: str,
+) -> None:
+    """Return the save confirmation in the language selected by the cookie."""
+    page = await client.get("/settings", cookies={"agent-news-language": language})
+    token = page.cookies.get(COOKIE_NAME)
+
+    response = await client.post(
+        "/settings/provider",
+        data={"provider": "openai", "model": "gpt-4o", "language": "en"},
+        headers={HEADER_NAME: token},
+        cookies={"agent-news-language": language},
+    )
+
+    assert response.status_code == HTTP_OK
+    assert response.json()["message"] == expected

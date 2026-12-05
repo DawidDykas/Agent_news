@@ -190,7 +190,7 @@ async def save_settings(request: Request, db: Session = Depends(get_db)):
     db.commit()
     return {
         "success": True,
-        "message": "Ustawienia zapisane",
+        "message": translate_text("Ustawienia zapisane", _get_ui_language(request, db)),
         "settings": {
             "default_provider": values["ai.default_provider"],
             "default_model": values["ai.default_model"],
@@ -254,7 +254,10 @@ async def save_provider_settings(request: Request, db: Session = Depends(get_db)
     return {
         "success": True,
         "verified": True,
-        "message": "Dostawca i język zostały zapisane i potwierdzone",
+        "message": translate_text(
+            "Dostawca i język zostały zapisane i potwierdzone",
+            _get_ui_language(request, db),
+        ),
         "settings": {"provider": provider, "model": model, "language": language},
     }
 
