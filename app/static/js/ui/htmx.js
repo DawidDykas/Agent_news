@@ -84,3 +84,10 @@ document.body.addEventListener('htmx:afterSwap', (evt) => {
         }
     }
 });
+
+
+document.addEventListener('click', event => {
+    if (!event.target.closest('[data-action="close-modal"]')) return;
+    const container = document.getElementById('modal-container');
+    if (container) container.innerHTML = '';
+});
