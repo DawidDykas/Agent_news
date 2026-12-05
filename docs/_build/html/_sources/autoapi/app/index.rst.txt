@@ -25,6 +25,7 @@ Submodules
    /autoapi/app/schemas/index
    /autoapi/app/scrapers/index
    /autoapi/app/services/index
+   /autoapi/app/ui/index
    /autoapi/app/utils/index
    /autoapi/app/workers/index
 

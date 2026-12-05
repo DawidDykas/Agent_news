@@ -1,0 +1,22 @@
+app.ui
+======
+
+.. py:module:: app.ui
+
+.. autoapi-nested-parse::
+
+   Server-rendered UI: templates, translations and CSRF protection.
+
+
+
+Submodules
+----------
+
+.. toctree::
+   :maxdepth: 1
+
+   /autoapi/app/ui/csrf/index
+   /autoapi/app/ui/i18n/index
+   /autoapi/app/ui/templates/index
+
+

@@ -29,6 +29,10 @@ Functions
    app.api.ui_routes.save_provider_settings
    app.api.ui_routes.save_language
    app.api.ui_routes.dashboard_partial
+   app.api.ui_routes._load_alerts
+   app.api.ui_routes.alerts_page
+   app.api.ui_routes.alerts_partial
+   app.api.ui_routes.resolve_alert_ui
    app.api.ui_routes._render_template
    app.api.ui_routes._get_ui_language
    app.api.ui_routes._render_sources_list
@@ -147,6 +151,58 @@ Module Contents
    :param request: Incoming request.
    :param db: Request-scoped session.
    :returns: HTML fragment.
+   :rtype: HTMLResponse
+
+
+.. py:function:: _load_alerts(db: sqlalchemy.orm.Session, status: str | None = None, severity: str | None = None) -> list[app.db.models.alert.Alert]
+
+   Return alerts for the UI, newest unresolved first.
+
+   :param db: Request-scoped session.
+   :param status: Optional ``unresolved`` or ``resolved`` filter.
+   :param severity: Optional severity filter.
+   :returns: Alerts with their source eagerly loaded.
+   :rtype: list[Alert]
+
+
+.. py:function:: alerts_page(request: fastapi.Request, status: Optional[str] = None, severity: Optional[str] = None, db: sqlalchemy.orm.Session = Depends(get_db))
+   :async:
+
+
+   Render the alerts management page.
+
+   :param request: Incoming request.
+   :param status: Optional resolved-state filter.
+   :param severity: Optional severity filter.
+   :param db: Request-scoped session.
+   :returns: HTML page.
+   :rtype: HTMLResponse
+
+
+.. py:function:: alerts_partial(request: fastapi.Request, status: Optional[str] = None, severity: Optional[str] = None, db: sqlalchemy.orm.Session = Depends(get_db))
+   :async:
+
+
+   Render the alert table for HTMX swaps.
+
+   :param request: Incoming request.
+   :param status: Optional resolved-state filter.
+   :param severity: Optional severity filter.
+   :param db: Request-scoped session.
+   :returns: HTML fragment.
+   :rtype: HTMLResponse
+
+
+.. py:function:: resolve_alert_ui(alert_id: uuid.UUID, request: fastapi.Request, db: sqlalchemy.orm.Session = Depends(get_db))
+   :async:
+
+
+   Resolve an alert and return the refreshed table.
+
+   :param alert_id: Alert identifier.
+   :param request: Incoming request.
+   :param db: Request-scoped session.
+   :returns: Refreshed alert table with a toast trigger.
    :rtype: HTMLResponse
 
 

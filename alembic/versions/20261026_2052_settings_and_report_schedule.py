@@ -10,6 +10,7 @@ depends_on = None
 
 
 def upgrade() -> None:
+    """Persist application settings and scheduled reports."""
     op.create_table(
         "app_settings",
         sa.Column("key", sa.String(100), nullable=False),
@@ -33,5 +34,6 @@ def upgrade() -> None:
 
 
 def downgrade() -> None:
+    """Remove settings and report schedule storage."""
     op.drop_table("report_schedules")
     op.drop_table("app_settings")

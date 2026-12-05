@@ -194,6 +194,7 @@
 <div id="searchbox"></div><div class="sidebar-scroll"><div class="sidebar-tree">
   <p class="caption" role="heading"><span class="caption-text">Contents:</span></p>
 <ul class="current">
+<li class="toctree-l1"><a class="reference internal" href="../../../../backend.html">Backend documentation</a></li>
 <li class="toctree-l1 current has-children"><a class="reference internal" href="../../../index.html">API Reference</a><input aria-label="Toggle navigation of API Reference" checked="" class="toctree-checkbox" id="toctree-checkbox-1" name="toctree-checkbox-1" role="switch" type="checkbox"/><label for="toctree-checkbox-1"><span class="icon"><svg><use href="#svg-arrow-right"></use></svg></span></label><ul class="current">
 <li class="toctree-l2 current has-children"><a class="reference internal" href="../../index.html">app</a><input aria-label="Toggle navigation of app" checked="" class="toctree-checkbox" id="toctree-checkbox-2" name="toctree-checkbox-2" role="switch" type="checkbox"/><label for="toctree-checkbox-2"><span class="icon"><svg><use href="#svg-arrow-right"></use></svg></span></label><ul class="current">
 <li class="toctree-l3 has-children"><a class="reference internal" href="../../ai/index.html">app.ai</a><input aria-label="Toggle navigation of app.ai" class="toctree-checkbox" id="toctree-checkbox-3" name="toctree-checkbox-3" role="switch" type="checkbox"/><label for="toctree-checkbox-3"><span class="icon"><svg><use href="#svg-arrow-right"></use></svg></span></label><ul>
@@ -283,13 +284,19 @@
 <li class="toctree-l4"><a class="reference internal" href="../../services/source_service/index.html">app.services.source_service</a></li>
 </ul>
 </li>
-<li class="toctree-l3 has-children"><a class="reference internal" href="../../utils/index.html">app.utils</a><input aria-label="Toggle navigation of app.utils" class="toctree-checkbox" id="toctree-checkbox-14" name="toctree-checkbox-14" role="switch" type="checkbox"/><label for="toctree-checkbox-14"><span class="icon"><svg><use href="#svg-arrow-right"></use></svg></span></label><ul>
+<li class="toctree-l3 has-children"><a class="reference internal" href="../../ui/index.html">app.ui</a><input aria-label="Toggle navigation of app.ui" class="toctree-checkbox" id="toctree-checkbox-14" name="toctree-checkbox-14" role="switch" type="checkbox"/><label for="toctree-checkbox-14"><span class="icon"><svg><use href="#svg-arrow-right"></use></svg></span></label><ul>
+<li class="toctree-l4"><a class="reference internal" href="../../ui/csrf/index.html">app.ui.csrf</a></li>
+<li class="toctree-l4"><a class="reference internal" href="../../ui/i18n/index.html">app.ui.i18n</a></li>
+<li class="toctree-l4"><a class="reference internal" href="../../ui/templates/index.html">app.ui.templates</a></li>
+</ul>
+</li>
+<li class="toctree-l3 has-children"><a class="reference internal" href="../../utils/index.html">app.utils</a><input aria-label="Toggle navigation of app.utils" class="toctree-checkbox" id="toctree-checkbox-15" name="toctree-checkbox-15" role="switch" type="checkbox"/><label for="toctree-checkbox-15"><span class="icon"><svg><use href="#svg-arrow-right"></use></svg></span></label><ul>
 <li class="toctree-l4"><a class="reference internal" href="../../utils/scrapping/index.html">app.utils.scrapping</a></li>
 </ul>
 </li>
-<li class="toctree-l3 has-children"><a class="reference internal" href="../../workers/index.html">app.workers</a><input aria-label="Toggle navigation of app.workers" class="toctree-checkbox" id="toctree-checkbox-15" name="toctree-checkbox-15" role="switch" type="checkbox"/><label for="toctree-checkbox-15"><span class="icon"><svg><use href="#svg-arrow-right"></use></svg></span></label><ul>
+<li class="toctree-l3 has-children"><a class="reference internal" href="../../workers/index.html">app.workers</a><input aria-label="Toggle navigation of app.workers" class="toctree-checkbox" id="toctree-checkbox-16" name="toctree-checkbox-16" role="switch" type="checkbox"/><label for="toctree-checkbox-16"><span class="icon"><svg><use href="#svg-arrow-right"></use></svg></span></label><ul>
 <li class="toctree-l4"><a class="reference internal" href="../../workers/celery_app/index.html">app.workers.celery_app</a></li>
-<li class="toctree-l4 has-children"><a class="reference internal" href="../../workers/tasks/index.html">app.workers.tasks</a><input aria-label="Toggle navigation of app.workers.tasks" class="toctree-checkbox" id="toctree-checkbox-16" name="toctree-checkbox-16" role="switch" type="checkbox"/><label for="toctree-checkbox-16"><span class="icon"><svg><use href="#svg-arrow-right"></use></svg></span></label><ul>
+<li class="toctree-l4 has-children"><a class="reference internal" href="../../workers/tasks/index.html">app.workers.tasks</a><input aria-label="Toggle navigation of app.workers.tasks" class="toctree-checkbox" id="toctree-checkbox-17" name="toctree-checkbox-17" role="switch" type="checkbox"/><label for="toctree-checkbox-17"><span class="icon"><svg><use href="#svg-arrow-right"></use></svg></span></label><ul>
 <li class="toctree-l5"><a class="reference internal" href="../../workers/tasks/ai/index.html">app.workers.tasks.ai</a></li>
 <li class="toctree-l5"><a class="reference internal" href="../../workers/tasks/fetch/index.html">app.workers.tasks.fetch</a></li>
 <li class="toctree-l5"><a class="reference internal" href="../../workers/tasks/health/index.html">app.workers.tasks.health</a></li>
@@ -299,7 +306,6 @@
 </li>
 </ul>
 </li>
-<li class="toctree-l2"><a class="reference internal" href="../../../templates/index.html">templates</a></li>
 </ul>
 </li>
 </ul>
@@ -380,6 +386,18 @@
 </tr>
 <tr class="row-even"><td><p><a class="reference internal" href="#app.api.ui_routes.dashboard_partial" title="app.api.ui_routes.dashboard_partial"><code class="xref py py-obj docutils literal notranslate"><span class="pre">dashboard_partial</span></code></a>(request[, db])</p></td>
 <td><p>Render the dashboard statistics partial.</p></td>
+</tr>
+<tr class="row-odd"><td><p><a class="reference internal" href="#app.api.ui_routes._load_alerts" title="app.api.ui_routes._load_alerts"><code class="xref py py-obj docutils literal notranslate"><span class="pre">_load_alerts</span></code></a>(→ list[app.db.models.alert.Alert])</p></td>
+<td><p>Return alerts for the UI, newest unresolved first.</p></td>
+</tr>
+<tr class="row-even"><td><p><a class="reference internal" href="#app.api.ui_routes.alerts_page" title="app.api.ui_routes.alerts_page"><code class="xref py py-obj docutils literal notranslate"><span class="pre">alerts_page</span></code></a>(request[, status, severity, db])</p></td>
+<td><p>Render the alerts management page.</p></td>
+</tr>
+<tr class="row-odd"><td><p><a class="reference internal" href="#app.api.ui_routes.alerts_partial" title="app.api.ui_routes.alerts_partial"><code class="xref py py-obj docutils literal notranslate"><span class="pre">alerts_partial</span></code></a>(request[, status, severity, db])</p></td>
+<td><p>Render the alert table for HTMX swaps.</p></td>
+</tr>
+<tr class="row-even"><td><p><a class="reference internal" href="#app.api.ui_routes.resolve_alert_ui" title="app.api.ui_routes.resolve_alert_ui"><code class="xref py py-obj docutils literal notranslate"><span class="pre">resolve_alert_ui</span></code></a>(alert_id, request[, db])</p></td>
+<td><p>Resolve an alert and return the refreshed table.</p></td>
 </tr>
 <tr class="row-odd"><td><p><a class="reference internal" href="#app.api.ui_routes._render_template" title="app.api.ui_routes._render_template"><code class="xref py py-obj docutils literal notranslate"><span class="pre">_render_template</span></code></a>(→ fastapi.responses.HTMLResponse)</p></td>
 <td><p>Render a Jinja2 template with the resolved UI language.</p></td>
@@ -624,6 +642,92 @@
 </dd>
 <dt class="field-even">Returns<span class="colon">:</span></dt>
 <dd class="field-even"><p>HTML fragment.</p>
+</dd>
+<dt class="field-odd">Return type<span class="colon">:</span></dt>
+<dd class="field-odd"><p>HTMLResponse</p>
+</dd>
+</dl>
+</dd></dl>
+
+<dl class="py function">
+<dt class="sig sig-object py" id="app.api.ui_routes._load_alerts">
+<span class="sig-prename descclassname"><span class="pre">app.api.ui_routes.</span></span><span class="sig-name descname"><span class="pre">_load_alerts</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">db</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><span class="pre">sqlalchemy.orm.Session</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">status</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#str" title="(in Python v3.15)"><span class="pre">str</span></a><span class="w"> </span><span class="p"><span class="pre">|</span></span><span class="w"> </span><a class="reference external" href="https://docs.python.org/3/builtins/constants.html#None" title="(in Python v3.15)"><span class="pre">None</span></a></span><span class="w"> </span><span class="o"><span class="pre">=</span></span><span class="w"> </span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">severity</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#str" title="(in Python v3.15)"><span class="pre">str</span></a><span class="w"> </span><span class="p"><span class="pre">|</span></span><span class="w"> </span><a class="reference external" href="https://docs.python.org/3/builtins/constants.html#None" title="(in Python v3.15)"><span class="pre">None</span></a></span><span class="w"> </span><span class="o"><span class="pre">=</span></span><span class="w"> </span><span class="default_value"><span class="pre">None</span></span></em><span class="sig-paren">)</span> <span class="sig-return"><span class="sig-return-icon">&#x2192;</span> <span class="sig-return-typehint"><a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#list" title="(in Python v3.15)"><span class="pre">list</span></a><span class="p"><span class="pre">[</span></span><a class="reference internal" href="../../db/models/alert/index.html#app.db.models.alert.Alert" title="app.db.models.alert.Alert"><span class="pre">app.db.models.alert.Alert</span></a><span class="p"><span class="pre">]</span></span></span></span><a class="headerlink" href="#app.api.ui_routes._load_alerts" title="Link to this definition">¶</a></dt>
+<dd><p>Return alerts for the UI, newest unresolved first.</p>
+<dl class="field-list simple">
+<dt class="field-odd">Parameters<span class="colon">:</span></dt>
+<dd class="field-odd"><ul class="simple">
+<li><p><strong>db</strong> – Request-scoped session.</p></li>
+<li><p><strong>status</strong> – Optional <code class="docutils literal notranslate"><span class="pre">unresolved</span></code> or <code class="docutils literal notranslate"><span class="pre">resolved</span></code> filter.</p></li>
+<li><p><strong>severity</strong> – Optional severity filter.</p></li>
+</ul>
+</dd>
+<dt class="field-even">Returns<span class="colon">:</span></dt>
+<dd class="field-even"><p>Alerts with their source eagerly loaded.</p>
+</dd>
+<dt class="field-odd">Return type<span class="colon">:</span></dt>
+<dd class="field-odd"><p><a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#list" title="(in Python v3.15)">list</a>[<a class="reference internal" href="../../db/models/alert/index.html#app.db.models.alert.Alert" title="app.db.models.alert.Alert">Alert</a>]</p>
+</dd>
+</dl>
+</dd></dl>
+
+<dl class="py function">
+<dt class="sig sig-object py" id="app.api.ui_routes.alerts_page">
+<em class="property"><span class="k"><span class="pre">async</span></span><span class="w"> </span></em><span class="sig-prename descclassname"><span class="pre">app.api.ui_routes.</span></span><span class="sig-name descname"><span class="pre">alerts_page</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">request</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><span class="pre">fastapi.Request</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">status</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#str" title="(in Python v3.15)"><span class="pre">str</span></a><span class="w"> </span><span class="p"><span class="pre">|</span></span><span class="w"> </span><a class="reference external" href="https://docs.python.org/3/builtins/constants.html#None" title="(in Python v3.15)"><span class="pre">None</span></a></span><span class="w"> </span><span class="o"><span class="pre">=</span></span><span class="w"> </span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">severity</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#str" title="(in Python v3.15)"><span class="pre">str</span></a><span class="w"> </span><span class="p"><span class="pre">|</span></span><span class="w"> </span><a class="reference external" href="https://docs.python.org/3/builtins/constants.html#None" title="(in Python v3.15)"><span class="pre">None</span></a></span><span class="w"> </span><span class="o"><span class="pre">=</span></span><span class="w"> </span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">db</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><span class="pre">sqlalchemy.orm.Session</span></span><span class="w"> </span><span class="o"><span class="pre">=</span></span><span class="w"> </span><span class="default_value"><span class="pre">Depends(get_db)</span></span></em><span class="sig-paren">)</span><a class="headerlink" href="#app.api.ui_routes.alerts_page" title="Link to this definition">¶</a></dt>
+<dd><p>Render the alerts management page.</p>
+<dl class="field-list simple">
+<dt class="field-odd">Parameters<span class="colon">:</span></dt>
+<dd class="field-odd"><ul class="simple">
+<li><p><strong>request</strong> – Incoming request.</p></li>
+<li><p><strong>status</strong> – Optional resolved-state filter.</p></li>
+<li><p><strong>severity</strong> – Optional severity filter.</p></li>
+<li><p><strong>db</strong> – Request-scoped session.</p></li>
+</ul>
+</dd>
+<dt class="field-even">Returns<span class="colon">:</span></dt>
+<dd class="field-even"><p>HTML page.</p>
+</dd>
+<dt class="field-odd">Return type<span class="colon">:</span></dt>
+<dd class="field-odd"><p>HTMLResponse</p>
+</dd>
+</dl>
+</dd></dl>
+
+<dl class="py function">
+<dt class="sig sig-object py" id="app.api.ui_routes.alerts_partial">
+<em class="property"><span class="k"><span class="pre">async</span></span><span class="w"> </span></em><span class="sig-prename descclassname"><span class="pre">app.api.ui_routes.</span></span><span class="sig-name descname"><span class="pre">alerts_partial</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">request</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><span class="pre">fastapi.Request</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">status</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#str" title="(in Python v3.15)"><span class="pre">str</span></a><span class="w"> </span><span class="p"><span class="pre">|</span></span><span class="w"> </span><a class="reference external" href="https://docs.python.org/3/builtins/constants.html#None" title="(in Python v3.15)"><span class="pre">None</span></a></span><span class="w"> </span><span class="o"><span class="pre">=</span></span><span class="w"> </span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">severity</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#str" title="(in Python v3.15)"><span class="pre">str</span></a><span class="w"> </span><span class="p"><span class="pre">|</span></span><span class="w"> </span><a class="reference external" href="https://docs.python.org/3/builtins/constants.html#None" title="(in Python v3.15)"><span class="pre">None</span></a></span><span class="w"> </span><span class="o"><span class="pre">=</span></span><span class="w"> </span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">db</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><span class="pre">sqlalchemy.orm.Session</span></span><span class="w"> </span><span class="o"><span class="pre">=</span></span><span class="w"> </span><span class="default_value"><span class="pre">Depends(get_db)</span></span></em><span class="sig-paren">)</span><a class="headerlink" href="#app.api.ui_routes.alerts_partial" title="Link to this definition">¶</a></dt>
+<dd><p>Render the alert table for HTMX swaps.</p>
+<dl class="field-list simple">
+<dt class="field-odd">Parameters<span class="colon">:</span></dt>
+<dd class="field-odd"><ul class="simple">
+<li><p><strong>request</strong> – Incoming request.</p></li>
+<li><p><strong>status</strong> – Optional resolved-state filter.</p></li>
+<li><p><strong>severity</strong> – Optional severity filter.</p></li>
+<li><p><strong>db</strong> – Request-scoped session.</p></li>
+</ul>
+</dd>
+<dt class="field-even">Returns<span class="colon">:</span></dt>
+<dd class="field-even"><p>HTML fragment.</p>
+</dd>
+<dt class="field-odd">Return type<span class="colon">:</span></dt>
+<dd class="field-odd"><p>HTMLResponse</p>
+</dd>
+</dl>
+</dd></dl>
+
+<dl class="py function">
+<dt class="sig sig-object py" id="app.api.ui_routes.resolve_alert_ui">
+<em class="property"><span class="k"><span class="pre">async</span></span><span class="w"> </span></em><span class="sig-prename descclassname"><span class="pre">app.api.ui_routes.</span></span><span class="sig-name descname"><span class="pre">resolve_alert_ui</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">alert_id</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><a class="reference external" href="https://docs.python.org/3/library/uuid.html#uuid.UUID" title="(in Python v3.15)"><span class="pre">uuid.UUID</span></a></span></em>, <em class="sig-param"><span class="n"><span class="pre">request</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><span class="pre">fastapi.Request</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">db</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><span class="pre">sqlalchemy.orm.Session</span></span><span class="w"> </span><span class="o"><span class="pre">=</span></span><span class="w"> </span><span class="default_value"><span class="pre">Depends(get_db)</span></span></em><span class="sig-paren">)</span><a class="headerlink" href="#app.api.ui_routes.resolve_alert_ui" title="Link to this definition">¶</a></dt>
+<dd><p>Resolve an alert and return the refreshed table.</p>
+<dl class="field-list simple">
+<dt class="field-odd">Parameters<span class="colon">:</span></dt>
+<dd class="field-odd"><ul class="simple">
+<li><p><strong>alert_id</strong> – Alert identifier.</p></li>
+<li><p><strong>request</strong> – Incoming request.</p></li>
+<li><p><strong>db</strong> – Request-scoped session.</p></li>
+</ul>
+</dd>
+<dt class="field-even">Returns<span class="colon">:</span></dt>
+<dd class="field-even"><p>Refreshed alert table with a toast trigger.</p>
 </dd>
 <dt class="field-odd">Return type<span class="colon">:</span></dt>
 <dd class="field-odd"><p>HTMLResponse</p>
@@ -1446,6 +1550,10 @@
 <li><a class="reference internal" href="#app.api.ui_routes.save_provider_settings"><code class="docutils literal notranslate"><span class="pre">save_provider_settings()</span></code></a></li>
 <li><a class="reference internal" href="#app.api.ui_routes.save_language"><code class="docutils literal notranslate"><span class="pre">save_language()</span></code></a></li>
 <li><a class="reference internal" href="#app.api.ui_routes.dashboard_partial"><code class="docutils literal notranslate"><span class="pre">dashboard_partial()</span></code></a></li>
+<li><a class="reference internal" href="#app.api.ui_routes._load_alerts"><code class="docutils literal notranslate"><span class="pre">_load_alerts()</span></code></a></li>
+<li><a class="reference internal" href="#app.api.ui_routes.alerts_page"><code class="docutils literal notranslate"><span class="pre">alerts_page()</span></code></a></li>
+<li><a class="reference internal" href="#app.api.ui_routes.alerts_partial"><code class="docutils literal notranslate"><span class="pre">alerts_partial()</span></code></a></li>
+<li><a class="reference internal" href="#app.api.ui_routes.resolve_alert_ui"><code class="docutils literal notranslate"><span class="pre">resolve_alert_ui()</span></code></a></li>
 <li><a class="reference internal" href="#app.api.ui_routes._render_template"><code class="docutils literal notranslate"><span class="pre">_render_template()</span></code></a></li>
 <li><a class="reference internal" href="#app.api.ui_routes._get_ui_language"><code class="docutils literal notranslate"><span class="pre">_get_ui_language()</span></code></a></li>
 <li><a class="reference internal" href="#app.api.ui_routes._render_sources_list"><code class="docutils literal notranslate"><span class="pre">_render_sources_list()</span></code></a></li>

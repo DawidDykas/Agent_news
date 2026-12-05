@@ -1,0 +1,97 @@
+app.ui.csrf
+===========
+
+.. py:module:: app.ui.csrf
+
+.. autoapi-nested-parse::
+
+   CSRF protection for cookie-authenticated UI routes.
+
+
+
+Attributes
+----------
+
+.. autoapisummary::
+
+   app.ui.csrf.COOKIE_NAME
+   app.ui.csrf.HEADER_NAME
+   app.ui.csrf.SAFE_METHODS
+   app.ui.csrf.COOKIE_MAX_AGE
+
+
+Classes
+-------
+
+.. autoapisummary::
+
+   app.ui.csrf.CSRFMiddleware
+
+
+Functions
+---------
+
+.. autoapisummary::
+
+   app.ui.csrf.generate_token
+   app.ui.csrf.request_token
+
+
+Module Contents
+---------------
+
+.. py:data:: COOKIE_NAME
+   :value: 'agent-news-csrf'
+
+
+.. py:data:: HEADER_NAME
+   :value: 'X-CSRF-Token'
+
+
+.. py:data:: SAFE_METHODS
+
+.. py:data:: COOKIE_MAX_AGE
+   :value: 604800
+
+
+.. py:function:: generate_token() -> str
+
+   Return a new unpredictable CSRF token.
+
+   :returns: URL-safe random token.
+   :rtype: str
+
+
+.. py:function:: request_token(request: starlette.requests.Request) -> str
+
+   Return the CSRF token attached to the request state.
+
+   :param request: Incoming request.
+   :returns: Token generated or read by the middleware.
+   :rtype: str
+
+
+.. py:class:: CSRFMiddleware(app: starlette.types.ASGIApp, dispatch: DispatchFunction | None = None)
+
+   Bases: :py:obj:`starlette.middleware.base.BaseHTTPMiddleware`
+
+
+   Reject unsafe UI requests that do not echo the CSRF token.
+
+   API routes under ``/api/v1`` are stateless and unauthenticated, so they are
+   intentionally excluded from this check.
+
+
+   .. py:method:: dispatch(request: starlette.requests.Request, call_next: starlette.middleware.base.RequestResponseEndpoint) -> starlette.responses.Response
+      :async:
+
+
+      Validate the token header and refresh the cookie when needed.
+
+      :param request: Incoming request.
+      :param call_next: Next ASGI handler in the stack.
+      :returns: Downstream response, or a ``403`` JSON error.
+      :rtype: Response
+
+
+

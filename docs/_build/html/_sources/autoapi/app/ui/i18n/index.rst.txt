@@ -1,0 +1,121 @@
+app.ui.i18n
+===========
+
+.. py:module:: app.ui.i18n
+
+.. autoapi-nested-parse::
+
+   Server-side translation catalogue for the Jinja2 UI.
+
+   Polish is the source language, so missing entries fall back to the original
+   text. The English and Chinese catalogues mirror the former client-side
+   dictionaries that lived in ``base.html``.
+
+
+
+Attributes
+----------
+
+.. autoapisummary::
+
+   app.ui.i18n.SUPPORTED_LANGUAGES
+   app.ui.i18n.DEFAULT_LANGUAGE
+   app.ui.i18n.LOCALES_DIR
+   app.ui.i18n._FLAG_MAP
+
+
+Functions
+---------
+
+.. autoapisummary::
+
+   app.ui.i18n.normalize_language
+   app.ui.i18n._catalog
+   app.ui.i18n._patterns
+   app.ui.i18n.translate_text
+   app.ui.i18n.translate
+   app.ui.i18n.catalog_for
+   app.ui.i18n.translation_catalog
+
+
+Module Contents
+---------------
+
+.. py:data:: SUPPORTED_LANGUAGES
+   :value: ('en', 'pl', 'zh')
+
+
+.. py:data:: DEFAULT_LANGUAGE
+   :value: 'en'
+
+
+.. py:data:: LOCALES_DIR
+
+.. py:data:: _FLAG_MAP
+
+.. py:function:: normalize_language(value: object) -> str
+
+   Return a supported language code.
+
+   :param value: Candidate language code.
+   :returns: The code when supported, otherwise ``en``.
+   :rtype: str
+
+
+.. py:function:: _catalog(language: str) -> dict[str, str]
+
+   Load and cache the translation catalogue for a language.
+
+   :param language: Supported language code.
+   :returns: Mapping of source text to translated text.
+   :rtype: dict[str, str]
+
+
+.. py:function:: _patterns(language: str) -> tuple[tuple[re.Pattern[str], str], Ellipsis]
+
+   Compile the dynamic translation patterns for a language.
+
+   :param language: Supported language code.
+   :returns: Compiled pattern and replacement pairs.
+   :rtype: tuple[tuple[re.Pattern[str], str], ...]
+
+
+.. py:function:: translate_text(text: str, language: str = DEFAULT_LANGUAGE) -> str
+
+   Translate a source string into the requested language.
+
+   :param text: Polish source text.
+   :param language: Target language code.
+   :returns: Translated text, or the source text when no entry exists.
+   :rtype: str
+
+
+.. py:function:: translate(context: dict[str, Any], text: str, **params: object) -> str
+
+   Jinja global that translates using the template's ``lang`` value.
+
+   :param context: Jinja render context.
+   :param text: Polish source text.
+   :param params: Optional ``str.format`` arguments for dynamic strings.
+   :returns: Translated text.
+   :rtype: str
+
+
+.. py:function:: catalog_for(language: object) -> dict[str, str]
+
+   Return the translation catalogue for a language.
+
+   :param language: Candidate language code.
+   :returns: Source-to-translation mapping; empty for Polish.
+   :rtype: dict[str, str]
+
+
+.. py:function:: translation_catalog(context: dict[str, Any]) -> dict[str, str]
+
+   Jinja global exposing the catalogue to the client-side helper.
+
+   :param context: Jinja render context.
+   :returns: Catalogue for the active language.
+   :rtype: dict[str, str]
+
+

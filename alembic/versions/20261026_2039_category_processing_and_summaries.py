@@ -10,6 +10,7 @@ depends_on = None
 
 
 def upgrade() -> None:
+    """Add category processing controls and category summaries."""
     op.add_column("categories", sa.Column("processing_interval_minutes", sa.Integer(), nullable=False, server_default="60"))
     op.add_column("categories", sa.Column("processing_priority", sa.Integer(), nullable=False, server_default="5"))
     op.create_table(
@@ -29,6 +30,7 @@ def upgrade() -> None:
 
 
 def downgrade() -> None:
+    """Remove category processing controls and summaries."""
     op.drop_index("ix_category_summaries_category_id", table_name="category_summaries")
     op.drop_table("category_summaries")
     op.drop_column("categories", "processing_priority")

@@ -10,6 +10,7 @@ depends_on = None
 
 
 def upgrade() -> None:
+    """Track AI title-classification state on articles."""
     op.add_column(
         "articles",
         sa.Column("ai_classified_at", sa.DateTime(timezone=True), nullable=True),
@@ -32,5 +33,6 @@ def upgrade() -> None:
 
 
 def downgrade() -> None:
+    """Remove article classification state."""
     op.drop_index("ix_articles_ai_classified_at", table_name="articles")
     op.drop_column("articles", "ai_classified_at")
