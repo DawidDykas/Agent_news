@@ -473,11 +473,11 @@ services:
   
   api:
     build: .
-    command: uvicorn app.main:app --host 0.0.0.0 --port 8000 --reload
+    command: uvicorn app.main:app --host 0.0.0.0 --port 9191 --reload
     volumes:
       - ./app:/app
     ports:
-      - "8000:8000"
+      - "9191:9191"
     depends_on: [postgres, redis]
     env_file: .env
   

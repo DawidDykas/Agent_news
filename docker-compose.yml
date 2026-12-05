@@ -65,7 +65,7 @@ services:
       <<: *app-env
       RUN_MIGRATIONS: "true"
     ports:
-      - "${API_BIND_HOST:-0.0.0.0}:${API_HOST_PORT:-8000}:${API_CONTAINER_PORT:-8000}"
+      - "${API_BIND_HOST:-0.0.0.0}:${API_HOST_PORT:-9191}:${API_CONTAINER_PORT:-9191}"
     depends_on:
       postgres:
         condition: service_healthy

@@ -173,10 +173,10 @@ service.
 
 | Service | URL |
 | --- | --- |
-| Web UI | http://localhost:8000 |
-| OpenAPI docs | http://localhost:8000/docs |
-| Liveness | http://localhost:8000/api/v1/health/live |
-| Readiness | http://localhost:8000/api/v1/health/ready |
+| Web UI | http://localhost:9191 |
+| OpenAPI docs | http://localhost:9191/docs |
+| Liveness | http://localhost:9191/api/v1/health/live |
+| Readiness | http://localhost:9191/api/v1/health/ready |
 | Mailpit UI | http://localhost:8025 |
 
 ### Stop the stack
