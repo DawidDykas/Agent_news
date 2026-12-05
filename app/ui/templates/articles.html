@@ -279,7 +279,7 @@ async function processArticle(articleId, button) {
             const taskResponse = await fetch(`/api/v1/ai/task/${data.task_id}`);
             const task = await taskResponse.json();
             status = task.status;
-            button.innerHTML = `<span class="text-xs">${status === 'STARTED' ? 'Przetwarzanie...' : 'W kolejce...'}</span>`;
+            button.innerHTML = html`<span class="text-xs">${status === 'STARTED' ? 'Przetwarzanie...' : 'W kolejce...'}</span>`;
             if (status === 'SUCCESS') {
                 button.innerHTML = '<span class="text-xs text-green-700">Gotowe</span>';
                 setTimeout(() => window.location.reload(), 500);

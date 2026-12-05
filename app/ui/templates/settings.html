@@ -531,9 +531,9 @@
         if (!data.success) throw new Error(data.error || 'Nie można pobrać listy modeli');
         const select = document.getElementById('ollama-model');
         const container = document.getElementById('ollama-models');
-        const savedModel = '{{ saved.get("ai.default_model", settings.ai.default_model) }}';
+        const savedModel = {{ saved.get("ai.default_model", settings.ai.default_model)|tojson }};
         select.innerHTML = data.models.length
-            ? data.models.map(model => `<option value="${model.name}">${model.name}</option>`).join('')
+            ? data.models.map(model => html`<option value="${model.name}">${model.name}</option>`).join('')
             : '<option value="">Brak modeli</option>';
         if ([...select.options].some(option => option.value === savedModel)) {
             select.value = savedModel;
@@ -541,8 +541,15 @@
 
         document.getElementById('ollama-model-to-pull').value = select.value;
         container.innerHTML = data.models.length
-            ? data.models.map(model => `<div class="flex items-center justify-between border rounded px-3 py-2"><span>${model.name}</span><button type="button" class="text-red-600 hover:underline" onclick="deleteOllamaModel('${encodeURIComponent(model.name)}')">Usuń</button></div>`).join('')
+            ? data.models.map(model => html`
+                <div class="flex items-center justify-between border rounded px-3 py-2">
+                    <span>${model.name}</span>
+                    <button type="button" class="text-red-600 hover:underline" data-delete-model="${model.name}">Usuń</button>
+                </div>`).join('')
             : '<span>Brak pobranych modeli.</span>';
+        container.querySelectorAll('[data-delete-model]').forEach(button => {
+            button.addEventListener('click', () => deleteOllamaModel(button.dataset.deleteModel));
+        });
     }
 
     async function loadOpenCodeModels() {
@@ -552,18 +559,18 @@
         if (!data.success) throw new Error(data.error || 'Nie można pobrać listy modeli OpenCode');
         const select = document.getElementById('opencode-model');
         const container = document.getElementById('opencode-models');
-        const savedModel = '{{ saved.get("ai.default_model", settings.ai.default_model) }}';
+        const savedModel = {{ saved.get("ai.default_model", settings.ai.default_model)|tojson }};
         select.innerHTML = data.models.length
             ? data.models.map(model => {
                 const name = model.id || model.name;
-                return `<option value="${name}">${name}</option>`;
+                return html`<option value="${name}">${name}</option>`;
             }).join('')
             : '<option value="">Brak modeli</option>';
         if ([...select.options].some(option => option.value === savedModel)) {
             select.value = savedModel;
         }
         container.innerHTML = data.models.length
-            ? data.models.map(model => `<div class="border rounded px-3 py-2">${model.id || model.name}</div>`).join('')
+            ? data.models.map(model => html`<div class="border rounded px-3 py-2">${model.id || model.name}</div>`).join('')
             : '<span>Brak modeli.</span>';
     }
 
@@ -594,8 +601,8 @@
     async function deleteOllamaModel(model) {
         try {
             const url = document.getElementById('ollama-url').value;
-            if (!confirm(`Usunąć model ${decodeURIComponent(model)}?`)) return;
-            const response = await fetch(`/api/v1/ai/ollama/models/${model}?url=${encodeURIComponent(url)}`, {method: 'DELETE'});
+            if (!confirm(`Usunąć model ${model}?`)) return;
+            const response = await fetch(`/api/v1/ai/ollama/models/${encodeURIComponent(model)}?url=${encodeURIComponent(url)}`, {method: 'DELETE'});
             const data = await response.json();
             if (!data.success) throw new Error(data.error || 'Nie można usunąć modelu');
             showToast('Model usunięty', 'success');

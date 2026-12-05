@@ -213,7 +213,6 @@
             <!-- Main Content Area -->
             <main id="main-content" class="flex-1 p-6 lg:p-8 overflow-auto">
                 {% block content %}{% endblock %}
-                {% block scripts %}{% endblock %}
             </main>
         </div>
     </div>
@@ -225,6 +224,38 @@
     <div id="toast-container" class="fixed bottom-4 right-4 z-50 space-y-2"></div>
 
     <script>
+        // HTML escaping helpers. Every dynamic value rendered into markup must pass
+        // through `html` (auto-escaping tagged template) or `escapeHtml`.
+        const HTML_ESCAPES = { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' };
+        const RAW_HTML = Symbol('rawHtml');
+
+        function escapeHtml(value) {
+            return String(value ?? '').replace(/[&<>"']/g, character => HTML_ESCAPES[character]);
+        }
+
+        function rawHtml(value) {
+            return { [RAW_HTML]: String(value ?? '') };
+        }
+
+        function renderHtmlValue(value) {
+            if (Array.isArray(value)) return value.map(renderHtmlValue).join('');
+            if (value && typeof value === 'object' && RAW_HTML in value) return value[RAW_HTML];
+            return escapeHtml(value);
+        }
+
+        function html(strings, ...values) {
+            return strings.reduce(
+                (output, chunk, index) =>
+                    output + chunk + (index < values.length ? renderHtmlValue(values[index]) : ''),
+                '',
+            );
+        }
+
+        function safeColor(value) {
+            const color = String(value ?? '').trim();
+            return /^#[0-9a-fA-F]{3,8}$/.test(color) ? color : '';
+        }
+
         const uiTranslations = {
             en: {
                 'Przegląd': 'Overview', 'Źródła': 'Sources', 'Artykuły': 'Articles',
@@ -1174,6 +1205,7 @@
         // Toast notifications
         function showToast(message, type = 'info') {
             const container = document.getElementById('toast-container');
+            if (!container) return;
             const toast = document.createElement('div');
             toast.className = `px-4 py-3 rounded-lg shadow-lg text-white animate-slide-in flex items-center gap-3 ${
                 type === 'success' ? 'bg-green-600' : 
@@ -1181,14 +1213,20 @@
                 type === 'warning' ? 'bg-yellow-600' : 'bg-blue-600'
             }`;
             
-            const icon = {
+            const icons = {
                 success: '<svg class="w-5 h-5 flex-shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M9 12l2 2 4-4m6 11l-3-3 2-2m-2 2v-2M12 12h.01" /></svg>',
                 error: '<svg class="w-5 h-5 flex-shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M10 14l2-2m0 0l2-2m-2 2l-2-2m2 2l2 2m7-2a9 9 0 11-18 0 9 9 0 0118 0z" /></svg>',
                 warning: '<svg class="w-5 h-5 flex-shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z" /></svg>',
                 info: '<svg class="w-5 h-5 flex-shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z" /></svg>'
-            }[type] || icon.info;
-            
-            toast.innerHTML = icon + '<span class="flex-1">' + translateUiText(message) + '</span>';
+            };
+            const icon = icons[type] || icons.info;
+
+            const text = document.createElement('span');
+            text.className = 'flex-1';
+            text.textContent = translateUiText(message);
+
+            toast.innerHTML = icon;
+            toast.appendChild(text);
             container.appendChild(toast);
             
             setTimeout(() => {
@@ -1280,5 +1318,7 @@
             transition: color 0.2s ease, background-color 0.2s ease, border-color 0.2s ease, opacity 0.2s ease;
         }
     </style>
+
+    {% block scripts %}{% endblock %}
 </body>
 </html>
