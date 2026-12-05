@@ -1,0 +1,108 @@
+app.workers.tasks.fetch
+=======================
+
+.. py:module:: app.workers.tasks.fetch
+
+.. autoapi-nested-parse::
+
+   Source-fetch tasks and article persistence helpers.
+
+
+
+Attributes
+----------
+
+.. autoapisummary::
+
+   app.workers.tasks.fetch.logger
+
+
+Functions
+---------
+
+.. autoapisummary::
+
+   app.workers.tasks.fetch.fetch_source
+   app.workers.tasks.fetch._fetch_source_async
+   app.workers.tasks.fetch._store_article
+   app.workers.tasks.fetch.fetch_due_sources
+   app.workers.tasks.fetch.fetch_all_active_sources
+   app.workers.tasks.fetch.test_source_fetch
+   app.workers.tasks.fetch._test_source_async
+
+
+Module Contents
+---------------
+
+.. py:data:: logger
+
+.. py:function:: fetch_source(self, source_id: str, force: bool = False) -> dict[str, Any]
+
+   Celery task fetching one source with retries.
+
+   :param source_id: Source identifier.
+   :param force: Ignore status and failure thresholds.
+   :returns: Fetch result payload.
+   :rtype: dict
+
+
+.. py:function:: _fetch_source_async(source_id: str, force: bool = False) -> dict[str, Any]
+   :async:
+
+
+   Fetch a source, persist new articles and update its health.
+
+   :param source_id: Source identifier.
+   :param force: Ignore status and failure thresholds.
+   :returns: Fetch result payload.
+   :rtype: dict
+   :raises ValueError: If the source or its scraper is missing.
+
+
+.. py:function:: _store_article(db: sqlalchemy.orm.Session, source_id: str, scraped: app.scrapers.ScrapedArticle) -> app.db.models.Article | None
+
+   Insert a new article or refresh an existing one by URL.
+
+   :param db: Active session.
+   :param source_id: Source identifier.
+   :param scraped: Scraped article payload.
+   :returns: Persisted article or ``None``.
+   :rtype: Article | None
+
+
+.. py:function:: fetch_due_sources() -> dict[str, Any]
+
+   Queue fetches for sources whose interval has elapsed.
+
+   :returns: Dispatch result payload.
+   :rtype: dict
+
+
+.. py:function:: fetch_all_active_sources() -> dict[str, Any]
+
+   Queue fetches for every active source.
+
+   :returns: Dispatch result payload.
+   :rtype: dict
+
+
+.. py:function:: test_source_fetch(source_id: str) -> dict[str, Any]
+
+   Celery task trial-fetching one source.
+
+   :param source_id: Source identifier.
+   :returns: Trial result payload.
+   :rtype: dict
+
+
+.. py:function:: _test_source_async(source_id: str) -> dict[str, Any]
+   :async:
+
+
+   Fetch a source without persisting articles.
+
+   :param source_id: Source identifier.
+   :returns: Trial result payload.
+   :rtype: dict
+
+

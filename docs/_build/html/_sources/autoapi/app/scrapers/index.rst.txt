@@ -1,0 +1,22 @@
+app.scrapers
+============
+
+.. py:module:: app.scrapers
+
+.. autoapi-nested-parse::
+
+   Source scrapers and their registry.
+
+
+
+Submodules
+----------
+
+.. toctree::
+   :maxdepth: 1
+
+   /autoapi/app/scrapers/base/index
+   /autoapi/app/scrapers/html_scraper/index
+   /autoapi/app/scrapers/rss_scraper/index
+
+

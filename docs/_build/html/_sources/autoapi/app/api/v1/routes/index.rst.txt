@@ -1,0 +1,29 @@
+app.api.v1.routes
+=================
+
+.. py:module:: app.api.v1.routes
+
+.. autoapi-nested-parse::
+
+   Version 1 route modules.
+
+
+
+Submodules
+----------
+
+.. toctree::
+   :maxdepth: 1
+
+   /autoapi/app/api/v1/routes/ai/index
+   /autoapi/app/api/v1/routes/alerts/index
+   /autoapi/app/api/v1/routes/articles/index
+   /autoapi/app/api/v1/routes/categories/index
+   /autoapi/app/api/v1/routes/dashboard/index
+   /autoapi/app/api/v1/routes/feed/index
+   /autoapi/app/api/v1/routes/health/index
+   /autoapi/app/api/v1/routes/preferences/index
+   /autoapi/app/api/v1/routes/sources/index
+   /autoapi/app/api/v1/routes/tasks/index
+
+

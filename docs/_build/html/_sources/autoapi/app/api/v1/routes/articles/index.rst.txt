@@ -1,0 +1,73 @@
+app.api.v1.routes.articles
+==========================
+
+.. py:module:: app.api.v1.routes.articles
+
+.. autoapi-nested-parse::
+
+   Article listing, detail and deletion endpoints.
+
+
+
+Attributes
+----------
+
+.. autoapisummary::
+
+   app.api.v1.routes.articles.router
+
+
+Functions
+---------
+
+.. autoapisummary::
+
+   app.api.v1.routes.articles.get_article_service
+   app.api.v1.routes.articles.list_articles
+   app.api.v1.routes.articles.get_article
+   app.api.v1.routes.articles.delete_article
+
+
+Module Contents
+---------------
+
+.. py:data:: router
+
+.. py:function:: get_article_service(db: sqlalchemy.orm.Session = Depends(get_db)) -> app.services.article_service.ArticleService
+
+   Build an article service bound to the request session.
+
+   :param db: Request-scoped session.
+   :returns: Article service.
+   :rtype: ArticleService
+
+
+.. py:function:: list_articles(limit: int = Query(20, ge=1, le=100), offset: int = Query(0, ge=0), service: app.services.article_service.ArticleService = Depends(get_article_service)) -> list[app.schemas.article.ArticleFeedItem]
+
+   List feed articles for the anonymous user.
+
+   :param limit: Maximum rows to return.
+   :param offset: Number of rows to skip.
+   :param service: Article service dependency.
+   :returns: Feed items.
+   :rtype: list[ArticleFeedItem]
+
+
+.. py:function:: get_article(article_id: uuid.UUID, service: app.services.article_service.ArticleService = Depends(get_article_service)) -> app.schemas.article.ArticleDetail
+
+   Return one article with its full content.
+
+   :param article_id: Article identifier.
+   :param service: Article service dependency.
+   :returns: Article detail.
+   :rtype: ArticleDetail
+
+
+.. py:function:: delete_article(article_id: uuid.UUID, service: app.services.article_service.ArticleService = Depends(get_article_service)) -> None
+
+   Delete one article.
+
+   :param article_id: Article identifier.
+   :param service: Article service dependency.
+
+

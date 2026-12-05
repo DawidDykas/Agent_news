@@ -1,0 +1,23 @@
+app.ai
+======
+
+.. py:module:: app.ai
+
+.. autoapi-nested-parse::
+
+   AI helpers for article classification and summarization.
+
+
+
+Submodules
+----------
+
+.. toctree::
+   :maxdepth: 1
+
+   /autoapi/app/ai/classifier/index
+   /autoapi/app/ai/prompts/index
+   /autoapi/app/ai/providers/index
+   /autoapi/app/ai/summarizer/index
+
+

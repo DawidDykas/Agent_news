@@ -1,0 +1,85 @@
+app.db.models.processing_log
+============================
+
+.. py:module:: app.db.models.processing_log
+
+.. autoapi-nested-parse::
+
+   Audit model for background task execution.
+
+
+
+Classes
+-------
+
+.. autoapisummary::
+
+   app.db.models.processing_log.ProcessingLog
+
+
+Module Contents
+---------------
+
+.. py:class:: ProcessingLog
+
+   Bases: :py:obj:`app.db.base.Base`, :py:obj:`app.db.base.UUIDMixin`, :py:obj:`app.db.base.TimestampMixin`
+
+
+   Audit record for background task execution.
+
+   Defined for future use; no task currently writes to this table.
+
+
+   .. py:attribute:: __tablename__
+      :value: 'processing_logs'
+
+
+      Derive the table name from the class name.
+
+      :returns: Lower-case class name.
+      :rtype: str
+
+
+   .. py:attribute:: task_name
+      :type:  sqlalchemy.orm.Mapped[str]
+
+
+   .. py:attribute:: source_id
+      :type:  sqlalchemy.orm.Mapped[str | None]
+
+
+   .. py:attribute:: article_id
+      :type:  sqlalchemy.orm.Mapped[str | None]
+
+
+   .. py:attribute:: status
+      :type:  sqlalchemy.orm.Mapped[str]
+
+
+   .. py:attribute:: message
+      :type:  sqlalchemy.orm.Mapped[str | None]
+
+
+   .. py:attribute:: duration_ms
+      :type:  sqlalchemy.orm.Mapped[int | None]
+
+
+   .. py:attribute:: log_metadata
+      :type:  sqlalchemy.orm.Mapped[dict | None]
+
+
+   .. py:attribute:: source
+
+
+   .. py:attribute:: article
+
+
+   .. py:attribute:: __table_args__
+
+
+   .. py:method:: __repr__() -> str
+
+      Return a compact debug representation.
+
+
+

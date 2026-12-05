@@ -1,0 +1,183 @@
+app.schemas.article
+===================
+
+.. py:module:: app.schemas.article
+
+.. autoapi-nested-parse::
+
+   Schemas for the article feed and article details.
+
+
+
+Classes
+-------
+
+.. autoapisummary::
+
+   app.schemas.article.ArticleFeedItem
+   app.schemas.article.ArticleDetail
+   app.schemas.article.ArticleFeedResponse
+
+
+Module Contents
+---------------
+
+.. py:class:: ArticleFeedItem(/, **data: Any)
+
+   Bases: :py:obj:`pydantic.BaseModel`
+
+
+   Feed row with the latest summary metadata.
+
+
+   .. py:attribute:: model_config
+
+      Configuration for the model, should be a dictionary conforming to [`ConfigDict`][pydantic.config.ConfigDict].
+
+
+   .. py:attribute:: id
+      :type:  uuid.UUID
+
+
+   .. py:attribute:: title
+      :type:  str
+
+
+   .. py:attribute:: url
+      :type:  str
+
+
+   .. py:attribute:: source_id
+      :type:  uuid.UUID
+
+
+   .. py:attribute:: summary
+      :type:  str | None
+      :value: None
+
+
+
+   .. py:attribute:: key_points
+      :type:  collections.abc.Sequence[str]
+      :value: []
+
+
+
+   .. py:attribute:: sentiment
+      :type:  str | None
+      :value: None
+
+
+
+   .. py:attribute:: published_at
+      :type:  datetime.datetime | None
+      :value: None
+
+
+
+   .. py:attribute:: fetched_at
+      :type:  datetime.datetime
+
+
+   .. py:attribute:: categories
+      :type:  collections.abc.Sequence[str]
+      :value: []
+
+
+
+.. py:class:: ArticleDetail(/, **data: Any)
+
+   Bases: :py:obj:`ArticleFeedItem`
+
+
+   Full article payload including body and source metadata.
+
+
+   .. py:attribute:: content
+      :type:  str | None
+      :value: None
+
+
+
+   .. py:attribute:: author
+      :type:  str | None
+      :value: None
+
+
+
+   .. py:attribute:: language
+      :type:  str
+      :value: 'pl'
+
+
+
+   .. py:attribute:: word_count
+      :type:  int | None
+      :value: None
+
+
+
+.. py:class:: ArticleFeedResponse(/, **data: Any)
+
+   Bases: :py:obj:`pydantic.BaseModel`
+
+
+   Paginated feed response.
+
+
+   .. py:attribute:: items
+      :type:  collections.abc.Sequence[ArticleFeedItem]
+
+
+   .. py:attribute:: total
+      :type:  int
+
+
+   .. py:attribute:: limit
+      :type:  int
+
+
+   .. py:attribute:: offset
+      :type:  int
+
+
+   .. py:property:: page
+      :type: int
+
+
+      Return the one-based page number.
+
+      :returns: Current page number.
+      :rtype: int
+
+
+   .. py:property:: pages
+      :type: int
+
+
+      Return the total number of pages.
+
+      :returns: Page count; zero when ``limit`` is zero.
+      :rtype: int
+
+
+   .. py:property:: has_next
+      :type: bool
+
+
+      Report whether another page follows.
+
+      :returns: ``True`` when more items exist.
+      :rtype: bool
+
+
+   .. py:property:: has_prev
+      :type: bool
+
+
+      Report whether a previous page exists.
+
+      :returns: ``True`` when the offset is greater than zero.
+      :rtype: bool
+
+

@@ -1,0 +1,75 @@
+app.db.session
+==============
+
+.. py:module:: app.db.session
+
+.. autoapi-nested-parse::
+
+   Database engine construction and session lifecycles.
+
+
+
+Attributes
+----------
+
+.. autoapisummary::
+
+   app.db.session.engine
+   app.db.session.SessionLocal
+
+
+Functions
+---------
+
+.. autoapisummary::
+
+   app.db.session.get_engine
+   app.db.session.get_session
+   app.db.session.session_scope
+   app.db.session.init_db
+   app.db.session.drop_db
+
+
+Module Contents
+---------------
+
+.. py:function:: get_engine() -> sqlalchemy.engine.Engine
+
+   Create the process-wide synchronous engine with UTC connections.
+
+   :returns: Configured SQLAlchemy engine.
+   :rtype: Engine
+
+
+.. py:data:: engine
+   :value: None
+
+
+.. py:data:: SessionLocal
+
+.. py:function:: get_session() -> collections.abc.Generator[sqlalchemy.orm.Session, None, None]
+
+   Yield a session and commit or roll back around the request.
+
+   :returns: Session generator for FastAPI dependencies.
+   :rtype: Generator[Session, None, None]
+
+
+.. py:function:: session_scope() -> collections.abc.Generator[sqlalchemy.orm.Session, None, None]
+
+   Context manager committing on success and rolling back on error.
+
+   :returns: Context-managed session.
+   :rtype: Generator[Session, None, None]
+
+
+.. py:function:: init_db() -> None
+
+   Create all tables from metadata; intended for development only.
+
+
+.. py:function:: drop_db() -> None
+
+   Drop all tables from metadata; intended for development only.
+
+

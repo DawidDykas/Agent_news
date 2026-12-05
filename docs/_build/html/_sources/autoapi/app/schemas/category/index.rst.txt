@@ -1,0 +1,210 @@
+app.schemas.category
+====================
+
+.. py:module:: app.schemas.category
+
+.. autoapi-nested-parse::
+
+   Schemas for category management.
+
+
+
+Classes
+-------
+
+.. autoapisummary::
+
+   app.schemas.category.CategoryBase
+   app.schemas.category.CategoryCreate
+   app.schemas.category.CategoryUpdate
+   app.schemas.category.CategoryRead
+   app.schemas.category.CategoryListItem
+
+
+Module Contents
+---------------
+
+.. py:class:: CategoryBase(/, **data: Any)
+
+   Bases: :py:obj:`app.schemas.common.BaseSchema`
+
+
+   Shared category fields.
+
+
+   .. py:attribute:: name
+      :type:  str
+      :value: None
+
+
+
+   .. py:attribute:: description
+      :type:  str | None
+      :value: None
+
+
+
+   .. py:attribute:: keywords
+      :type:  list[str]
+      :value: None
+
+
+
+   .. py:attribute:: color
+      :type:  str | None
+      :value: None
+
+
+
+   .. py:attribute:: icon
+      :type:  str | None
+      :value: None
+
+
+
+   .. py:attribute:: processing_interval_minutes
+      :type:  int
+      :value: None
+
+
+
+   .. py:attribute:: processing_priority
+      :type:  int
+      :value: None
+
+
+
+.. py:class:: CategoryCreate(/, **data: Any)
+
+   Bases: :py:obj:`CategoryBase`
+
+
+   Payload for creating a category.
+
+
+.. py:class:: CategoryUpdate(/, **data: Any)
+
+   Bases: :py:obj:`app.schemas.common.BaseSchema`
+
+
+   Partial category update payload.
+
+
+   .. py:attribute:: name
+      :type:  str | None
+      :value: None
+
+
+
+   .. py:attribute:: description
+      :type:  str | None
+      :value: None
+
+
+
+   .. py:attribute:: keywords
+      :type:  list[str] | None
+      :value: None
+
+
+
+   .. py:attribute:: color
+      :type:  str | None
+      :value: None
+
+
+
+   .. py:attribute:: icon
+      :type:  str | None
+      :value: None
+
+
+
+   .. py:attribute:: is_active
+      :type:  bool | None
+      :value: None
+
+
+
+   .. py:attribute:: processing_interval_minutes
+      :type:  int | None
+      :value: None
+
+
+
+   .. py:attribute:: processing_priority
+      :type:  int | None
+      :value: None
+
+
+
+.. py:class:: CategoryRead(/, **data: Any)
+
+   Bases: :py:obj:`CategoryBase`, :py:obj:`app.schemas.common.TimestampMixin`
+
+
+   Persisted category.
+
+
+   .. py:attribute:: id
+      :type:  uuid.UUID
+
+
+   .. py:attribute:: is_active
+      :type:  bool
+
+
+.. py:class:: CategoryListItem(/, **data: Any)
+
+   Bases: :py:obj:`app.schemas.common.BaseSchema`
+
+
+   Compact category row with optional article count.
+
+
+   .. py:attribute:: id
+      :type:  uuid.UUID
+
+
+   .. py:attribute:: name
+      :type:  str
+
+
+   .. py:attribute:: description
+      :type:  str | None
+
+
+   .. py:attribute:: keywords
+      :type:  list[str]
+
+
+   .. py:attribute:: color
+      :type:  str | None
+
+
+   .. py:attribute:: icon
+      :type:  str | None
+
+
+   .. py:attribute:: is_active
+      :type:  bool
+
+
+   .. py:attribute:: article_count
+      :type:  int
+      :value: 0
+
+
+
+   .. py:attribute:: processing_interval_minutes
+      :type:  int
+      :value: 60
+
+
+
+   .. py:attribute:: processing_priority
+      :type:  int
+      :value: 5
+
+
+

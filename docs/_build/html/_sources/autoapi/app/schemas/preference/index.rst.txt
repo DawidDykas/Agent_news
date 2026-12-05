@@ -1,0 +1,130 @@
+app.schemas.preference
+======================
+
+.. py:module:: app.schemas.preference
+
+.. autoapi-nested-parse::
+
+   Schemas for user category preferences.
+
+
+
+Classes
+-------
+
+.. autoapisummary::
+
+   app.schemas.preference.UserPreferenceBase
+   app.schemas.preference.UserPreferenceCreate
+   app.schemas.preference.UserPreferenceUpdate
+   app.schemas.preference.UserPreferenceRead
+   app.schemas.preference.UserPreferenceListItem
+
+
+Module Contents
+---------------
+
+.. py:class:: UserPreferenceBase(/, **data: Any)
+
+   Bases: :py:obj:`pydantic.BaseModel`
+
+
+   Shared preference fields.
+
+
+   .. py:attribute:: model_config
+
+      Configuration for the model, should be a dictionary conforming to [`ConfigDict`][pydantic.config.ConfigDict].
+
+
+   .. py:attribute:: category_id
+      :type:  uuid.UUID
+
+
+   .. py:attribute:: weight
+      :type:  float
+      :value: None
+
+
+
+.. py:class:: UserPreferenceCreate(/, **data: Any)
+
+   Bases: :py:obj:`UserPreferenceBase`
+
+
+   Payload for creating a preference.
+
+
+.. py:class:: UserPreferenceUpdate(/, **data: Any)
+
+   Bases: :py:obj:`pydantic.BaseModel`
+
+
+   Payload for changing a preference weight.
+
+
+   .. py:attribute:: weight
+      :type:  float
+      :value: None
+
+
+
+.. py:class:: UserPreferenceRead(/, **data: Any)
+
+   Bases: :py:obj:`UserPreferenceBase`
+
+
+   Persisted preference.
+
+
+   .. py:attribute:: id
+      :type:  uuid.UUID
+
+
+   .. py:attribute:: user_id
+      :type:  str
+
+
+   .. py:attribute:: created_at
+      :type:  datetime.datetime
+
+
+.. py:class:: UserPreferenceListItem(/, **data: Any)
+
+   Bases: :py:obj:`pydantic.BaseModel`
+
+
+   Preference row with an optional category name.
+
+
+   .. py:attribute:: model_config
+
+      Configuration for the model, should be a dictionary conforming to [`ConfigDict`][pydantic.config.ConfigDict].
+
+
+   .. py:attribute:: id
+      :type:  uuid.UUID
+
+
+   .. py:attribute:: user_id
+      :type:  str
+
+
+   .. py:attribute:: category_id
+      :type:  uuid.UUID
+
+
+   .. py:attribute:: category_name
+      :type:  str | None
+      :value: None
+
+
+
+   .. py:attribute:: weight
+      :type:  float
+
+
+   .. py:attribute:: created_at
+      :type:  datetime.datetime
+
+

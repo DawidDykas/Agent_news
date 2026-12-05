@@ -1,0 +1,131 @@
+app.db.models.summary
+=====================
+
+.. py:module:: app.db.models.summary
+
+.. autoapi-nested-parse::
+
+   Article summaries and per-user category preferences.
+
+
+
+Classes
+-------
+
+.. autoapisummary::
+
+   app.db.models.summary.Summary
+   app.db.models.summary.UserPreference
+
+
+Module Contents
+---------------
+
+.. py:class:: Summary
+
+   Bases: :py:obj:`app.db.base.Base`, :py:obj:`app.db.base.UUIDMixin`, :py:obj:`app.db.base.TimestampMixin`
+
+
+   AI-generated summary for an article and model.
+
+   Multiple rows per article are possible; no uniqueness is enforced.
+
+
+   .. py:attribute:: __tablename__
+      :value: 'summaries'
+
+
+      Derive the table name from the class name.
+
+      :returns: Lower-case class name.
+      :rtype: str
+
+
+   .. py:attribute:: article_id
+      :type:  sqlalchemy.orm.Mapped[str]
+
+
+   .. py:attribute:: model_provider
+      :type:  sqlalchemy.orm.Mapped[str]
+
+
+   .. py:attribute:: model_name
+      :type:  sqlalchemy.orm.Mapped[str]
+
+
+   .. py:attribute:: summary_text
+      :type:  sqlalchemy.orm.Mapped[str]
+
+
+   .. py:attribute:: key_points
+      :type:  sqlalchemy.orm.Mapped[list[str]]
+
+
+   .. py:attribute:: sentiment
+      :type:  sqlalchemy.orm.Mapped[str | None]
+
+
+   .. py:attribute:: tokens_used
+      :type:  sqlalchemy.orm.Mapped[int | None]
+
+
+   .. py:attribute:: processing_time_ms
+      :type:  sqlalchemy.orm.Mapped[int | None]
+
+
+   .. py:attribute:: article
+
+
+   .. py:attribute:: __table_args__
+
+
+   .. py:method:: __repr__() -> str
+
+      Return a compact debug representation.
+
+
+
+.. py:class:: UserPreference
+
+   Bases: :py:obj:`app.db.base.Base`, :py:obj:`app.db.base.UUIDMixin`, :py:obj:`app.db.base.TimestampMixin`
+
+
+   Per-user category weight used by the feed and summarization filter.
+
+   ``(user_id, category_id)`` is unique.
+
+
+   .. py:attribute:: __tablename__
+      :value: 'user_preferences'
+
+
+      Derive the table name from the class name.
+
+      :returns: Lower-case class name.
+      :rtype: str
+
+
+   .. py:attribute:: user_id
+      :type:  sqlalchemy.orm.Mapped[str]
+
+
+   .. py:attribute:: category_id
+      :type:  sqlalchemy.orm.Mapped[str]
+
+
+   .. py:attribute:: weight
+      :type:  sqlalchemy.orm.Mapped[float]
+
+
+   .. py:attribute:: category
+
+
+   .. py:attribute:: __table_args__
+
+
+   .. py:method:: __repr__() -> str
+
+      Return a compact debug representation.
+
+
+

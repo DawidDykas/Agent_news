@@ -1,0 +1,60 @@
+app.db.models.report_schedule
+=============================
+
+.. py:module:: app.db.models.report_schedule
+
+.. autoapi-nested-parse::
+
+   Recurring e-mail report schedule model.
+
+
+
+Classes
+-------
+
+.. autoapisummary::
+
+   app.db.models.report_schedule.ReportSchedule
+
+
+Module Contents
+---------------
+
+.. py:class:: ReportSchedule
+
+   Bases: :py:obj:`app.db.base.Base`, :py:obj:`app.db.base.UUIDMixin`, :py:obj:`app.db.base.TimestampMixin`
+
+
+   Recurring e-mail report schedule for one recipient.
+
+
+   .. py:attribute:: __tablename__
+      :value: 'report_schedules'
+
+
+      Derive the table name from the class name.
+
+      :returns: Lower-case class name.
+      :rtype: str
+
+
+   .. py:attribute:: recipient
+      :type:  sqlalchemy.orm.Mapped[str]
+
+
+   .. py:attribute:: period
+      :type:  sqlalchemy.orm.Mapped[str]
+
+
+   .. py:attribute:: interval_minutes
+      :type:  sqlalchemy.orm.Mapped[int]
+
+
+   .. py:attribute:: enabled
+      :type:  sqlalchemy.orm.Mapped[bool]
+
+
+   .. py:attribute:: next_send_at
+      :type:  sqlalchemy.orm.Mapped[datetime.datetime]
+
+

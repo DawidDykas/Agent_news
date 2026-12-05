@@ -1,0 +1,104 @@
+app.services.preference_service
+===============================
+
+.. py:module:: app.services.preference_service
+
+.. autoapi-nested-parse::
+
+   Per-user category preference business logic.
+
+
+
+Classes
+-------
+
+.. autoapisummary::
+
+   app.services.preference_service.UserPreferenceService
+
+
+Module Contents
+---------------
+
+.. py:class:: UserPreferenceService(session: sqlalchemy.orm.Session)
+
+   Coordinate preference queries and validation.
+
+
+   .. py:attribute:: session
+
+
+   .. py:attribute:: repo
+
+
+   .. py:method:: list_preferences(user_id: str, *, limit: int = 50, offset: int = 0, order_by: str = 'weight') -> app.core.pagination.Page[app.schemas.preference.UserPreferenceListItem]
+
+      Return one page of a user's preferences.
+
+      :param user_id: User identifier.
+      :param limit: Maximum rows to return.
+      :param offset: Number of rows to skip.
+      :param order_by: Column name to sort descending.
+      :returns: Page of preference rows.
+      :rtype: Page[UserPreferenceListItem]
+
+
+
+   .. py:method:: get_preference(user_id: str, category_id: uuid.UUID) -> app.db.models.summary.UserPreference
+
+      Fetch one preference or raise when it does not exist.
+
+      :param user_id: User identifier.
+      :param category_id: Category identifier.
+      :returns: Preference instance.
+      :rtype: UserPreference
+      :raises NotFoundError: If the preference is missing.
+
+
+
+   .. py:method:: create_preference(user_id: str, data: app.schemas.preference.UserPreferenceCreate) -> app.schemas.preference.UserPreferenceRead
+
+      Create a preference after checking duplicates and category existence.
+
+      :param user_id: User identifier.
+      :param data: Preference creation payload.
+      :returns: Persisted preference.
+      :rtype: UserPreferenceRead
+      :raises ConflictError: If the preference already exists.
+      :raises NotFoundError: If the category does not exist.
+
+
+
+   .. py:method:: update_preference(user_id: str, category_id: uuid.UUID, weight: float) -> app.schemas.preference.UserPreferenceRead
+
+      Update a preference weight and commit.
+
+      :param user_id: User identifier.
+      :param category_id: Category identifier.
+      :param weight: New preference weight.
+      :returns: Updated preference.
+      :rtype: UserPreferenceRead
+      :raises NotFoundError: If the preference is missing.
+
+
+
+   .. py:method:: delete_preference(user_id: str, category_id: uuid.UUID) -> None
+
+      Delete a preference and commit.
+
+      :param user_id: User identifier.
+      :param category_id: Category identifier.
+      :raises NotFoundError: If the preference is missing.
+
+
+
+   .. py:method:: get_user_categories(user_id: str) -> list[uuid.UUID]
+
+      Return the categories a user has selected.
+
+      :param user_id: User identifier.
+      :returns: Preferred category identifiers.
+      :rtype: list[UUID]
+
+
+

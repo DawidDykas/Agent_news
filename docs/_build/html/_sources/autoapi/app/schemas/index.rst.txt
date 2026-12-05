@@ -1,0 +1,26 @@
+app.schemas
+===========
+
+.. py:module:: app.schemas
+
+.. autoapi-nested-parse::
+
+   Pydantic request and response schemas.
+
+
+
+Submodules
+----------
+
+.. toctree::
+   :maxdepth: 1
+
+   /autoapi/app/schemas/ai/index
+   /autoapi/app/schemas/alert/index
+   /autoapi/app/schemas/article/index
+   /autoapi/app/schemas/category/index
+   /autoapi/app/schemas/common/index
+   /autoapi/app/schemas/preference/index
+   /autoapi/app/schemas/source/index
+
+

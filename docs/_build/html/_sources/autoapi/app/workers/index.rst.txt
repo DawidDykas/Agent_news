@@ -1,0 +1,21 @@
+app.workers
+===========
+
+.. py:module:: app.workers
+
+.. autoapi-nested-parse::
+
+   Celery application package for background processing.
+
+
+
+Submodules
+----------
+
+.. toctree::
+   :maxdepth: 1
+
+   /autoapi/app/workers/celery_app/index
+   /autoapi/app/workers/tasks/index
+
+

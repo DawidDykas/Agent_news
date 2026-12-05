@@ -1,0 +1,62 @@
+app.api.v1.routes.dashboard
+===========================
+
+.. py:module:: app.api.v1.routes.dashboard
+
+.. autoapi-nested-parse::
+
+   Dashboard statistics endpoints.
+
+
+
+Attributes
+----------
+
+.. autoapisummary::
+
+   app.api.v1.routes.dashboard.router
+
+
+Functions
+---------
+
+.. autoapisummary::
+
+   app.api.v1.routes.dashboard.dashboard_stats
+   app.api.v1.routes.dashboard.source_health
+   app.api.v1.routes.dashboard.ai_usage
+
+
+Module Contents
+---------------
+
+.. py:data:: router
+
+.. py:function:: dashboard_stats(db: sqlalchemy.orm.Session = Depends(get_db)) -> dict[str, int]
+
+   Return dashboard counters for the last 24 hours.
+
+   :param db: Request-scoped session.
+   :returns: Counters for active sources, new articles, alerts and tokens.
+   :rtype: dict[str, int]
+
+
+.. py:function:: source_health(limit: int = Query(10, ge=1, le=100), db: sqlalchemy.orm.Session = Depends(get_db)) -> list[dict]
+
+   Return a compact health view of sources.
+
+   :param limit: Maximum sources to return.
+   :param db: Request-scoped session.
+   :returns: Source health rows.
+   :rtype: list[dict]
+
+
+.. py:function:: ai_usage(db: sqlalchemy.orm.Session = Depends(get_db)) -> list[dict]
+
+   Aggregate token usage by provider and model.
+
+   :param db: Request-scoped session.
+   :returns: Usage rows ordered by token count.
+   :rtype: list[dict]
+
+

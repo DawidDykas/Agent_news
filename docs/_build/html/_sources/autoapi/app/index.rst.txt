@@ -1,0 +1,31 @@
+app
+===
+
+.. py:module:: app
+
+.. autoapi-nested-parse::
+
+   Agent News application package.
+
+
+
+Submodules
+----------
+
+.. toctree::
+   :maxdepth: 1
+
+   /autoapi/app/ai/index
+   /autoapi/app/api/index
+   /autoapi/app/config/index
+   /autoapi/app/core/index
+   /autoapi/app/db/index
+   /autoapi/app/logging/index
+   /autoapi/app/main/index
+   /autoapi/app/schemas/index
+   /autoapi/app/scrapers/index
+   /autoapi/app/services/index
+   /autoapi/app/utils/index
+   /autoapi/app/workers/index
+
+

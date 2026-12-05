@@ -1,0 +1,110 @@
+app.core.exceptions
+===================
+
+.. py:module:: app.core.exceptions
+
+.. autoapi-nested-parse::
+
+   Application exceptions mapped to HTTP responses by the API layer.
+
+
+
+Exceptions
+----------
+
+.. autoapisummary::
+
+   app.core.exceptions.AppException
+   app.core.exceptions.NotFoundError
+   app.core.exceptions.ValidationError
+   app.core.exceptions.ConflictError
+   app.core.exceptions.SourceFetchError
+   app.core.exceptions.ConfigurationError
+
+
+Module Contents
+---------------
+
+.. py:exception:: AppException(message: str, code: str = 'INTERNAL_ERROR', status_code: int = 500, details: dict[str, Any] | None = None)
+
+   Bases: :py:obj:`Exception`
+
+
+   Base application exception carrying a code, HTTP status and details.
+
+   :param message: Human-readable error message.
+   :param code: Stable machine-readable error code.
+   :param status_code: HTTP status returned to the client.
+   :param details: Optional structured context.
+
+
+   .. py:attribute:: message
+
+
+   .. py:attribute:: code
+      :value: 'INTERNAL_ERROR'
+
+
+
+   .. py:attribute:: status_code
+      :value: 500
+
+
+
+   .. py:attribute:: details
+
+
+.. py:exception:: NotFoundError(resource: str, identifier: str | int)
+
+   Bases: :py:obj:`AppException`
+
+
+   Raised when a requested resource does not exist.
+
+   :param resource: Resource type name.
+   :param identifier: Identifier that was not found.
+
+
+.. py:exception:: ValidationError(message: str, details: dict[str, Any] | None = None)
+
+   Bases: :py:obj:`AppException`
+
+
+   Raised when input fails application-level validation.
+
+   :param message: Human-readable validation message.
+   :param details: Optional structured context.
+
+
+.. py:exception:: ConflictError(message: str, details: dict[str, Any] | None = None)
+
+   Bases: :py:obj:`AppException`
+
+
+   Raised when an operation conflicts with existing data.
+
+   :param message: Human-readable conflict message.
+   :param details: Optional structured context.
+
+
+.. py:exception:: SourceFetchError(source_id: str, message: str)
+
+   Bases: :py:obj:`AppException`
+
+
+   Raised when a source cannot be fetched.
+
+   :param source_id: Identifier of the failing source.
+   :param message: Underlying fetch error message.
+
+
+.. py:exception:: ConfigurationError(message: str)
+
+   Bases: :py:obj:`AppException`
+
+
+   Raised when the application is misconfigured.
+
+   :param message: Human-readable configuration message.
+
+

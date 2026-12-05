@@ -1,0 +1,113 @@
+app.scrapers.rss_scraper
+========================
+
+.. py:module:: app.scrapers.rss_scraper
+
+.. autoapi-nested-parse::
+
+   RSS and Atom feed parsing.
+
+
+
+Attributes
+----------
+
+.. autoapisummary::
+
+   app.scrapers.rss_scraper.logger
+
+
+Classes
+-------
+
+.. autoapisummary::
+
+   app.scrapers.rss_scraper.RSSScraper
+   app.scrapers.rss_scraper.AtomScraper
+
+
+Module Contents
+---------------
+
+.. py:data:: logger
+
+.. py:class:: RSSScraper(timeout: int = 30, user_agent: str = 'AgentNews/1.0')
+
+   Bases: :py:obj:`app.scrapers.base.Scraper`
+
+
+   Fetch and parse RSS or Atom feeds.
+
+   :param timeout: Fetch timeout in seconds.
+   :param user_agent: HTTP user agent.
+
+
+   .. py:attribute:: timeout
+      :value: 30
+
+
+
+   .. py:attribute:: user_agent
+      :value: 'AgentNews/1.0'
+
+
+
+   .. py:method:: fetch(source_id: uuid.UUID, url: str, **kwargs) -> list[app.scrapers.base.ScrapedArticle]
+      :async:
+
+
+      Fetch a feed and parse its entries.
+
+      :param source_id: Source identifier.
+      :param url: Feed URL.
+      :param kwargs: Unused scraper options.
+      :returns: Parsed articles.
+      :rtype: list[ScrapedArticle]
+      :raises httpx.HTTPStatusError: If the feed request fails with an HTTP error.
+
+
+
+   .. py:method:: validate(url: str, **kwargs) -> bool
+      :async:
+
+
+      Check whether a URL serves an RSS or Atom feed.
+
+      :param url: URL to validate.
+      :param kwargs: Unused scraper options.
+      :returns: ``True`` when the response looks like a feed.
+      :rtype: bool
+
+
+
+   .. py:method:: _parse_entry(entry: Any, source_url: str) -> app.scrapers.base.ScrapedArticle | None
+
+      Convert a feed entry into a scraped article.
+
+      :param entry: feedparser entry.
+      :param source_url: Feed URL used for metadata.
+      :returns: Parsed article or ``None`` when title or link is missing.
+      :rtype: ScrapedArticle | None
+
+
+
+   .. py:method:: _clean_text(value: str) -> str
+      :staticmethod:
+
+
+      Strip HTML tags from a feed value.
+
+      :param value: Raw feed text.
+      :returns: Plain text.
+      :rtype: str
+
+
+
+.. py:class:: AtomScraper(timeout: int = 30, user_agent: str = 'AgentNews/1.0')
+
+   Bases: :py:obj:`RSSScraper`
+
+
+   Atom feeds use the same parser as RSS.
+
+

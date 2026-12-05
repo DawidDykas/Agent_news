@@ -1,0 +1,68 @@
+app.workers.celery_app
+======================
+
+.. py:module:: app.workers.celery_app
+
+.. autoapi-nested-parse::
+
+   Celery application, queue routing and Beat schedule.
+
+
+
+Attributes
+----------
+
+.. autoapisummary::
+
+   app.workers.celery_app.settings
+   app.workers.celery_app.celery_app
+
+
+Functions
+---------
+
+.. autoapisummary::
+
+   app.workers.celery_app.create_celery_app
+   app.workers.celery_app.init_worker
+   app.workers.celery_app.shutdown_worker
+   app.workers.celery_app.debug_task
+
+
+Module Contents
+---------------
+
+.. py:data:: settings
+
+.. py:function:: create_celery_app() -> celery.Celery
+
+   Build the Celery application with queues, routes and the Beat schedule.
+
+   :returns: Configured Celery application.
+   :rtype: Celery
+
+
+.. py:data:: celery_app
+
+.. py:function:: init_worker(**kwargs) -> None
+
+   Configure logging when a worker process starts.
+
+   :param kwargs: Celery signal keyword arguments.
+
+
+.. py:function:: shutdown_worker(**kwargs) -> None
+
+   Dispose the database engine when a worker process stops.
+
+   :param kwargs: Celery signal keyword arguments.
+
+
+.. py:function:: debug_task(self) -> None
+
+   No-op diagnostic task.
+
+   :returns: ``None``.
+   :rtype: None
+
+

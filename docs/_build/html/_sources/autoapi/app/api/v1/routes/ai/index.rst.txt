@@ -1,0 +1,201 @@
+app.api.v1.routes.ai
+====================
+
+.. py:module:: app.api.v1.routes.ai
+
+.. autoapi-nested-parse::
+
+   AI processing, model discovery and task-status endpoints.
+
+
+
+Attributes
+----------
+
+.. autoapisummary::
+
+   app.api.v1.routes.ai.router
+
+
+Functions
+---------
+
+.. autoapisummary::
+
+   app.api.v1.routes.ai.trigger_article_processing
+   app.api.v1.routes.ai.test_article_processing
+   app.api.v1.routes.ai.trigger_category_summaries
+   app.api.v1.routes.ai.trigger_email_report
+   app.api.v1.routes.ai.trigger_batch_processing
+   app.api.v1.routes.ai._validate_ai_configuration
+   app.api.v1.routes.ai.get_task_status
+   app.api.v1.routes.ai.get_processing_queue_status
+   app.api.v1.routes.ai.regenerate_article_summary
+   app.api.v1.routes.ai.test_ollama_connection
+   app.api.v1.routes.ai._ollama_url
+   app.api.v1.routes.ai.list_ollama_models
+   app.api.v1.routes.ai.list_opencode_models
+   app.api.v1.routes.ai.pull_ollama_model
+   app.api.v1.routes.ai.delete_ollama_model
+   app.api.v1.routes.ai.list_providers
+
+
+Module Contents
+---------------
+
+.. py:data:: router
+
+.. py:function:: trigger_article_processing(article_id: uuid.UUID, provider: str | None = Query(None), model: str | None = Query(None), force: bool = Query(False))
+
+   Queue AI processing for one article.
+
+   :param article_id: Article identifier.
+   :param provider: Optional provider override from the query string.
+   :param model: Optional model override from the query string.
+   :param force: Reprocess even when a summary already exists.
+   :returns: Queued task handle.
+   :rtype: ArticleProcessResponse
+   :raises HTTPException: If the article is missing or the AI provider is unusable.
+
+
+.. py:function:: test_article_processing(article_id: uuid.UUID)
+
+   Run article processing synchronously and return rendered summary HTML.
+
+   :param article_id: Article identifier.
+   :returns: HTML fragment with the summary and key points.
+   :rtype: HTMLResponse
+   :raises HTTPException: If the article is missing or processing fails.
+
+
+.. py:function:: trigger_category_summaries(period: str = Query('24h', pattern='^(24h|7d)$'), force: bool = Query(False))
+
+   Queue category summary generation.
+
+   :param period: Summary window, ``24h`` or ``7d``.
+   :param force: Regenerate even when the article set is unchanged.
+   :returns: Task identifier and queue status.
+   :rtype: dict
+
+
+.. py:function:: trigger_email_report(recipient: str | None = None, period: str = Query('24h', pattern='^(24h|7d)$'))
+
+   Queue an e-mail report.
+
+   :param recipient: Optional recipient override.
+   :param period: Summary window, ``24h`` or ``7d``.
+   :returns: Task identifier and queue status.
+   :rtype: dict
+
+
+.. py:function:: trigger_batch_processing(limit: int = Query(50, ge=1, le=200))
+
+   Queue batch processing for unsummarized articles.
+
+   :param limit: Maximum articles to queue.
+   :returns: Queued task handle.
+   :rtype: ArticleProcessResponse
+   :raises HTTPException: If the AI provider is unusable.
+
+
+.. py:function:: _validate_ai_configuration(db: sqlalchemy.orm.Session, saved_settings: dict[str, str]) -> None
+
+   Validate provider settings before queueing work.
+
+   :param db: Session retained for future configuration lookups.
+   :param saved_settings: Runtime settings loaded from the database.
+   :raises HTTPException: If the Ollama model or endpoint is unavailable.
+
+
+.. py:function:: get_task_status(task_id: str)
+
+   Return the status of an asynchronous task.
+
+   :param task_id: Celery task identifier.
+   :returns: Task status, result and traceback when failed.
+   :rtype: ArticleProcessStatus
+
+
+.. py:function:: get_processing_queue_status()
+
+   Count articles that still have no summary.
+
+   :returns: Mapping with a ``remaining`` count.
+   :rtype: dict
+
+
+.. py:function:: regenerate_article_summary(article_id: uuid.UUID, request: app.schemas.ai.SummaryRegenerateRequest, db: sqlalchemy.orm.Session = Depends(get_db))
+
+   Queue summary regeneration for one article.
+
+   :param article_id: Article identifier.
+   :param request: Optional provider and model overrides.
+   :param db: Request-scoped session.
+   :returns: Queued task handle.
+   :rtype: SummaryResponse
+
+
+.. py:function:: test_ollama_connection(url: str | None = Query(None, max_length=500))
+
+   Check whether an Ollama endpoint is reachable and list its models.
+
+   :param url: Optional endpoint override.
+   :returns: Connectivity result with models and model availability.
+   :rtype: dict
+
+
+.. py:function:: _ollama_url(url: str | None) -> str
+
+   Resolve the Ollama base URL.
+
+   :param url: Optional explicit URL.
+   :returns: URL without a trailing slash.
+   :rtype: str
+
+
+.. py:function:: list_ollama_models(url: str | None = Query(None, max_length=500))
+
+   List models exposed by an Ollama endpoint.
+
+   :param url: Optional endpoint override.
+   :returns: Model list or an error payload.
+   :rtype: dict
+
+
+.. py:function:: list_opencode_models(url: str | None = Query(None, max_length=500))
+
+   List models exposed by the OpenCode inference endpoint.
+
+   :param url: Optional endpoint override.
+   :returns: Model list or an error payload.
+   :rtype: dict
+
+
+.. py:function:: pull_ollama_model(model: str = Query(..., min_length=1, max_length=200), url: str | None = Query(None, max_length=500))
+
+   Ask Ollama to pull a model.
+
+   :param model: Model name to pull.
+   :param url: Optional endpoint override.
+   :returns: Result payload.
+   :rtype: dict
+
+
+.. py:function:: delete_ollama_model(model: str, url: str | None = Query(None, max_length=500))
+
+   Ask Ollama to delete a local model.
+
+   :param model: Model name to delete.
+   :param url: Optional endpoint override.
+   :returns: Result payload.
+   :rtype: dict
+
+
+.. py:function:: list_providers()
+
+   Return the static provider and model catalogue.
+
+   :returns: Supported providers and defaults.
+   :rtype: dict
+
+

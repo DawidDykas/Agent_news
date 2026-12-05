@@ -1,0 +1,105 @@
+app.api.v1.routes.health
+========================
+
+.. py:module:: app.api.v1.routes.health
+
+.. autoapi-nested-parse::
+
+   Liveness and readiness endpoints.
+
+
+
+Attributes
+----------
+
+.. autoapisummary::
+
+   app.api.v1.routes.health.router
+
+
+Classes
+-------
+
+.. autoapisummary::
+
+   app.api.v1.routes.health.HealthResponse
+   app.api.v1.routes.health.ReadinessResponse
+
+
+Functions
+---------
+
+.. autoapisummary::
+
+   app.api.v1.routes.health.liveness_check
+   app.api.v1.routes.health.readiness_check
+
+
+Module Contents
+---------------
+
+.. py:data:: router
+
+.. py:class:: HealthResponse(/, **data: Any)
+
+   Bases: :py:obj:`app.schemas.common.BaseSchema`
+
+
+   Liveness response payload.
+
+
+   .. py:attribute:: status
+      :type:  str
+
+
+   .. py:attribute:: app
+      :type:  str
+
+
+   .. py:attribute:: version
+      :type:  str
+
+
+   .. py:attribute:: environment
+      :type:  str
+
+
+.. py:class:: ReadinessResponse(/, **data: Any)
+
+   Bases: :py:obj:`app.schemas.common.BaseSchema`
+
+
+   Readiness response with dependency checks.
+
+
+   .. py:attribute:: status
+      :type:  str
+
+
+   .. py:attribute:: checks
+      :type:  dict[str, bool]
+
+
+.. py:function:: liveness_check(settings: app.config.Settings = Depends(get_settings_dependency))
+   :async:
+
+
+   Report that the process is running.
+
+   :param settings: Application settings dependency.
+   :returns: Liveness payload.
+   :rtype: HealthResponse
+
+
+.. py:function:: readiness_check(db: sqlalchemy.orm.Session = Depends(get_db), settings: app.config.Settings = Depends(get_settings_dependency))
+   :async:
+
+
+   Check database and Redis connectivity.
+
+   :param db: Request-scoped session.
+   :param settings: Application settings dependency.
+   :returns: Readiness payload with per-dependency checks.
+   :rtype: ReadinessResponse
+
+

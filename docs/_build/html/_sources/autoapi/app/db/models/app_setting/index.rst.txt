@@ -1,0 +1,48 @@
+app.db.models.app_setting
+=========================
+
+.. py:module:: app.db.models.app_setting
+
+.. autoapi-nested-parse::
+
+   Key/value runtime settings persisted in PostgreSQL.
+
+
+
+Classes
+-------
+
+.. autoapisummary::
+
+   app.db.models.app_setting.AppSetting
+
+
+Module Contents
+---------------
+
+.. py:class:: AppSetting
+
+   Bases: :py:obj:`app.db.base.Base`, :py:obj:`app.db.base.TimestampMixin`
+
+
+   Key/value store for runtime settings edited through the UI.
+
+
+   .. py:attribute:: __tablename__
+      :value: 'app_settings'
+
+
+      Derive the table name from the class name.
+
+      :returns: Lower-case class name.
+      :rtype: str
+
+
+   .. py:attribute:: key
+      :type:  sqlalchemy.orm.Mapped[str]
+
+
+   .. py:attribute:: value
+      :type:  sqlalchemy.orm.Mapped[str]
+
+

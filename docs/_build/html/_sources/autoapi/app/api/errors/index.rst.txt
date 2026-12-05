@@ -1,0 +1,39 @@
+app.api.errors
+==============
+
+.. py:module:: app.api.errors
+
+.. autoapi-nested-parse::
+
+   JSON exception handlers for the FastAPI application.
+
+
+
+Attributes
+----------
+
+.. autoapisummary::
+
+   app.api.errors.logger
+
+
+Functions
+---------
+
+.. autoapisummary::
+
+   app.api.errors.register_exception_handlers
+
+
+Module Contents
+---------------
+
+.. py:data:: logger
+
+.. py:function:: register_exception_handlers(app: fastapi.FastAPI) -> None
+
+   Register handlers for application and unhandled exceptions.
+
+   :param app: FastAPI application.
+
+

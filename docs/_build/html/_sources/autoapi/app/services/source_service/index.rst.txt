@@ -1,0 +1,126 @@
+app.services.source_service
+===========================
+
+.. py:module:: app.services.source_service
+
+.. autoapi-nested-parse::
+
+   Source CRUD, toggling and connectivity validation.
+
+
+
+Classes
+-------
+
+.. autoapisummary::
+
+   app.services.source_service.SourceService
+
+
+Module Contents
+---------------
+
+.. py:class:: SourceService(session: sqlalchemy.orm.Session)
+
+   Coordinate source queries, validation and fetch settings.
+
+
+   .. py:attribute:: session
+
+
+   .. py:attribute:: repo
+
+
+   .. py:method:: list_sources(*, limit: int = 20, offset: int = 0, is_active: bool | None = None, source_type: app.db.models.source.SourceType | None = None, status: app.db.models.source.SourceStatus | None = None, search: str | None = None, category: str | None = None, order_by: str | None = None) -> app.core.pagination.Page[app.schemas.source.SourceListItem]
+
+      Return one page of sources with optional filters.
+
+      :param limit: Maximum rows to return.
+      :param offset: Number of rows to skip.
+      :param is_active: Optional active-state filter.
+      :param source_type: Optional protocol filter.
+      :param status: Optional status filter.
+      :param search: Optional case-insensitive name or URL fragment.
+      :param category: Optional category filter.
+      :param order_by: Optional column name.
+      :returns: Page of source list items.
+      :rtype: Page[SourceListItem]
+
+
+
+   .. py:method:: get_source(source_id: uuid.UUID) -> app.db.models.source.Source
+
+      Fetch a source or raise when it does not exist.
+
+      :param source_id: Source identifier.
+      :returns: Source instance.
+      :rtype: Source
+      :raises NotFoundError: If the source is missing.
+
+
+
+   .. py:method:: get_source_read(source_id: uuid.UUID) -> app.schemas.source.SourceRead
+
+      Fetch a source as a response schema.
+
+      :param source_id: Source identifier.
+      :returns: Serialized source.
+      :rtype: SourceRead
+      :raises NotFoundError: If the source is missing.
+
+
+
+   .. py:method:: create_source(data: app.schemas.source.SourceCreate) -> app.schemas.source.SourceRead
+
+      Create and commit a source after checking URL uniqueness.
+
+      :param data: Source creation payload.
+      :returns: Persisted source.
+      :rtype: SourceRead
+      :raises ConflictError: If the URL is already used.
+
+
+
+   .. py:method:: update_source(source_id: uuid.UUID, data: app.schemas.source.SourceUpdate) -> app.schemas.source.SourceRead
+
+      Update a source after checking URL uniqueness.
+
+      :param source_id: Source identifier.
+      :param data: Partial update payload.
+      :returns: Updated source.
+      :rtype: SourceRead
+      :raises NotFoundError: If the source is missing.
+      :raises ConflictError: If the new URL is already used.
+
+
+
+   .. py:method:: delete_source(source_id: uuid.UUID) -> None
+
+      Delete a source and commit.
+
+      :param source_id: Source identifier.
+      :raises NotFoundError: If the source is missing.
+
+
+
+   .. py:method:: toggle_source(source_id: uuid.UUID) -> app.schemas.source.SourceRead
+
+      Switch a source between active and inactive and commit.
+
+      :param source_id: Source identifier.
+      :returns: Updated source.
+      :rtype: SourceRead
+      :raises NotFoundError: If the source is missing.
+
+
+
+   .. py:method:: validate_source(request: app.schemas.source.SourceTestRequest) -> app.schemas.source.SourceTestResult
+
+      Probe a source URL without persisting anything.
+
+      :param request: URL plus optional custom headers.
+      :returns: Connectivity result with status, content type and preview.
+      :rtype: SourceTestResult
+
+
+

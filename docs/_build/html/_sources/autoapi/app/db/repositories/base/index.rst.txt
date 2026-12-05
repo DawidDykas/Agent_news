@@ -1,0 +1,141 @@
+app.db.repositories.base
+========================
+
+.. py:module:: app.db.repositories.base
+
+.. autoapi-nested-parse::
+
+   Generic repository primitives shared by all models.
+
+
+
+Attributes
+----------
+
+.. autoapisummary::
+
+   app.db.repositories.base.ModelType
+
+
+Classes
+-------
+
+.. autoapisummary::
+
+   app.db.repositories.base.BaseRepository
+
+
+Module Contents
+---------------
+
+.. py:data:: ModelType
+
+.. py:class:: BaseRepository(session: sqlalchemy.orm.Session, model: type[ModelType])
+
+   Generic CRUD and pagination helpers for SQLAlchemy models.
+
+   :param session: Active SQLAlchemy session.
+   :param model: Mapped model class.
+
+
+   .. py:attribute:: session
+
+
+   .. py:attribute:: model
+
+
+   .. py:method:: get(id: Any) -> ModelType | None
+
+      Fetch a row by primary key.
+
+      :param id: Primary-key value.
+      :returns: Model instance or ``None``.
+      :rtype: ModelType | None
+
+
+
+   .. py:method:: get_by(**kwargs) -> ModelType | None
+
+      Fetch the first row matching equality filters.
+
+      :param kwargs: Column equality filters.
+      :returns: Model instance or ``None``.
+      :rtype: ModelType | None
+
+
+
+   .. py:method:: list(*, offset: int = 0, limit: int = 100, order_by: Any = None, **filters) -> list[ModelType]
+
+      List rows with optional equality filters and pagination.
+
+      :param offset: Number of rows to skip.
+      :param limit: Maximum rows to return.
+      :param order_by: Optional SQLAlchemy ordering expression.
+      :param filters: Column equality filters.
+      :returns: Matching rows.
+      :rtype: list[ModelType]
+
+
+
+   .. py:method:: paginate(*, offset: int = 0, limit: int = 100, order_by: Any = None, **filters) -> tuple[list[ModelType], int]
+
+      Return one page of rows and the total count.
+
+      :param offset: Number of rows to skip.
+      :param limit: Maximum rows to return.
+      :param order_by: Optional SQLAlchemy ordering expression.
+      :param filters: Column equality filters.
+      :returns: Tuple ``(items, total)``.
+      :rtype: tuple[list[ModelType], int]
+
+
+
+   .. py:method:: create(**kwargs) -> ModelType
+
+      Insert a row from keyword arguments and flush it.
+
+      :param kwargs: Column values.
+      :returns: Persisted model instance.
+      :rtype: ModelType
+
+
+
+   .. py:method:: update(instance: ModelType, **kwargs) -> ModelType
+
+      Apply keyword values to an instance and flush.
+
+      :param instance: Model instance to update.
+      :param kwargs: Column values.
+      :returns: The updated instance.
+      :rtype: ModelType
+
+
+
+   .. py:method:: delete(instance: ModelType) -> None
+
+      Delete an instance and flush.
+
+      :param instance: Model instance to delete.
+
+
+
+   .. py:method:: count(**filters) -> int
+
+      Count rows matching equality filters.
+
+      :param filters: Column equality filters.
+      :returns: Number of matching rows.
+      :rtype: int
+
+
+
+   .. py:method:: exists(**filters) -> bool
+
+      Report whether any row matches the filters.
+
+      :param filters: Column equality filters.
+      :returns: ``True`` when at least one row matches.
+      :rtype: bool
+
+
+

@@ -1,0 +1,136 @@
+app.schemas.alert
+=================
+
+.. py:module:: app.schemas.alert
+
+.. autoapi-nested-parse::
+
+   Schemas for system alerts.
+
+
+
+Classes
+-------
+
+.. autoapisummary::
+
+   app.schemas.alert.AlertBase
+   app.schemas.alert.AlertCreate
+   app.schemas.alert.AlertRead
+   app.schemas.alert.AlertListItem
+   app.schemas.alert.AlertResolveRequest
+
+
+Module Contents
+---------------
+
+.. py:class:: AlertBase(/, **data: Any)
+
+   Bases: :py:obj:`app.schemas.common.BaseSchema`
+
+
+   Shared alert fields.
+
+
+   .. py:attribute:: alert_type
+      :type:  app.db.models.alert.AlertType
+
+
+   .. py:attribute:: severity
+      :type:  app.db.models.alert.AlertSeverity
+
+
+   .. py:attribute:: message
+      :type:  str
+
+
+   .. py:attribute:: source_id
+      :type:  uuid.UUID | None
+      :value: None
+
+
+
+.. py:class:: AlertCreate(/, **data: Any)
+
+   Bases: :py:obj:`AlertBase`
+
+
+   Payload for creating an alert.
+
+
+.. py:class:: AlertRead(/, **data: Any)
+
+   Bases: :py:obj:`AlertBase`, :py:obj:`app.schemas.common.TimestampMixin`
+
+
+   Persisted alert.
+
+
+   .. py:attribute:: id
+      :type:  uuid.UUID
+
+
+   .. py:attribute:: is_resolved
+      :type:  bool
+
+
+   .. py:attribute:: resolved_at
+      :type:  datetime.datetime | None
+      :value: None
+
+
+
+.. py:class:: AlertListItem(/, **data: Any)
+
+   Bases: :py:obj:`app.schemas.common.BaseSchema`
+
+
+   Compact alert row with an optional source name.
+
+
+   .. py:attribute:: id
+      :type:  uuid.UUID
+
+
+   .. py:attribute:: alert_type
+      :type:  app.db.models.alert.AlertType
+
+
+   .. py:attribute:: severity
+      :type:  app.db.models.alert.AlertSeverity
+
+
+   .. py:attribute:: message
+      :type:  str
+
+
+   .. py:attribute:: source_id
+      :type:  uuid.UUID | None
+
+
+   .. py:attribute:: source_name
+      :type:  str | None
+      :value: None
+
+
+
+   .. py:attribute:: is_resolved
+      :type:  bool
+
+
+   .. py:attribute:: created_at
+      :type:  datetime.datetime
+
+
+   .. py:attribute:: resolved_at
+      :type:  datetime.datetime | None
+
+
+.. py:class:: AlertResolveRequest(/, **data: Any)
+
+   Bases: :py:obj:`app.schemas.common.BaseSchema`
+
+
+   Empty request body used when resolving an alert.
+
+

@@ -1,0 +1,192 @@
+app.schemas.ai
+==============
+
+.. py:module:: app.schemas.ai
+
+.. autoapi-nested-parse::
+
+   Schemas for AI processing and summary endpoints.
+
+
+
+Classes
+-------
+
+.. autoapisummary::
+
+   app.schemas.ai.ArticleProcessRequest
+   app.schemas.ai.ArticleProcessResponse
+   app.schemas.ai.ArticleProcessStatus
+   app.schemas.ai.SummaryRegenerateRequest
+   app.schemas.ai.SummaryResponse
+   app.schemas.ai.SummaryRead
+
+
+Module Contents
+---------------
+
+.. py:class:: ArticleProcessRequest(/, **data: Any)
+
+   Bases: :py:obj:`pydantic.BaseModel`
+
+
+   Request body for queueing article processing.
+
+
+   .. py:attribute:: provider
+      :type:  str | None
+      :value: None
+
+
+
+   .. py:attribute:: model
+      :type:  str | None
+      :value: None
+
+
+
+.. py:class:: ArticleProcessResponse(/, **data: Any)
+
+   Bases: :py:obj:`pydantic.BaseModel`
+
+
+   Task handle returned when processing is queued.
+
+
+   .. py:attribute:: task_id
+      :type:  str
+
+
+   .. py:attribute:: status
+      :type:  str
+
+
+   .. py:attribute:: message
+      :type:  str
+
+
+.. py:class:: ArticleProcessStatus(/, **data: Any)
+
+   Bases: :py:obj:`pydantic.BaseModel`
+
+
+   Current Celery task status and optional result.
+
+
+   .. py:attribute:: task_id
+      :type:  str
+
+
+   .. py:attribute:: status
+      :type:  str
+
+
+   .. py:attribute:: result
+      :type:  object | None
+      :value: None
+
+
+
+   .. py:attribute:: traceback
+      :type:  str | None
+      :value: None
+
+
+
+.. py:class:: SummaryRegenerateRequest(/, **data: Any)
+
+   Bases: :py:obj:`pydantic.BaseModel`
+
+
+   Optional provider and model overrides for summary regeneration.
+
+
+   .. py:attribute:: provider
+      :type:  str | None
+      :value: None
+
+
+
+   .. py:attribute:: model
+      :type:  str | None
+      :value: None
+
+
+
+.. py:class:: SummaryResponse(/, **data: Any)
+
+   Bases: :py:obj:`pydantic.BaseModel`
+
+
+   Task handle returned when summary regeneration is queued.
+
+
+   .. py:attribute:: task_id
+      :type:  str
+
+
+   .. py:attribute:: status
+      :type:  str
+
+
+   .. py:attribute:: message
+      :type:  str
+
+
+.. py:class:: SummaryRead(/, **data: Any)
+
+   Bases: :py:obj:`pydantic.BaseModel`
+
+
+   Stored summary with model metadata.
+
+
+   .. py:attribute:: model_config
+
+      Configuration for the model, should be a dictionary conforming to [`ConfigDict`][pydantic.config.ConfigDict].
+
+
+   .. py:attribute:: id
+      :type:  uuid.UUID
+
+
+   .. py:attribute:: article_id
+      :type:  uuid.UUID
+
+
+   .. py:attribute:: model_provider
+      :type:  str
+
+
+   .. py:attribute:: model_name
+      :type:  str
+
+
+   .. py:attribute:: summary_text
+      :type:  str
+
+
+   .. py:attribute:: key_points
+      :type:  list[str]
+
+
+   .. py:attribute:: sentiment
+      :type:  str
+
+
+   .. py:attribute:: tokens_used
+      :type:  int | None
+      :value: None
+
+
+
+   .. py:attribute:: processing_time_ms
+      :type:  int | None
+      :value: None
+
+
+
+   .. py:attribute:: created_at
+      :type:  datetime.datetime
+
+

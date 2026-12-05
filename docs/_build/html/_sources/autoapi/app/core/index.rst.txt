@@ -1,0 +1,21 @@
+app.core
+========
+
+.. py:module:: app.core
+
+.. autoapi-nested-parse::
+
+   Shared exceptions and pagination helpers.
+
+
+
+Submodules
+----------
+
+.. toctree::
+   :maxdepth: 1
+
+   /autoapi/app/core/exceptions/index
+   /autoapi/app/core/pagination/index
+
+

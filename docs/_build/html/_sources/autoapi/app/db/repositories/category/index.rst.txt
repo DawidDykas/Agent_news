@@ -1,0 +1,63 @@
+app.db.repositories.category
+============================
+
+.. py:module:: app.db.repositories.category
+
+.. autoapi-nested-parse::
+
+   Category queries used by classification and the UI.
+
+
+
+Classes
+-------
+
+.. autoapisummary::
+
+   app.db.repositories.category.CategoryRepository
+
+
+Module Contents
+---------------
+
+.. py:class:: CategoryRepository(session: sqlalchemy.orm.Session)
+
+   Bases: :py:obj:`app.db.repositories.base.BaseRepository`\ [\ :py:obj:`app.db.models.category.Category`\ ]
+
+
+   Data access helpers for categories.
+
+
+   .. py:method:: list_with_filters(*, offset: int = 0, limit: int = 100, is_active: bool | None = None, search: str | None = None, order_by: str | None = None) -> tuple[list[app.db.models.category.Category], int]
+
+      Return one page of categories and the total count.
+
+      :param offset: Number of rows to skip.
+      :param limit: Maximum rows to return.
+      :param is_active: Optional active-state filter.
+      :param search: Optional case-insensitive name fragment.
+      :param order_by: Optional column name; defaults to name.
+      :returns: Tuple ``(items, total)``.
+      :rtype: tuple[list[Category], int]
+
+
+
+   .. py:method:: get_by_name(name: str) -> app.db.models.category.Category | None
+
+      Fetch a category by exact name.
+
+      :param name: Category name.
+      :returns: Category or ``None``.
+      :rtype: Category | None
+
+
+
+   .. py:method:: get_default_categories() -> list[app.db.models.category.Category]
+
+      Return active categories ordered by name.
+
+      :returns: Active categories.
+      :rtype: list[Category]
+
+
+

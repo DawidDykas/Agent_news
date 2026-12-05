@@ -1,0 +1,40 @@
+app.workers.tasks.health
+========================
+
+.. py:module:: app.workers.tasks.health
+
+.. autoapi-nested-parse::
+
+   Worker health-check task.
+
+
+
+Attributes
+----------
+
+.. autoapisummary::
+
+   app.workers.tasks.health.logger
+
+
+Functions
+---------
+
+.. autoapisummary::
+
+   app.workers.tasks.health.ping
+
+
+Module Contents
+---------------
+
+.. py:data:: logger
+
+.. py:function:: ping(self)
+
+   Return a pong payload to confirm the worker is alive.
+
+   :returns: Worker status and hostname.
+   :rtype: dict
+
+

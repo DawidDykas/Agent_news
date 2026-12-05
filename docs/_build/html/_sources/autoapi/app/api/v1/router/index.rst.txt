@@ -1,0 +1,24 @@
+app.api.v1.router
+=================
+
+.. py:module:: app.api.v1.router
+
+.. autoapi-nested-parse::
+
+   Router aggregation for the versioned API.
+
+
+
+Attributes
+----------
+
+.. autoapisummary::
+
+   app.api.v1.router.router
+
+
+Module Contents
+---------------
+
+.. py:data:: router
+

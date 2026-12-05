@@ -1,0 +1,315 @@
+app.schemas.source
+==================
+
+.. py:module:: app.schemas.source
+
+.. autoapi-nested-parse::
+
+   Schemas for source management and source testing.
+
+
+
+Classes
+-------
+
+.. autoapisummary::
+
+   app.schemas.source.SourceBase
+   app.schemas.source.SourceCreate
+   app.schemas.source.SourceUpdate
+   app.schemas.source.SourceRead
+   app.schemas.source.SourceListItem
+   app.schemas.source.SourceTestRequest
+   app.schemas.source.SourceTestResult
+
+
+Module Contents
+---------------
+
+.. py:class:: SourceBase(/, **data: Any)
+
+   Bases: :py:obj:`app.schemas.common.BaseSchema`
+
+
+   Shared source fields.
+
+
+   .. py:attribute:: name
+      :type:  str
+      :value: None
+
+
+
+   .. py:attribute:: url
+      :type:  pydantic.HttpUrl
+
+
+   .. py:attribute:: source_type
+      :type:  app.db.models.source.SourceType
+
+
+   .. py:attribute:: category
+      :type:  str | None
+      :value: None
+
+
+
+   .. py:attribute:: fetch_interval_minutes
+      :type:  int
+      :value: None
+
+
+
+   .. py:attribute:: headers
+      :type:  dict | None
+      :value: None
+
+
+
+   .. py:attribute:: selectors
+      :type:  dict | None
+      :value: None
+
+
+
+.. py:class:: SourceCreate(/, **data: Any)
+
+   Bases: :py:obj:`SourceBase`
+
+
+   Payload for creating a source.
+
+
+   .. py:method:: validate_url(v: pydantic.HttpUrl) -> pydantic.HttpUrl
+      :classmethod:
+
+
+      Reject non-HTTP(S) URLs.
+
+      :param v: Parsed URL.
+      :returns: The unchanged URL.
+      :rtype: HttpUrl
+      :raises ValueError: If the scheme is not HTTP or HTTPS.
+
+
+
+.. py:class:: SourceUpdate(/, **data: Any)
+
+   Bases: :py:obj:`app.schemas.common.BaseSchema`
+
+
+   Partial source update payload.
+
+
+   .. py:attribute:: name
+      :type:  str | None
+      :value: None
+
+
+
+   .. py:attribute:: url
+      :type:  pydantic.HttpUrl | None
+      :value: None
+
+
+
+   .. py:attribute:: source_type
+      :type:  app.db.models.source.SourceType | None
+      :value: None
+
+
+
+   .. py:attribute:: category
+      :type:  str | None
+      :value: None
+
+
+
+   .. py:attribute:: fetch_interval_minutes
+      :type:  int | None
+      :value: None
+
+
+
+   .. py:attribute:: headers
+      :type:  dict | None
+      :value: None
+
+
+
+   .. py:attribute:: selectors
+      :type:  dict | None
+      :value: None
+
+
+
+   .. py:attribute:: status
+      :type:  app.db.models.source.SourceStatus | None
+      :value: None
+
+
+
+.. py:class:: SourceRead(/, **data: Any)
+
+   Bases: :py:obj:`SourceBase`, :py:obj:`app.schemas.common.TimestampMixin`
+
+
+   Persisted source with fetch-health fields.
+
+
+   .. py:attribute:: id
+      :type:  uuid.UUID
+
+
+   .. py:attribute:: status
+      :type:  app.db.models.source.SourceStatus
+
+
+   .. py:attribute:: last_fetched_at
+      :type:  datetime.datetime | None
+      :value: None
+
+
+
+   .. py:attribute:: last_success_at
+      :type:  datetime.datetime | None
+      :value: None
+
+
+
+   .. py:attribute:: last_error
+      :type:  str | None
+      :value: None
+
+
+
+   .. py:attribute:: consecutive_failures
+      :type:  int
+
+
+   .. py:attribute:: max_failures_before_alert
+      :type:  int
+
+
+.. py:class:: SourceListItem(/, **data: Any)
+
+   Bases: :py:obj:`app.schemas.common.BaseSchema`
+
+
+   Compact source row for listings.
+
+
+   .. py:attribute:: id
+      :type:  uuid.UUID
+
+
+   .. py:attribute:: name
+      :type:  str
+
+
+   .. py:attribute:: url
+      :type:  str
+
+
+   .. py:attribute:: source_type
+      :type:  app.db.models.source.SourceType
+
+
+   .. py:attribute:: category
+      :type:  str | None
+
+
+   .. py:attribute:: status
+      :type:  app.db.models.source.SourceStatus
+
+
+   .. py:attribute:: fetch_interval_minutes
+      :type:  int
+
+
+   .. py:attribute:: last_fetched_at
+      :type:  datetime.datetime | None
+
+
+   .. py:attribute:: last_success_at
+      :type:  datetime.datetime | None
+
+
+   .. py:attribute:: consecutive_failures
+      :type:  int
+
+
+   .. py:attribute:: max_failures_before_alert
+      :type:  int
+
+
+.. py:class:: SourceTestRequest(/, **data: Any)
+
+   Bases: :py:obj:`app.schemas.common.BaseSchema`
+
+
+   Payload for testing a source URL.
+
+
+   .. py:attribute:: url
+      :type:  pydantic.HttpUrl
+
+
+   .. py:attribute:: source_type
+      :type:  app.db.models.source.SourceType
+
+
+   .. py:attribute:: headers
+      :type:  dict | None
+      :value: None
+
+
+
+   .. py:attribute:: selectors
+      :type:  dict | None
+      :value: None
+
+
+
+.. py:class:: SourceTestResult(/, **data: Any)
+
+   Bases: :py:obj:`app.schemas.common.BaseSchema`
+
+
+   Result of a source connectivity test.
+
+
+   .. py:attribute:: success
+      :type:  bool
+
+
+   .. py:attribute:: status_code
+      :type:  int | None
+      :value: None
+
+
+
+   .. py:attribute:: content_type
+      :type:  str | None
+      :value: None
+
+
+
+   .. py:attribute:: content_length
+      :type:  int | None
+      :value: None
+
+
+
+   .. py:attribute:: error
+      :type:  str | None
+      :value: None
+
+
+
+   .. py:attribute:: preview
+      :type:  str | None
+      :value: None
+
+
+

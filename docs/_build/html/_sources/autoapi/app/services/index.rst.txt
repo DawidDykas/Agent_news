@@ -1,0 +1,24 @@
+app.services
+============
+
+.. py:module:: app.services
+
+.. autoapi-nested-parse::
+
+   Application services coordinating repositories and business rules.
+
+
+
+Submodules
+----------
+
+.. toctree::
+   :maxdepth: 1
+
+   /autoapi/app/services/alert_service/index
+   /autoapi/app/services/article_service/index
+   /autoapi/app/services/category_service/index
+   /autoapi/app/services/preference_service/index
+   /autoapi/app/services/source_service/index
+
+

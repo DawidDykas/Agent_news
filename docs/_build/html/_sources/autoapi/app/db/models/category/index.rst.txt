@@ -1,0 +1,88 @@
+app.db.models.category
+======================
+
+.. py:module:: app.db.models.category
+
+.. autoapi-nested-parse::
+
+   Category taxonomy model.
+
+
+
+Classes
+-------
+
+.. autoapisummary::
+
+   app.db.models.category.Category
+
+
+Module Contents
+---------------
+
+.. py:class:: Category
+
+   Bases: :py:obj:`app.db.base.Base`, :py:obj:`app.db.base.UUIDMixin`, :py:obj:`app.db.base.TimestampMixin`
+
+
+   Taxonomy entry used for classification, preferences and summaries.
+
+
+   .. py:attribute:: __tablename__
+      :value: 'categories'
+
+
+      Derive the table name from the class name.
+
+      :returns: Lower-case class name.
+      :rtype: str
+
+
+   .. py:attribute:: name
+      :type:  sqlalchemy.orm.Mapped[str]
+
+
+   .. py:attribute:: description
+      :type:  sqlalchemy.orm.Mapped[str | None]
+
+
+   .. py:attribute:: keywords
+      :type:  sqlalchemy.orm.Mapped[list[str]]
+
+
+   .. py:attribute:: color
+      :type:  sqlalchemy.orm.Mapped[str | None]
+
+
+   .. py:attribute:: icon
+      :type:  sqlalchemy.orm.Mapped[str | None]
+
+
+   .. py:attribute:: is_active
+      :type:  sqlalchemy.orm.Mapped[bool]
+
+
+   .. py:attribute:: processing_interval_minutes
+      :type:  sqlalchemy.orm.Mapped[int]
+
+
+   .. py:attribute:: processing_priority
+      :type:  sqlalchemy.orm.Mapped[int]
+
+
+   .. py:attribute:: last_processed_at
+      :type:  sqlalchemy.orm.Mapped[datetime.datetime | None]
+
+
+   .. py:attribute:: article_categories
+
+
+   .. py:attribute:: user_preferences
+
+
+   .. py:method:: __repr__() -> str
+
+      Return a compact debug representation.
+
+
+

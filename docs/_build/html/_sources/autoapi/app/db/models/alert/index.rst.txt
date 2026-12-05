@@ -1,0 +1,137 @@
+app.db.models.alert
+===================
+
+.. py:module:: app.db.models.alert
+
+.. autoapi-nested-parse::
+
+   Alerts raised by fetch and AI processing failures.
+
+
+
+Classes
+-------
+
+.. autoapisummary::
+
+   app.db.models.alert.AlertType
+   app.db.models.alert.AlertSeverity
+   app.db.models.alert.Alert
+
+
+Module Contents
+---------------
+
+.. py:class:: AlertType
+
+   Bases: :py:obj:`enum.StrEnum`
+
+
+   Alert categories emitted by background tasks.
+
+
+   .. py:attribute:: FETCH_FAILED
+      :value: 'fetch_failed'
+
+
+
+   .. py:attribute:: PARSE_ERROR
+      :value: 'parse_error'
+
+
+
+   .. py:attribute:: RATE_LIMIT
+      :value: 'rate_limit'
+
+
+
+   .. py:attribute:: CONFIGURATION_ERROR
+      :value: 'configuration_error'
+
+
+
+   .. py:attribute:: PROCESSING_ERROR
+      :value: 'processing_error'
+
+
+
+.. py:class:: AlertSeverity
+
+   Bases: :py:obj:`enum.StrEnum`
+
+
+   Alert severities used for filtering and display.
+
+
+   .. py:attribute:: INFO
+      :value: 'info'
+
+
+
+   .. py:attribute:: WARNING
+      :value: 'warning'
+
+
+
+   .. py:attribute:: CRITICAL
+      :value: 'critical'
+
+
+
+.. py:class:: Alert
+
+   Bases: :py:obj:`app.db.base.Base`, :py:obj:`app.db.base.UUIDMixin`, :py:obj:`app.db.base.TimestampMixin`
+
+
+   System alert tied to an optional source.
+
+   ``alert_type`` and ``severity`` use string enums; indexes support unresolved
+   and recent-alert queries.
+
+
+   .. py:attribute:: __tablename__
+      :value: 'alerts'
+
+
+      Derive the table name from the class name.
+
+      :returns: Lower-case class name.
+      :rtype: str
+
+
+   .. py:attribute:: source_id
+      :type:  sqlalchemy.orm.Mapped[str | None]
+
+
+   .. py:attribute:: alert_type
+      :type:  sqlalchemy.orm.Mapped[AlertType]
+
+
+   .. py:attribute:: severity
+      :type:  sqlalchemy.orm.Mapped[AlertSeverity]
+
+
+   .. py:attribute:: message
+      :type:  sqlalchemy.orm.Mapped[str]
+
+
+   .. py:attribute:: is_resolved
+      :type:  sqlalchemy.orm.Mapped[bool]
+
+
+   .. py:attribute:: resolved_at
+      :type:  sqlalchemy.orm.Mapped[Any | None]
+
+
+   .. py:attribute:: source
+
+
+   .. py:attribute:: __table_args__
+
+
+   .. py:method:: __repr__() -> str
+
+      Return a compact debug representation.
+
+
+

@@ -1,0 +1,123 @@
+app.api.v1.routes.preferences
+=============================
+
+.. py:module:: app.api.v1.routes.preferences
+
+.. autoapi-nested-parse::
+
+   User category preference endpoints.
+
+
+
+Attributes
+----------
+
+.. autoapisummary::
+
+   app.api.v1.routes.preferences.router
+
+
+Functions
+---------
+
+.. autoapisummary::
+
+   app.api.v1.routes.preferences.get_preference_service
+   app.api.v1.routes.preferences.get_article_service
+   app.api.v1.routes.preferences.list_preferences
+   app.api.v1.routes.preferences.create_preference
+   app.api.v1.routes.preferences.get_preference
+   app.api.v1.routes.preferences.update_preference
+   app.api.v1.routes.preferences.delete_preference
+   app.api.v1.routes.preferences.get_user_categories
+
+
+Module Contents
+---------------
+
+.. py:data:: router
+
+.. py:function:: get_preference_service(db: sqlalchemy.orm.Session = Depends(get_db)) -> app.services.preference_service.UserPreferenceService
+
+   Build a preference service bound to the request session.
+
+   :param db: Request-scoped session.
+   :returns: Preference service.
+   :rtype: UserPreferenceService
+
+
+.. py:function:: get_article_service(db: sqlalchemy.orm.Session = Depends(get_db))
+
+   Build an article service bound to the request session.
+
+   :param db: Request-scoped session.
+   :returns: Article service.
+   :rtype: ArticleService
+
+
+.. py:function:: list_preferences(limit: int = Query(50, ge=1, le=100), offset: int = Query(0, ge=0), order_by: str = 'weight', user_id: str = Depends(get_current_user_id), service=Depends(get_preference_service))
+
+   List the current user's preferences.
+
+   :param limit: Maximum rows to return.
+   :param offset: Number of rows to skip.
+   :param order_by: Column name to sort by.
+   :param user_id: User identifier resolved from ``X-User-ID``.
+   :param service: Preference service dependency.
+   :returns: Page of preference rows.
+   :rtype: Page[UserPreferenceListItem]
+
+
+.. py:function:: create_preference(data: app.schemas.preference.UserPreferenceCreate, user_id: str = Depends(get_current_user_id), service=Depends(get_preference_service))
+
+   Create a preference for the current user.
+
+   :param data: Preference creation payload.
+   :param user_id: User identifier resolved from ``X-User-ID``.
+   :param service: Preference service dependency.
+   :returns: Created preference.
+   :rtype: UserPreferenceRead
+
+
+.. py:function:: get_preference(category_id: uuid.UUID, user_id: str = Depends(get_current_user_id), service=Depends(get_preference_service))
+
+   Return one preference for the current user.
+
+   :param category_id: Category identifier.
+   :param user_id: User identifier resolved from ``X-User-ID``.
+   :param service: Preference service dependency.
+   :returns: Preference payload.
+   :rtype: UserPreferenceRead
+
+
+.. py:function:: update_preference(category_id: uuid.UUID, data: app.schemas.preference.UserPreferenceUpdate, user_id: str = Depends(get_current_user_id), service=Depends(get_preference_service))
+
+   Update a preference weight.
+
+   :param category_id: Category identifier.
+   :param data: New weight.
+   :param user_id: User identifier resolved from ``X-User-ID``.
+   :param service: Preference service dependency.
+   :returns: Updated preference.
+   :rtype: UserPreferenceRead
+
+
+.. py:function:: delete_preference(category_id: uuid.UUID, user_id: str = Depends(get_current_user_id), service=Depends(get_preference_service)) -> None
+
+   Delete a preference.
+
+   :param category_id: Category identifier.
+   :param user_id: User identifier resolved from ``X-User-ID``.
+   :param service: Preference service dependency.
+
+
+.. py:function:: get_user_categories(user_id: str = Depends(get_current_user_id), service=Depends(get_preference_service))
+
+   Return the categories selected by the current user.
+
+   :param user_id: User identifier resolved from ``X-User-ID``.
+   :param service: Preference service dependency.
+   :returns: Preferred category identifiers.
+   :rtype: list[UUID]
+
+

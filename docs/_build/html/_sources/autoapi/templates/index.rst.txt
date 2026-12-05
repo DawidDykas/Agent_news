@@ -1,0 +1,24 @@
+templates
+=========
+
+.. py:module:: templates
+
+.. autoapi-nested-parse::
+
+   Shared Jinja2 template environment.
+
+
+
+Attributes
+----------
+
+.. autoapisummary::
+
+   templates.templates
+
+
+Module Contents
+---------------
+
+.. py:data:: templates
+

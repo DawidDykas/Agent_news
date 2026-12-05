@@ -1,0 +1,152 @@
+app.ai.classifier
+=================
+
+.. py:module:: app.ai.classifier
+
+.. autoapi-nested-parse::
+
+   Title-first article classification against the configured category taxonomy.
+
+
+
+Attributes
+----------
+
+.. autoapisummary::
+
+   app.ai.classifier.logger
+
+
+Classes
+-------
+
+.. autoapisummary::
+
+   app.ai.classifier.CategoryClassification
+   app.ai.classifier.ClassificationResult
+   app.ai.classifier.Classifier
+
+
+Functions
+---------
+
+.. autoapisummary::
+
+   app.ai.classifier.classify_article
+
+
+Module Contents
+---------------
+
+.. py:data:: logger
+
+.. py:class:: CategoryClassification(/, **data: Any)
+
+   Bases: :py:obj:`pydantic.BaseModel`
+
+
+   One category assignment produced by the language model.
+
+   :param name: Category name exactly as returned by the model.
+   :param confidence: Model confidence in the range 0.0 to 1.0.
+
+
+   .. py:attribute:: name
+      :type:  str
+      :value: None
+
+
+
+   .. py:attribute:: confidence
+      :type:  float
+      :value: None
+
+
+
+.. py:class:: ClassificationResult(/, **data: Any)
+
+   Bases: :py:obj:`pydantic.BaseModel`
+
+
+   Validated wrapper for the model's category assignments.
+
+   :param categories: At most five category assignments.
+
+
+   .. py:attribute:: categories
+      :type:  list[CategoryClassification]
+      :value: None
+
+
+
+.. py:class:: Classifier(provider: str | None = None, model: str | None = None)
+
+   Run the title-classification chain against the active category taxonomy.
+
+   :param provider: Optional provider name; falls back to application settings.
+   :param model: Optional model name; falls back to application settings.
+
+
+   .. py:attribute:: settings
+
+
+   .. py:attribute:: provider
+      :value: 'ollama'
+
+
+
+   .. py:attribute:: model
+      :value: 'llama3.1'
+
+
+
+   .. py:attribute:: llm
+
+
+   .. py:attribute:: parser
+
+
+   .. py:attribute:: chain
+      :type:  langchain_core.runnables.Runnable
+
+
+   .. py:method:: _get_category_list(categories: list[dict]) -> str
+
+      Render the category taxonomy for the classification prompt.
+
+      :param categories: Category dictionaries with ``name``, ``description`` and ``keywords``.
+      :returns: One prompt line per category.
+      :rtype: str
+
+
+
+   .. py:method:: classify(title: str, content: str, categories: list[dict]) -> list[dict]
+      :async:
+
+
+      Classify a title and keep only categories that exist in the taxonomy.
+
+      :param title: Article title.
+      :param content: Optional article body; truncated to 8000 characters.
+      :param categories: Available categories with names, descriptions and keywords.
+      :returns: Validated assignments as dictionaries with ``name`` and ``confidence``.
+      :rtype: list[dict]
+      :raises ValueError: If the model response cannot be validated.
+
+
+
+.. py:function:: classify_article(title: str, content: str, categories: list[dict], provider: str | None = None, model: str | None = None) -> list[dict]
+   :async:
+
+
+   Classify an article title using a short-lived classifier instance.
+
+   :param title: Article title.
+   :param content: Optional article body.
+   :param categories: Available categories with names, descriptions and keywords.
+   :param provider: Optional provider override.
+   :param model: Optional model override.
+   :returns: Validated assignments as dictionaries with ``name`` and ``confidence``.
+   :rtype: list[dict]
+
+

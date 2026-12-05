@@ -1,0 +1,24 @@
+app.db.repositories
+===================
+
+.. py:module:: app.db.repositories
+
+.. autoapi-nested-parse::
+
+   Repository classes for database access.
+
+
+
+Submodules
+----------
+
+.. toctree::
+   :maxdepth: 1
+
+   /autoapi/app/db/repositories/alert/index
+   /autoapi/app/db/repositories/base/index
+   /autoapi/app/db/repositories/category/index
+   /autoapi/app/db/repositories/preference/index
+   /autoapi/app/db/repositories/source/index
+
+

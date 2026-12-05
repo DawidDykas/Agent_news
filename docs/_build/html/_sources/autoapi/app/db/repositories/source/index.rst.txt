@@ -1,0 +1,88 @@
+app.db.repositories.source
+==========================
+
+.. py:module:: app.db.repositories.source
+
+.. autoapi-nested-parse::
+
+   Source queries and fetch-health updates.
+
+
+
+Classes
+-------
+
+.. autoapisummary::
+
+   app.db.repositories.source.SourceRepository
+
+
+Module Contents
+---------------
+
+.. py:class:: SourceRepository(session: sqlalchemy.orm.Session)
+
+   Bases: :py:obj:`app.db.repositories.base.BaseRepository`\ [\ :py:obj:`app.db.models.source.Source`\ ]
+
+
+   Data access helpers for news sources.
+
+
+   .. py:method:: list_with_filters(*, offset: int = 0, limit: int = 100, is_active: bool | None = None, source_type: app.db.models.source.SourceType | None = None, status: app.db.models.source.SourceStatus | None = None, search: str | None = None, category: str | None = None, order_by: str | None = None) -> tuple[list[app.db.models.source.Source], int]
+
+      Return one page of sources and the total count.
+
+      :param offset: Number of rows to skip.
+      :param limit: Maximum rows to return.
+      :param is_active: Optional active-state filter mapped to ``status``.
+      :param source_type: Optional protocol filter.
+      :param status: Optional status filter.
+      :param search: Optional case-insensitive name or URL fragment.
+      :param category: Optional source category filter.
+      :param order_by: Optional column name; defaults to creation time.
+      :returns: Tuple ``(items, total)``.
+      :rtype: tuple[list[Source], int]
+
+
+
+   .. py:method:: get_due_sources(limit: int = 100) -> list[app.db.models.source.Source]
+
+      Return active sources whose fetch interval has elapsed.
+
+      :param limit: Maximum sources to return.
+      :returns: Due sources, never-fetched first.
+      :rtype: list[Source]
+
+
+
+   .. py:method:: increment_failure(source_id: str, error: str) -> app.db.models.source.Source | None
+
+      Record a failed fetch and move the source to error after the threshold.
+
+      :param source_id: Source identifier.
+      :param error: Error message to persist.
+      :returns: Updated source or ``None`` when missing.
+      :rtype: Source | None
+
+
+
+   .. py:method:: record_success(source_id: str) -> app.db.models.source.Source | None
+
+      Reset failure counters and mark the source active.
+
+      :param source_id: Source identifier.
+      :returns: Updated source or ``None`` when missing.
+      :rtype: Source | None
+
+
+
+   .. py:method:: update_last_fetched(source_id: str) -> app.db.models.source.Source | None
+
+      Stamp the source with the current fetch time.
+
+      :param source_id: Source identifier.
+      :returns: Updated source or ``None`` when missing.
+      :rtype: Source | None
+
+
+

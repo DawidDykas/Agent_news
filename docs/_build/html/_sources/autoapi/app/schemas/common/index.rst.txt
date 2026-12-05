@@ -1,0 +1,52 @@
+app.schemas.common
+==================
+
+.. py:module:: app.schemas.common
+
+.. autoapi-nested-parse::
+
+   Shared Pydantic base classes.
+
+
+
+Classes
+-------
+
+.. autoapisummary::
+
+   app.schemas.common.BaseSchema
+   app.schemas.common.TimestampMixin
+
+
+Module Contents
+---------------
+
+.. py:class:: BaseSchema(/, **data: Any)
+
+   Bases: :py:obj:`pydantic.BaseModel`
+
+
+   Pydantic base enabling ORM attribute loading.
+
+
+   .. py:attribute:: model_config
+
+      Configuration for the model, should be a dictionary conforming to [`ConfigDict`][pydantic.config.ConfigDict].
+
+
+.. py:class:: TimestampMixin(/, **data: Any)
+
+   Bases: :py:obj:`pydantic.BaseModel`
+
+
+   Creation and update timestamps shared by read schemas.
+
+
+   .. py:attribute:: created_at
+      :type:  datetime.datetime
+
+
+   .. py:attribute:: updated_at
+      :type:  datetime.datetime
+
+

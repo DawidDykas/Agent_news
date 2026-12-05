@@ -1,0 +1,90 @@
+app.api.deps
+============
+
+.. py:module:: app.api.deps
+
+.. autoapi-nested-parse::
+
+   FastAPI dependencies for sessions, services, settings and identity.
+
+
+
+Functions
+---------
+
+.. autoapisummary::
+
+   app.api.deps.get_db
+   app.api.deps.get_settings_dependency
+   app.api.deps.get_source_service
+   app.api.deps.get_category_service
+   app.api.deps.get_alert_service
+   app.api.deps.get_current_user_id
+   app.api.deps.get_pagination_params
+
+
+Module Contents
+---------------
+
+.. py:function:: get_db() -> collections.abc.Generator[sqlalchemy.orm.Session, None, None]
+
+   Yield a database session for a request.
+
+   :returns: Session generator.
+   :rtype: Generator[Session, None, None]
+
+
+.. py:function:: get_settings_dependency() -> app.config.Settings
+
+   Return the cached application settings.
+
+   :returns: Application settings.
+   :rtype: Settings
+
+
+.. py:function:: get_source_service(db: sqlalchemy.orm.Session = Depends(get_db)) -> app.services.source_service.SourceService
+
+   Build a source service bound to the request session.
+
+   :param db: Request-scoped session.
+   :returns: Source service.
+   :rtype: SourceService
+
+
+.. py:function:: get_category_service(db: sqlalchemy.orm.Session = Depends(get_db)) -> app.services.category_service.CategoryService
+
+   Build a category service bound to the request session.
+
+   :param db: Request-scoped session.
+   :returns: Category service.
+   :rtype: CategoryService
+
+
+.. py:function:: get_alert_service(db: sqlalchemy.orm.Session = Depends(get_db)) -> app.services.alert_service.AlertService
+
+   Build an alert service bound to the request session.
+
+   :param db: Request-scoped session.
+   :returns: Alert service.
+   :rtype: AlertService
+
+
+.. py:function:: get_current_user_id(request: fastapi.Request) -> str
+
+   Read the user identifier from the ``X-User-ID`` header.
+
+   :param request: Incoming request.
+   :returns: User identifier; ``anonymous`` when the header is absent.
+   :rtype: str
+
+
+.. py:function:: get_pagination_params(limit: int = 20, offset: int = 0) -> app.core.pagination.PageParams
+
+   Build pagination parameters from query values.
+
+   :param limit: Maximum items per page.
+   :param offset: Number of items to skip.
+   :returns: Pagination parameters.
+   :rtype: PageParams
+
+

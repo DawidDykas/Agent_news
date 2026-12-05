@@ -1,0 +1,157 @@
+app.db.models.source
+====================
+
+.. py:module:: app.db.models.source
+
+.. autoapi-nested-parse::
+
+   News source model and its protocol and status enums.
+
+
+
+Classes
+-------
+
+.. autoapisummary::
+
+   app.db.models.source.SourceType
+   app.db.models.source.SourceStatus
+   app.db.models.source.Source
+
+
+Module Contents
+---------------
+
+.. py:class:: SourceType
+
+   Bases: :py:obj:`enum.StrEnum`
+
+
+   Supported source protocols.
+
+
+   .. py:attribute:: RSS
+      :value: 'rss'
+
+
+
+   .. py:attribute:: HTML
+      :value: 'html'
+
+
+
+   .. py:attribute:: API
+      :value: 'api'
+
+
+
+.. py:class:: SourceStatus
+
+   Bases: :py:obj:`enum.StrEnum`
+
+
+   Lifecycle status of a source.
+
+
+   .. py:attribute:: ACTIVE
+      :value: 'active'
+
+
+
+   .. py:attribute:: INACTIVE
+      :value: 'inactive'
+
+
+
+   .. py:attribute:: ERROR
+      :value: 'error'
+
+
+
+.. py:class:: Source
+
+   Bases: :py:obj:`app.db.base.Base`, :py:obj:`app.db.base.UUIDMixin`, :py:obj:`app.db.base.TimestampMixin`
+
+
+   RSS, HTML or API source with fetch health tracking.
+
+   ``url`` is not unique at the database level.
+
+
+   .. py:attribute:: __tablename__
+      :value: 'sources'
+
+
+      Derive the table name from the class name.
+
+      :returns: Lower-case class name.
+      :rtype: str
+
+
+   .. py:attribute:: name
+      :type:  sqlalchemy.orm.Mapped[str]
+
+
+   .. py:attribute:: url
+      :type:  sqlalchemy.orm.Mapped[str]
+
+
+   .. py:attribute:: source_type
+      :type:  sqlalchemy.orm.Mapped[SourceType]
+
+
+   .. py:attribute:: category
+      :type:  sqlalchemy.orm.Mapped[str | None]
+
+
+   .. py:attribute:: status
+      :type:  sqlalchemy.orm.Mapped[SourceStatus]
+
+
+   .. py:attribute:: fetch_interval_minutes
+      :type:  sqlalchemy.orm.Mapped[int]
+
+
+   .. py:attribute:: last_fetched_at
+      :type:  sqlalchemy.orm.Mapped[Any | None]
+
+
+   .. py:attribute:: last_success_at
+      :type:  sqlalchemy.orm.Mapped[Any | None]
+
+
+   .. py:attribute:: last_error
+      :type:  sqlalchemy.orm.Mapped[str | None]
+
+
+   .. py:attribute:: consecutive_failures
+      :type:  sqlalchemy.orm.Mapped[int]
+
+
+   .. py:attribute:: max_failures_before_alert
+      :type:  sqlalchemy.orm.Mapped[int]
+
+
+   .. py:attribute:: headers
+      :type:  sqlalchemy.orm.Mapped[dict | None]
+
+
+   .. py:attribute:: selectors
+      :type:  sqlalchemy.orm.Mapped[dict | None]
+
+
+   .. py:attribute:: articles
+
+
+   .. py:attribute:: alerts
+
+
+   .. py:attribute:: __table_args__
+
+
+   .. py:method:: __repr__() -> str
+
+      Return a compact debug representation.
+
+
+

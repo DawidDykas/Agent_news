@@ -1,0 +1,123 @@
+app.services.category_service
+=============================
+
+.. py:module:: app.services.category_service
+
+.. autoapi-nested-parse::
+
+   Category CRUD and default-taxonomy seeding.
+
+
+
+Classes
+-------
+
+.. autoapisummary::
+
+   app.services.category_service.CategoryService
+
+
+Module Contents
+---------------
+
+.. py:class:: CategoryService(session: sqlalchemy.orm.Session)
+
+   Coordinate category queries, validation and seeding.
+
+
+   .. py:attribute:: session
+
+
+   .. py:attribute:: repo
+
+
+   .. py:method:: list_categories(*, limit: int = 50, offset: int = 0, is_active: bool | None = None, search: str | None = None, order_by: str | None = None) -> app.core.pagination.Page[app.schemas.category.CategoryListItem]
+
+      Return one page of categories with optional filters.
+
+      :param limit: Maximum rows to return.
+      :param offset: Number of rows to skip.
+      :param is_active: Optional active-state filter.
+      :param search: Optional case-insensitive name fragment.
+      :param order_by: Optional column name.
+      :returns: Page of category list items.
+      :rtype: Page[CategoryListItem]
+
+
+
+   .. py:method:: get_category(category_id: uuid.UUID) -> app.db.models.category.Category
+
+      Fetch a category or raise when it does not exist.
+
+      :param category_id: Category identifier.
+      :returns: Category instance.
+      :rtype: Category
+      :raises NotFoundError: If the category is missing.
+
+
+
+   .. py:method:: get_category_read(category_id: uuid.UUID) -> app.schemas.category.CategoryRead
+
+      Fetch a category as a response schema.
+
+      :param category_id: Category identifier.
+      :returns: Serialized category.
+      :rtype: CategoryRead
+      :raises NotFoundError: If the category is missing.
+
+
+
+   .. py:method:: get_category_by_name(name: str) -> app.db.models.category.Category | None
+
+      Fetch a category by exact name.
+
+      :param name: Category name.
+      :returns: Category or ``None``.
+      :rtype: Category | None
+
+
+
+   .. py:method:: create_category(data: app.schemas.category.CategoryCreate) -> app.schemas.category.CategoryRead
+
+      Create and commit a category after checking name uniqueness.
+
+      :param data: Category creation payload.
+      :returns: Persisted category.
+      :rtype: CategoryRead
+      :raises ConflictError: If the name is already used.
+
+
+
+   .. py:method:: update_category(category_id: uuid.UUID, data: app.schemas.category.CategoryUpdate) -> app.schemas.category.CategoryRead
+
+      Update a category after checking name uniqueness.
+
+      :param category_id: Category identifier.
+      :param data: Partial update payload.
+      :returns: Updated category.
+      :rtype: CategoryRead
+      :raises NotFoundError: If the category is missing.
+      :raises ConflictError: If the new name is already used.
+
+
+
+   .. py:method:: delete_category(category_id: uuid.UUID) -> None
+
+      Delete a category and commit.
+
+      :param category_id: Category identifier.
+      :raises NotFoundError: If the category is missing.
+
+
+
+   .. py:method:: seed_default_categories() -> list[app.schemas.category.CategoryRead]
+
+      Insert the built-in taxonomy and fill missing presentation fields.
+
+      Existing categories are kept and only missing color, icon and keyword values are filled in.
+
+      :returns: Categories after seeding.
+      :rtype: list[CategoryRead]
+
+
+

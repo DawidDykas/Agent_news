@@ -1,0 +1,28 @@
+app.db.models
+=============
+
+.. py:module:: app.db.models
+
+.. autoapi-nested-parse::
+
+   SQLAlchemy ORM models exported for metadata registration.
+
+
+
+Submodules
+----------
+
+.. toctree::
+   :maxdepth: 1
+
+   /autoapi/app/db/models/alert/index
+   /autoapi/app/db/models/app_setting/index
+   /autoapi/app/db/models/article/index
+   /autoapi/app/db/models/category/index
+   /autoapi/app/db/models/category_summary/index
+   /autoapi/app/db/models/processing_log/index
+   /autoapi/app/db/models/report_schedule/index
+   /autoapi/app/db/models/source/index
+   /autoapi/app/db/models/summary/index
+
+

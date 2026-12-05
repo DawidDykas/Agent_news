@@ -1,0 +1,99 @@
+app.api.v1.routes.categories
+============================
+
+.. py:module:: app.api.v1.routes.categories
+
+.. autoapi-nested-parse::
+
+   Category CRUD and seeding endpoints.
+
+
+
+Attributes
+----------
+
+.. autoapisummary::
+
+   app.api.v1.routes.categories.router
+
+
+Functions
+---------
+
+.. autoapisummary::
+
+   app.api.v1.routes.categories.list_categories
+   app.api.v1.routes.categories.create_category
+   app.api.v1.routes.categories.get_category
+   app.api.v1.routes.categories.update_category
+   app.api.v1.routes.categories.delete_category
+   app.api.v1.routes.categories.seed_categories
+
+
+Module Contents
+---------------
+
+.. py:data:: router
+
+.. py:function:: list_categories(limit: int = Query(50, ge=1, le=100), offset: int = Query(0, ge=0), is_active: bool | None = None, search: str | None = None, order_by: str | None = None, service=Depends(get_category_service))
+
+   List categories with optional filters.
+
+   :param limit: Maximum rows to return.
+   :param offset: Number of rows to skip.
+   :param is_active: Optional active-state filter.
+   :param search: Optional case-insensitive name fragment.
+   :param order_by: Optional column name.
+   :param service: Category service dependency.
+   :returns: Category list items.
+   :rtype: list[CategoryListItem]
+
+
+.. py:function:: create_category(data: app.schemas.category.CategoryCreate, service=Depends(get_category_service))
+
+   Create a category.
+
+   :param data: Category creation payload.
+   :param service: Category service dependency.
+   :returns: Created category.
+   :rtype: CategoryRead
+
+
+.. py:function:: get_category(category_id: uuid.UUID, service=Depends(get_category_service))
+
+   Return one category.
+
+   :param category_id: Category identifier.
+   :param service: Category service dependency.
+   :returns: Category payload.
+   :rtype: CategoryRead
+
+
+.. py:function:: update_category(category_id: uuid.UUID, data: app.schemas.category.CategoryUpdate, service=Depends(get_category_service))
+
+   Update a category.
+
+   :param category_id: Category identifier.
+   :param data: Partial update payload.
+   :param service: Category service dependency.
+   :returns: Updated category.
+   :rtype: CategoryRead
+
+
+.. py:function:: delete_category(category_id: uuid.UUID, service=Depends(get_category_service)) -> None
+
+   Delete a category.
+
+   :param category_id: Category identifier.
+   :param service: Category service dependency.
+
+
+.. py:function:: seed_categories(service=Depends(get_category_service))
+
+   Insert the built-in category taxonomy.
+
+   :param service: Category service dependency.
+   :returns: Categories after seeding.
+   :rtype: list[CategoryRead]
+
+

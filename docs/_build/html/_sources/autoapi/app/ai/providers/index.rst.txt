@@ -1,0 +1,185 @@
+app.ai.providers
+================
+
+.. py:module:: app.ai.providers
+
+.. autoapi-nested-parse::
+
+   LangChain chat-model provider factory backed by an enum dispatch table.
+
+
+
+Attributes
+----------
+
+.. autoapisummary::
+
+   app.ai.providers._PROVIDER_BUILDERS
+
+
+Classes
+-------
+
+.. autoapisummary::
+
+   app.ai.providers.LLMProvider
+   app.ai.providers.LLMProviderFactory
+
+
+Functions
+---------
+
+.. autoapisummary::
+
+   app.ai.providers._api_key_value
+   app.ai.providers._build_openai
+   app.ai.providers._build_anthropic
+   app.ai.providers._build_ollama
+   app.ai.providers._build_opencode
+
+
+Module Contents
+---------------
+
+.. py:class:: LLMProvider
+
+   Bases: :py:obj:`enum.StrEnum`
+
+
+   Chat-model providers supported by :class:`LLMProviderFactory`.
+
+
+   .. py:attribute:: OPENAI
+      :value: 'openai'
+
+
+
+   .. py:attribute:: ANTHROPIC
+      :value: 'anthropic'
+
+
+
+   .. py:attribute:: OLLAMA
+      :value: 'ollama'
+
+
+
+   .. py:attribute:: OPENCODE
+      :value: 'opencode'
+
+
+
+.. py:function:: _api_key_value(api_key: object) -> object
+
+   Return a plain API key string from a secret wrapper or raw value.
+
+   :param api_key: Secret value, plain string or ``None``.
+   :returns: The unwrapped key value.
+   :rtype: object
+
+
+.. py:function:: _build_openai(settings: app.config.Settings, model: str, temperature: float, max_tokens: int, kwargs: dict) -> langchain_core.language_models.BaseChatModel
+
+   Build an OpenAI chat client.
+
+   :param settings: Application settings used for the default API key.
+   :param model: Model identifier.
+   :param temperature: Sampling temperature.
+   :param max_tokens: Maximum response tokens.
+   :param kwargs: Extra arguments forwarded to ``ChatOpenAI``.
+   :returns: Configured chat model.
+   :rtype: BaseChatModel
+   :raises ValueError: If no OpenAI API key is configured.
+
+
+.. py:function:: _build_anthropic(settings: app.config.Settings, model: str, temperature: float, max_tokens: int, kwargs: dict) -> langchain_core.language_models.BaseChatModel
+
+   Build an Anthropic chat client.
+
+   :param settings: Application settings used for the default API key.
+   :param model: Model identifier.
+   :param temperature: Sampling temperature.
+   :param max_tokens: Maximum response tokens.
+   :param kwargs: Extra arguments forwarded to ``ChatAnthropic``.
+   :returns: Configured chat model.
+   :rtype: BaseChatModel
+   :raises ValueError: If no Anthropic API key is configured.
+
+
+.. py:function:: _build_ollama(settings: app.config.Settings, model: str, temperature: float, max_tokens: int, kwargs: dict) -> langchain_core.language_models.BaseChatModel
+
+   Build an Ollama chat client.
+
+   :param settings: Application settings used for the default base URL.
+   :param model: Model identifier.
+   :param temperature: Sampling temperature.
+   :param max_tokens: Maximum response tokens.
+   :param kwargs: Extra arguments forwarded to ``ChatOllama``; ``base_url`` overrides the default.
+   :returns: Configured chat model.
+   :rtype: BaseChatModel
+
+
+.. py:function:: _build_opencode(settings: app.config.Settings, model: str, temperature: float, max_tokens: int, kwargs: dict) -> langchain_core.language_models.BaseChatModel
+
+   Build an OpenAI-compatible OpenCode chat client.
+
+   :param settings: Application settings used for credentials and the base URL.
+   :param model: Model identifier.
+   :param temperature: Sampling temperature.
+   :param max_tokens: Maximum response tokens.
+   :param kwargs: Extra arguments such as ``api_key``, ``base_url`` or ``session_id``.
+   :returns: Configured chat model.
+   :rtype: BaseChatModel
+   :raises ValueError: If the API key or base URL is missing.
+
+
+.. py:data:: _PROVIDER_BUILDERS
+   :type:  dict[LLMProvider, collections.abc.Callable[[app.config.Settings, str, float, int, dict], langchain_core.language_models.BaseChatModel]]
+
+.. py:class:: LLMProviderFactory
+
+   Create and cache LangChain chat models for each supported provider.
+
+
+   .. py:attribute:: _instances
+      :type:  dict[str, langchain_core.language_models.BaseChatModel]
+
+
+   .. py:method:: create(provider: str, model: str, temperature: float = 0.3, max_tokens: int = 4000, **kwargs) -> langchain_core.language_models.BaseChatModel
+      :classmethod:
+
+
+      Create or reuse a chat model for the requested provider.
+
+      :param provider: Provider identifier; unknown values raise ``ValueError``.
+      :param model: Model identifier.
+      :param temperature: Sampling temperature.
+      :param max_tokens: Maximum response tokens.
+      :param kwargs: Provider-specific overrides such as ``api_key``,
+          ``base_url`` or ``reasoning_effort``.
+      :returns: Cached or newly created chat model.
+      :rtype: BaseChatModel
+      :raises ValueError: If the provider is unknown or its credentials are missing.
+
+
+
+   .. py:method:: get_default() -> langchain_core.language_models.BaseChatModel
+      :classmethod:
+
+
+      Create the model configured as the application default.
+
+      :returns: Default chat model.
+      :rtype: BaseChatModel
+      :raises ValueError: If the configured provider or credentials are invalid.
+
+
+
+   .. py:method:: clear_cache() -> None
+      :classmethod:
+
+
+      Drop every cached model instance.
+
+
+

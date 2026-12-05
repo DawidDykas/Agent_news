@@ -1,0 +1,23 @@
+app.api
+=======
+
+.. py:module:: app.api
+
+.. autoapi-nested-parse::
+
+   HTTP API and server-rendered UI routes.
+
+
+
+Submodules
+----------
+
+.. toctree::
+   :maxdepth: 1
+
+   /autoapi/app/api/deps/index
+   /autoapi/app/api/errors/index
+   /autoapi/app/api/ui_routes/index
+   /autoapi/app/api/v1/index
+
+

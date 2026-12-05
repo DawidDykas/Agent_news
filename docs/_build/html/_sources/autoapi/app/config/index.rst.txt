@@ -1,0 +1,574 @@
+app.config
+==========
+
+.. py:module:: app.config
+
+.. autoapi-nested-parse::
+
+   Environment-backed application settings built with Pydantic.
+
+
+
+Classes
+-------
+
+.. autoapisummary::
+
+   app.config.DatabaseSettings
+   app.config.RedisSettings
+   app.config.CelerySettings
+   app.config.AISettings
+   app.config.ScraperSettings
+   app.config.EmailSettings
+   app.config.Settings
+
+
+Functions
+---------
+
+.. autoapisummary::
+
+   app.config.get_settings
+
+
+Module Contents
+---------------
+
+.. py:class:: DatabaseSettings(_case_sensitive: bool | None = None, _nested_model_default_partial_update: bool | None = None, _env_prefix: str | None = None, _env_prefix_target: pydantic_settings.sources.EnvPrefixTarget | None = None, _env_file: pydantic_settings.sources.DotenvType | None = ENV_FILE_SENTINEL, _env_file_encoding: str | None = None, _env_file_depth: int | None = None, _env_ignore_empty: bool | None = None, _env_nested_delimiter: str | None = None, _env_nested_max_split: int | None = None, _env_parse_none_str: str | None = None, _env_parse_enums: bool | None = None, _cli_prog_name: str | None = None, _cli_parse_args: bool | list[str] | tuple[str, Ellipsis] | None = None, _cli_settings_source: pydantic_settings.sources.CliSettingsSource[Any] | None = None, _cli_parse_none_str: str | None = None, _cli_hide_none_type: bool | None = None, _cli_avoid_json: bool | None = None, _cli_enforce_required: bool | None = None, _cli_use_class_docs_for_groups: bool | None = None, _cli_show_env_vars: bool | None = None, _cli_exit_on_error: bool | None = None, _cli_prefix: str | None = None, _cli_flag_prefix_char: str | None = None, _cli_implicit_flags: bool | Literal['dual', 'toggle'] | None = None, _cli_ignore_unknown_args: bool | None = None, _cli_kebab_case: bool | Literal['all', 'no_enums'] | None = None, _cli_shortcuts: collections.abc.Mapping[str, str | list[str]] | None = None, _secrets_dir: pydantic_settings.sources.PathType | None = None, _build_sources: tuple[tuple[pydantic_settings.sources.PydanticBaseSettingsSource, Ellipsis], dict[str, Any]] | None = None, **values: Any)
+
+   Bases: :py:obj:`pydantic_settings.BaseSettings`
+
+
+   PostgreSQL connection and connection-pool settings.
+
+
+   .. py:attribute:: host
+      :type:  str
+      :value: 'localhost'
+
+
+
+   .. py:attribute:: port
+      :type:  int
+      :value: 5432
+
+
+
+   .. py:attribute:: user
+      :type:  str
+      :value: 'agent_news'
+
+
+
+   .. py:attribute:: password
+      :type:  pydantic.SecretStr
+      :value: 'agent_news'
+
+
+
+   .. py:attribute:: name
+      :type:  str
+      :value: 'agent_news'
+
+
+
+   .. py:attribute:: pool_size
+      :type:  int
+      :value: 10
+
+
+
+   .. py:attribute:: max_overflow
+      :type:  int
+      :value: 20
+
+
+
+   .. py:attribute:: pool_timeout
+      :type:  int
+      :value: 30
+
+
+
+   .. py:attribute:: pool_recycle
+      :type:  int
+      :value: 3600
+
+
+
+   .. py:property:: url
+      :type: pydantic.PostgresDsn
+
+
+      Build the synchronous SQLAlchemy URL.
+
+      :returns: ``postgresql+psycopg`` DSN.
+      :rtype: PostgresDsn
+
+
+   .. py:property:: async_url
+      :type: pydantic.PostgresDsn
+
+
+      Build the asynchronous SQLAlchemy URL.
+
+      :returns: ``postgresql+asyncpg`` DSN.
+      :rtype: PostgresDsn
+
+
+.. py:class:: RedisSettings(_case_sensitive: bool | None = None, _nested_model_default_partial_update: bool | None = None, _env_prefix: str | None = None, _env_prefix_target: pydantic_settings.sources.EnvPrefixTarget | None = None, _env_file: pydantic_settings.sources.DotenvType | None = ENV_FILE_SENTINEL, _env_file_encoding: str | None = None, _env_file_depth: int | None = None, _env_ignore_empty: bool | None = None, _env_nested_delimiter: str | None = None, _env_nested_max_split: int | None = None, _env_parse_none_str: str | None = None, _env_parse_enums: bool | None = None, _cli_prog_name: str | None = None, _cli_parse_args: bool | list[str] | tuple[str, Ellipsis] | None = None, _cli_settings_source: pydantic_settings.sources.CliSettingsSource[Any] | None = None, _cli_parse_none_str: str | None = None, _cli_hide_none_type: bool | None = None, _cli_avoid_json: bool | None = None, _cli_enforce_required: bool | None = None, _cli_use_class_docs_for_groups: bool | None = None, _cli_show_env_vars: bool | None = None, _cli_exit_on_error: bool | None = None, _cli_prefix: str | None = None, _cli_flag_prefix_char: str | None = None, _cli_implicit_flags: bool | Literal['dual', 'toggle'] | None = None, _cli_ignore_unknown_args: bool | None = None, _cli_kebab_case: bool | Literal['all', 'no_enums'] | None = None, _cli_shortcuts: collections.abc.Mapping[str, str | list[str]] | None = None, _secrets_dir: pydantic_settings.sources.PathType | None = None, _build_sources: tuple[tuple[pydantic_settings.sources.PydanticBaseSettingsSource, Ellipsis], dict[str, Any]] | None = None, **values: Any)
+
+   Bases: :py:obj:`pydantic_settings.BaseSettings`
+
+
+   Redis connection settings.
+
+
+   .. py:attribute:: host
+      :type:  str
+      :value: 'localhost'
+
+
+
+   .. py:attribute:: port
+      :type:  int
+      :value: 6379
+
+
+
+   .. py:attribute:: password
+      :type:  pydantic.SecretStr | None
+      :value: None
+
+
+
+   .. py:attribute:: db
+      :type:  int
+      :value: 0
+
+
+
+   .. py:property:: url
+      :type: pydantic.RedisDsn
+
+
+      Build the Redis DSN.
+
+      :returns: Redis URL including credentials and database index.
+      :rtype: RedisDsn
+
+
+.. py:class:: CelerySettings(_case_sensitive: bool | None = None, _nested_model_default_partial_update: bool | None = None, _env_prefix: str | None = None, _env_prefix_target: pydantic_settings.sources.EnvPrefixTarget | None = None, _env_file: pydantic_settings.sources.DotenvType | None = ENV_FILE_SENTINEL, _env_file_encoding: str | None = None, _env_file_depth: int | None = None, _env_ignore_empty: bool | None = None, _env_nested_delimiter: str | None = None, _env_nested_max_split: int | None = None, _env_parse_none_str: str | None = None, _env_parse_enums: bool | None = None, _cli_prog_name: str | None = None, _cli_parse_args: bool | list[str] | tuple[str, Ellipsis] | None = None, _cli_settings_source: pydantic_settings.sources.CliSettingsSource[Any] | None = None, _cli_parse_none_str: str | None = None, _cli_hide_none_type: bool | None = None, _cli_avoid_json: bool | None = None, _cli_enforce_required: bool | None = None, _cli_use_class_docs_for_groups: bool | None = None, _cli_show_env_vars: bool | None = None, _cli_exit_on_error: bool | None = None, _cli_prefix: str | None = None, _cli_flag_prefix_char: str | None = None, _cli_implicit_flags: bool | Literal['dual', 'toggle'] | None = None, _cli_ignore_unknown_args: bool | None = None, _cli_kebab_case: bool | Literal['all', 'no_enums'] | None = None, _cli_shortcuts: collections.abc.Mapping[str, str | list[str]] | None = None, _secrets_dir: pydantic_settings.sources.PathType | None = None, _build_sources: tuple[tuple[pydantic_settings.sources.PydanticBaseSettingsSource, Ellipsis], dict[str, Any]] | None = None, **values: Any)
+
+   Bases: :py:obj:`pydantic_settings.BaseSettings`
+
+
+   Celery broker, result backend and worker tuning.
+
+
+   .. py:attribute:: broker_url
+      :type:  pydantic.RedisDsn | None
+      :value: None
+
+
+
+   .. py:attribute:: result_backend
+      :type:  pydantic.RedisDsn | None
+      :value: None
+
+
+
+   .. py:attribute:: task_serializer
+      :type:  str
+      :value: 'json'
+
+
+
+   .. py:attribute:: result_serializer
+      :type:  str
+      :value: 'json'
+
+
+
+   .. py:attribute:: accept_content
+      :type:  list[str]
+      :value: ['json']
+
+
+
+   .. py:attribute:: timezone
+      :type:  str
+      :value: 'UTC'
+
+
+
+   .. py:attribute:: enable_utc
+      :type:  bool
+      :value: True
+
+
+
+   .. py:attribute:: task_track_started
+      :type:  bool
+      :value: True
+
+
+
+   .. py:attribute:: task_time_limit
+      :type:  int
+      :value: 900
+
+
+
+   .. py:attribute:: task_soft_time_limit
+      :type:  int
+      :value: 840
+
+
+
+   .. py:attribute:: worker_prefetch_multiplier
+      :type:  int
+      :value: 4
+
+
+
+   .. py:attribute:: worker_max_tasks_per_child
+      :type:  int
+      :value: 1000
+
+
+
+.. py:class:: AISettings(_case_sensitive: bool | None = None, _nested_model_default_partial_update: bool | None = None, _env_prefix: str | None = None, _env_prefix_target: pydantic_settings.sources.EnvPrefixTarget | None = None, _env_file: pydantic_settings.sources.DotenvType | None = ENV_FILE_SENTINEL, _env_file_encoding: str | None = None, _env_file_depth: int | None = None, _env_ignore_empty: bool | None = None, _env_nested_delimiter: str | None = None, _env_nested_max_split: int | None = None, _env_parse_none_str: str | None = None, _env_parse_enums: bool | None = None, _cli_prog_name: str | None = None, _cli_parse_args: bool | list[str] | tuple[str, Ellipsis] | None = None, _cli_settings_source: pydantic_settings.sources.CliSettingsSource[Any] | None = None, _cli_parse_none_str: str | None = None, _cli_hide_none_type: bool | None = None, _cli_avoid_json: bool | None = None, _cli_enforce_required: bool | None = None, _cli_use_class_docs_for_groups: bool | None = None, _cli_show_env_vars: bool | None = None, _cli_exit_on_error: bool | None = None, _cli_prefix: str | None = None, _cli_flag_prefix_char: str | None = None, _cli_implicit_flags: bool | Literal['dual', 'toggle'] | None = None, _cli_ignore_unknown_args: bool | None = None, _cli_kebab_case: bool | Literal['all', 'no_enums'] | None = None, _cli_shortcuts: collections.abc.Mapping[str, str | list[str]] | None = None, _secrets_dir: pydantic_settings.sources.PathType | None = None, _build_sources: tuple[tuple[pydantic_settings.sources.PydanticBaseSettingsSource, Ellipsis], dict[str, Any]] | None = None, **values: Any)
+
+   Bases: :py:obj:`pydantic_settings.BaseSettings`
+
+
+   Language-model provider, credentials and generation defaults.
+
+
+   .. py:attribute:: default_provider
+      :type:  str
+      :value: 'ollama'
+
+
+
+   .. py:attribute:: default_model
+      :type:  str
+      :value: 'llama3.1'
+
+
+
+   .. py:attribute:: openai_api_key
+      :type:  pydantic.SecretStr | None
+      :value: None
+
+
+
+   .. py:attribute:: anthropic_api_key
+      :type:  pydantic.SecretStr | None
+      :value: None
+
+
+
+   .. py:attribute:: ollama_base_url
+      :type:  str
+      :value: 'http://localhost:11434'
+
+
+
+   .. py:attribute:: summary_language
+      :type:  str
+      :value: 'en'
+
+
+
+   .. py:attribute:: opencode_base_url
+      :type:  str
+      :value: ''
+
+
+
+   .. py:attribute:: opencode_api_key
+      :type:  pydantic.SecretStr | None
+      :value: None
+
+
+
+   .. py:attribute:: opencode_reasoning_effort
+      :type:  str
+      :value: 'low'
+
+
+
+   .. py:attribute:: request_timeout
+      :type:  int
+      :value: 120
+
+
+
+   .. py:attribute:: max_tokens
+      :type:  int
+      :value: 4000
+
+
+
+   .. py:attribute:: temperature
+      :type:  float
+      :value: 0.2
+
+
+
+.. py:class:: ScraperSettings(_case_sensitive: bool | None = None, _nested_model_default_partial_update: bool | None = None, _env_prefix: str | None = None, _env_prefix_target: pydantic_settings.sources.EnvPrefixTarget | None = None, _env_file: pydantic_settings.sources.DotenvType | None = ENV_FILE_SENTINEL, _env_file_encoding: str | None = None, _env_file_depth: int | None = None, _env_ignore_empty: bool | None = None, _env_nested_delimiter: str | None = None, _env_nested_max_split: int | None = None, _env_parse_none_str: str | None = None, _env_parse_enums: bool | None = None, _cli_prog_name: str | None = None, _cli_parse_args: bool | list[str] | tuple[str, Ellipsis] | None = None, _cli_settings_source: pydantic_settings.sources.CliSettingsSource[Any] | None = None, _cli_parse_none_str: str | None = None, _cli_hide_none_type: bool | None = None, _cli_avoid_json: bool | None = None, _cli_enforce_required: bool | None = None, _cli_use_class_docs_for_groups: bool | None = None, _cli_show_env_vars: bool | None = None, _cli_exit_on_error: bool | None = None, _cli_prefix: str | None = None, _cli_flag_prefix_char: str | None = None, _cli_implicit_flags: bool | Literal['dual', 'toggle'] | None = None, _cli_ignore_unknown_args: bool | None = None, _cli_kebab_case: bool | Literal['all', 'no_enums'] | None = None, _cli_shortcuts: collections.abc.Mapping[str, str | list[str]] | None = None, _secrets_dir: pydantic_settings.sources.PathType | None = None, _build_sources: tuple[tuple[pydantic_settings.sources.PydanticBaseSettingsSource, Ellipsis], dict[str, Any]] | None = None, **values: Any)
+
+   Bases: :py:obj:`pydantic_settings.BaseSettings`
+
+
+   HTTP fetch defaults for RSS and HTML scrapers.
+
+
+   .. py:attribute:: default_fetch_interval_minutes
+      :type:  int
+      :value: 60
+
+
+
+   .. py:attribute:: request_timeout
+      :type:  int
+      :value: 30
+
+
+
+   .. py:attribute:: max_concurrent_fetches
+      :type:  int
+      :value: 10
+
+
+
+   .. py:attribute:: user_agent
+      :type:  str
+      :value: 'AgentNews/1.0 (+https://github.com/DawidDykas/Agent_news)'
+
+
+
+.. py:class:: EmailSettings(_case_sensitive: bool | None = None, _nested_model_default_partial_update: bool | None = None, _env_prefix: str | None = None, _env_prefix_target: pydantic_settings.sources.EnvPrefixTarget | None = None, _env_file: pydantic_settings.sources.DotenvType | None = ENV_FILE_SENTINEL, _env_file_encoding: str | None = None, _env_file_depth: int | None = None, _env_ignore_empty: bool | None = None, _env_nested_delimiter: str | None = None, _env_nested_max_split: int | None = None, _env_parse_none_str: str | None = None, _env_parse_enums: bool | None = None, _cli_prog_name: str | None = None, _cli_parse_args: bool | list[str] | tuple[str, Ellipsis] | None = None, _cli_settings_source: pydantic_settings.sources.CliSettingsSource[Any] | None = None, _cli_parse_none_str: str | None = None, _cli_hide_none_type: bool | None = None, _cli_avoid_json: bool | None = None, _cli_enforce_required: bool | None = None, _cli_use_class_docs_for_groups: bool | None = None, _cli_show_env_vars: bool | None = None, _cli_exit_on_error: bool | None = None, _cli_prefix: str | None = None, _cli_flag_prefix_char: str | None = None, _cli_implicit_flags: bool | Literal['dual', 'toggle'] | None = None, _cli_ignore_unknown_args: bool | None = None, _cli_kebab_case: bool | Literal['all', 'no_enums'] | None = None, _cli_shortcuts: collections.abc.Mapping[str, str | list[str]] | None = None, _secrets_dir: pydantic_settings.sources.PathType | None = None, _build_sources: tuple[tuple[pydantic_settings.sources.PydanticBaseSettingsSource, Ellipsis], dict[str, Any]] | None = None, **values: Any)
+
+   Bases: :py:obj:`pydantic_settings.BaseSettings`
+
+
+   SMTP settings used for scheduled reports.
+
+
+   .. py:attribute:: host
+      :type:  str
+      :value: 'localhost'
+
+
+
+   .. py:attribute:: port
+      :type:  int
+      :value: 587
+
+
+
+   .. py:attribute:: username
+      :type:  str
+      :value: ''
+
+
+
+   .. py:attribute:: password
+      :type:  pydantic.SecretStr | None
+      :value: None
+
+
+
+   .. py:attribute:: sender
+      :type:  str
+      :value: None
+
+
+
+   .. py:attribute:: use_tls
+      :type:  bool
+      :value: True
+
+
+
+   .. py:attribute:: recipient
+      :type:  str
+      :value: None
+
+
+
+.. py:class:: Settings(_case_sensitive: bool | None = None, _nested_model_default_partial_update: bool | None = None, _env_prefix: str | None = None, _env_prefix_target: pydantic_settings.sources.EnvPrefixTarget | None = None, _env_file: pydantic_settings.sources.DotenvType | None = ENV_FILE_SENTINEL, _env_file_encoding: str | None = None, _env_file_depth: int | None = None, _env_ignore_empty: bool | None = None, _env_nested_delimiter: str | None = None, _env_nested_max_split: int | None = None, _env_parse_none_str: str | None = None, _env_parse_enums: bool | None = None, _cli_prog_name: str | None = None, _cli_parse_args: bool | list[str] | tuple[str, Ellipsis] | None = None, _cli_settings_source: pydantic_settings.sources.CliSettingsSource[Any] | None = None, _cli_parse_none_str: str | None = None, _cli_hide_none_type: bool | None = None, _cli_avoid_json: bool | None = None, _cli_enforce_required: bool | None = None, _cli_use_class_docs_for_groups: bool | None = None, _cli_show_env_vars: bool | None = None, _cli_exit_on_error: bool | None = None, _cli_prefix: str | None = None, _cli_flag_prefix_char: str | None = None, _cli_implicit_flags: bool | Literal['dual', 'toggle'] | None = None, _cli_ignore_unknown_args: bool | None = None, _cli_kebab_case: bool | Literal['all', 'no_enums'] | None = None, _cli_shortcuts: collections.abc.Mapping[str, str | list[str]] | None = None, _secrets_dir: pydantic_settings.sources.PathType | None = None, _build_sources: tuple[tuple[pydantic_settings.sources.PydanticBaseSettingsSource, Ellipsis], dict[str, Any]] | None = None, **values: Any)
+
+   Bases: :py:obj:`pydantic_settings.BaseSettings`
+
+
+   Root application settings with nested configuration groups.
+
+
+   .. py:attribute:: model_config
+
+      Configuration for the model, should be a dictionary conforming to [`ConfigDict`][pydantic.config.ConfigDict].
+
+
+   .. py:attribute:: app_name
+      :type:  str
+      :value: 'Agent News'
+
+
+
+   .. py:attribute:: environment
+      :type:  str
+      :value: 'development'
+
+
+
+   .. py:attribute:: debug
+      :type:  bool
+      :value: True
+
+
+
+   .. py:attribute:: secret_key
+      :type:  pydantic.SecretStr
+      :value: 'dev-secret-change-in-production'
+
+
+
+   .. py:attribute:: log_level
+      :type:  str
+      :value: 'INFO'
+
+
+
+   .. py:attribute:: log_format
+      :type:  str
+      :value: 'json'
+
+
+
+   .. py:attribute:: database
+      :type:  DatabaseSettings
+
+
+   .. py:attribute:: redis
+      :type:  RedisSettings
+
+
+   .. py:attribute:: celery
+      :type:  CelerySettings
+
+
+   .. py:attribute:: ai
+      :type:  AISettings
+
+
+   .. py:attribute:: scraper
+      :type:  ScraperSettings
+
+
+   .. py:attribute:: email
+      :type:  EmailSettings
+
+
+   .. py:attribute:: smtp_host
+      :type:  str | None
+      :value: None
+
+
+
+   .. py:attribute:: smtp_port
+      :type:  int | None
+      :value: None
+
+
+
+   .. py:attribute:: smtp_user
+      :type:  str | None
+      :value: None
+
+
+
+   .. py:attribute:: smtp_password
+      :type:  pydantic.SecretStr | None
+      :value: None
+
+
+
+   .. py:attribute:: smtp_from
+      :type:  str | None
+      :value: None
+
+
+
+   .. py:attribute:: smtp_use_tls
+      :type:  bool | None
+      :value: None
+
+
+
+   .. py:attribute:: smtp_to
+      :type:  str | None
+      :value: None
+
+
+
+   .. py:method:: _apply_smtp_settings() -> Settings
+
+      Apply flat ``SMTP_*`` overrides to the nested email settings.
+
+      :returns: The mutated settings instance.
+      :rtype: Settings
+
+
+
+   .. py:property:: database_url
+      :type: pydantic.PostgresDsn
+
+
+      Return the synchronous database URL.
+
+      :returns: ``postgresql+psycopg`` DSN.
+      :rtype: PostgresDsn
+
+
+   .. py:property:: redis_url
+      :type: pydantic.RedisDsn
+
+
+      Return the Redis URL.
+
+      :returns: Redis DSN.
+      :rtype: RedisDsn
+
+
+   .. py:property:: celery_broker_url
+      :type: pydantic.RedisDsn
+
+
+      Return the configured broker URL or fall back to Redis.
+
+      :returns: Celery broker URL.
+      :rtype: RedisDsn
+
+
+   .. py:property:: celery_result_backend
+      :type: pydantic.RedisDsn
+
+
+      Return the configured result backend or fall back to Redis.
+
+      :returns: Celery result backend URL.
+      :rtype: RedisDsn
+
+
+.. py:function:: get_settings() -> Settings
+
+   Return the process-wide cached settings instance.
+
+   :returns: Application settings.
+   :rtype: Settings
+
+

@@ -1,0 +1,79 @@
+app.db.repositories.alert
+=========================
+
+.. py:module:: app.db.repositories.alert
+
+.. autoapi-nested-parse::
+
+   Alert queries and resolution helpers.
+
+
+
+Classes
+-------
+
+.. autoapisummary::
+
+   app.db.repositories.alert.AlertRepository
+
+
+Module Contents
+---------------
+
+.. py:class:: AlertRepository(session: sqlalchemy.orm.Session)
+
+   Bases: :py:obj:`app.db.repositories.base.BaseRepository`\ [\ :py:obj:`app.db.models.alert.Alert`\ ]
+
+
+   Data access helpers for alerts.
+
+
+   .. py:method:: list_with_filters(*, offset: int = 0, limit: int = 100, source_id: str | None = None, alert_type: app.db.models.alert.AlertType | None = None, severity: app.db.models.alert.AlertSeverity | None = None, is_resolved: bool | None = None, order_by: str | None = None) -> tuple[list[app.db.models.alert.Alert], int]
+
+      Return one page of alerts and the total count.
+
+      :param offset: Number of rows to skip.
+      :param limit: Maximum rows to return.
+      :param source_id: Optional source filter.
+      :param alert_type: Optional alert-type filter.
+      :param severity: Optional severity filter.
+      :param is_resolved: Optional resolved-state filter.
+      :param order_by: Optional column name; defaults to creation time.
+      :returns: Tuple ``(items, total)``.
+      :rtype: tuple[list[Alert], int]
+
+
+
+   .. py:method:: get_unresolved_count(source_id: str | None = None) -> int
+
+      Count unresolved alerts, optionally for one source.
+
+      :param source_id: Optional source filter.
+      :returns: Number of unresolved alerts.
+      :rtype: int
+
+
+
+   .. py:method:: mark_resolved(alert_id: str) -> app.db.models.alert.Alert | None
+
+      Mark an alert as resolved and set its resolution timestamp.
+
+      :param alert_id: Alert identifier.
+      :returns: Updated alert or ``None`` when missing.
+      :rtype: Alert | None
+
+
+
+   .. py:method:: create_alert(*, alert_type: app.db.models.alert.AlertType, severity: app.db.models.alert.AlertSeverity, message: str, source_id: str | None = None) -> app.db.models.alert.Alert
+
+      Insert an alert.
+
+      :param alert_type: Alert category.
+      :param severity: Alert severity.
+      :param message: Human-readable description.
+      :param source_id: Optional related source.
+      :returns: Persisted alert.
+      :rtype: Alert
+
+
+

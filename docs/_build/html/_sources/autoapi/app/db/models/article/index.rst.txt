@@ -1,0 +1,165 @@
+app.db.models.article
+=====================
+
+.. py:module:: app.db.models.article
+
+.. autoapi-nested-parse::
+
+   Article and article-to-category association models.
+
+
+
+Classes
+-------
+
+.. autoapisummary::
+
+   app.db.models.article.Article
+   app.db.models.article.ArticleCategory
+
+
+Module Contents
+---------------
+
+.. py:class:: Article
+
+   Bases: :py:obj:`app.db.base.Base`, :py:obj:`app.db.base.UUIDMixin`, :py:obj:`app.db.base.TimestampMixin`
+
+
+   Fetched article with optional body, summary and raw HTML.
+
+   ``url`` is globally unique and deleting a source cascades to its articles.
+
+
+   .. py:attribute:: __tablename__
+      :value: 'articles'
+
+
+      Derive the table name from the class name.
+
+      :returns: Lower-case class name.
+      :rtype: str
+
+
+   .. py:attribute:: source_id
+      :type:  sqlalchemy.orm.Mapped[str]
+
+
+   .. py:attribute:: title
+      :type:  sqlalchemy.orm.Mapped[str]
+
+
+   .. py:attribute:: url
+      :type:  sqlalchemy.orm.Mapped[str]
+
+
+   .. py:attribute:: content
+      :type:  sqlalchemy.orm.Mapped[str | None]
+
+
+   .. py:attribute:: summary
+      :type:  sqlalchemy.orm.Mapped[str | None]
+
+
+   .. py:attribute:: author
+      :type:  sqlalchemy.orm.Mapped[str | None]
+
+
+   .. py:attribute:: published_at
+      :type:  sqlalchemy.orm.Mapped[Any | None]
+
+
+   .. py:attribute:: fetched_at
+      :type:  sqlalchemy.orm.Mapped[Any]
+
+
+   .. py:attribute:: language
+      :type:  sqlalchemy.orm.Mapped[str]
+
+
+   .. py:attribute:: word_count
+      :type:  sqlalchemy.orm.Mapped[int | None]
+
+
+   .. py:attribute:: raw_html
+      :type:  sqlalchemy.orm.Mapped[str | None]
+
+
+   .. py:attribute:: article_meta
+      :type:  sqlalchemy.orm.Mapped[dict | None]
+
+
+   .. py:attribute:: ai_classified_at
+      :type:  sqlalchemy.orm.Mapped[Any | None]
+
+
+   .. py:attribute:: source
+
+
+   .. py:attribute:: categories
+
+
+   .. py:attribute:: summaries
+
+
+   .. py:attribute:: __table_args__
+
+
+   .. py:method:: __repr__() -> str
+
+      Return a compact debug representation.
+
+
+
+.. py:class:: ArticleCategory
+
+   Bases: :py:obj:`app.db.base.Base`
+
+
+   Association row linking an article to a category.
+
+   The composite primary key is ``(article_id, category_id)``.
+
+
+   .. py:attribute:: __tablename__
+      :value: 'article_categories'
+
+
+      Derive the table name from the class name.
+
+      :returns: Lower-case class name.
+      :rtype: str
+
+
+   .. py:attribute:: article_id
+      :type:  sqlalchemy.orm.Mapped[str]
+
+
+   .. py:attribute:: category_id
+      :type:  sqlalchemy.orm.Mapped[str]
+
+
+   .. py:attribute:: confidence
+      :type:  sqlalchemy.orm.Mapped[float]
+
+
+   .. py:attribute:: assigned_by
+      :type:  sqlalchemy.orm.Mapped[str]
+
+
+   .. py:attribute:: assigned_at
+      :type:  sqlalchemy.orm.Mapped[Any]
+
+
+   .. py:attribute:: article
+
+
+   .. py:attribute:: category
+
+
+   .. py:method:: __repr__() -> str
+
+      Return a compact debug representation.
+
+
+

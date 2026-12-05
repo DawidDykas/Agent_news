@@ -1,0 +1,23 @@
+app.db
+======
+
+.. py:module:: app.db
+
+.. autoapi-nested-parse::
+
+   Database engine, session, models and repositories.
+
+
+
+Submodules
+----------
+
+.. toctree::
+   :maxdepth: 1
+
+   /autoapi/app/db/base/index
+   /autoapi/app/db/models/index
+   /autoapi/app/db/repositories/index
+   /autoapi/app/db/session/index
+
+

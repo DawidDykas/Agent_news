@@ -1,0 +1,60 @@
+app.main
+========
+
+.. py:module:: app.main
+
+.. autoapi-nested-parse::
+
+   FastAPI application factory and route registration for Agent News.
+
+
+
+Attributes
+----------
+
+.. autoapisummary::
+
+   app.main.app
+
+
+Functions
+---------
+
+.. autoapisummary::
+
+   app.main.add_routes_with_prefix
+   app.main.lifespan
+   app.main.create_app
+
+
+Module Contents
+---------------
+
+.. py:function:: add_routes_with_prefix(app: fastapi.FastAPI, router, prefix: str) -> None
+
+   Manually add routes from a router with a prefix.
+
+   :param app: Target FastAPI application.
+   :param router: Router whose routes are copied.
+   :param prefix: Path prefix prepended to every route.
+
+
+.. py:function:: lifespan(app: fastapi.FastAPI)
+   :async:
+
+
+   Configure application logging for the lifetime of the process.
+
+   :param app: FastAPI application instance.
+
+
+.. py:function:: create_app() -> fastapi.FastAPI
+
+   Create and configure the FastAPI application.
+
+   :returns: Configured application instance.
+   :rtype: FastAPI
+
+
+.. py:data:: app
+

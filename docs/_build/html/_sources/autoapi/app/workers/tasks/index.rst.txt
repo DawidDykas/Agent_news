@@ -1,0 +1,22 @@
+app.workers.tasks
+=================
+
+.. py:module:: app.workers.tasks
+
+.. autoapi-nested-parse::
+
+   Lazy task-module exports that avoid importing optional AI dependencies eagerly.
+
+
+
+Submodules
+----------
+
+.. toctree::
+   :maxdepth: 1
+
+   /autoapi/app/workers/tasks/ai/index
+   /autoapi/app/workers/tasks/fetch/index
+   /autoapi/app/workers/tasks/health/index
+
+

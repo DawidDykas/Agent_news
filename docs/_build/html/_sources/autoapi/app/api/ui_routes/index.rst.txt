@@ -1,0 +1,601 @@
+app.api.ui_routes
+=================
+
+.. py:module:: app.api.ui_routes
+
+.. autoapi-nested-parse::
+
+   Server-rendered pages and HTMX partials for the web UI.
+
+
+
+Attributes
+----------
+
+.. autoapisummary::
+
+   app.api.ui_routes.router
+   app.api.ui_routes.OPENCODE_BASE_URL
+
+
+Functions
+---------
+
+.. autoapisummary::
+
+   app.api.ui_routes.dashboard_page
+   app.api.ui_routes.summaries_page
+   app.api.ui_routes.save_settings
+   app.api.ui_routes.save_provider_settings
+   app.api.ui_routes.save_language
+   app.api.ui_routes.dashboard_partial
+   app.api.ui_routes._render_template
+   app.api.ui_routes._get_ui_language
+   app.api.ui_routes._render_sources_list
+   app.api.ui_routes.sources_page
+   app.api.ui_routes.sources_partial
+   app.api.ui_routes.sources_partial_delete
+   app.api.ui_routes._hx_trigger_response
+   app.api.ui_routes._form_json
+   app.api.ui_routes._handle_form_error
+   app.api.ui_routes.sources_form
+   app.api.ui_routes.sources_test
+   app.api.ui_routes.categories_form
+   app.api.ui_routes.preferences_form
+   app.api.ui_routes.articles_page
+   app.api.ui_routes.articles_partial
+   app.api.ui_routes.article_detail_page
+   app.api.ui_routes._render_categories_grid
+   app.api.ui_routes.categories_page
+   app.api.ui_routes.categories_partial
+   app.api.ui_routes.categories_partial_delete
+   app.api.ui_routes._render_preferences_grid
+   app.api.ui_routes.preferences_partial_delete
+   app.api.ui_routes.preferences_page
+   app.api.ui_routes.preferences_partial
+   app.api.ui_routes.feed_page
+   app.api.ui_routes.feed_partial
+   app.api.ui_routes.settings_page
+   app.api.ui_routes.get_dashboard_stats
+   app.api.ui_routes.get_sources_list
+   app.api.ui_routes.get_articles_list
+   app.api.ui_routes._serialize_source
+   app.api.ui_routes._serialize_category
+   app.api.ui_routes._serialize_article
+   app.api.ui_routes._serialize_preference
+   app.api.ui_routes.get_user_preferences
+
+
+Module Contents
+---------------
+
+.. py:data:: router
+
+.. py:data:: OPENCODE_BASE_URL
+   :value: 'https://opencode.ai/inference/go/openai/v1'
+
+
+.. py:function:: dashboard_page(request: fastapi.Request, db: sqlalchemy.orm.Session = Depends(get_db))
+   :async:
+
+
+   Render the dashboard page.
+
+   :param request: Incoming request.
+   :param db: Request-scoped session.
+   :returns: HTML page.
+   :rtype: HTMLResponse
+
+
+.. py:function:: summaries_page(request: fastapi.Request, db: sqlalchemy.orm.Session = Depends(get_db))
+   :async:
+
+
+   Render category summaries grouped by period.
+
+   :param request: Incoming request.
+   :param db: Request-scoped session.
+   :returns: HTML page.
+   :rtype: HTMLResponse
+
+
+.. py:function:: save_settings(request: fastapi.Request, db: sqlalchemy.orm.Session = Depends(get_db))
+   :async:
+
+
+   Persist settings submitted from the settings form.
+
+   :param request: Form request.
+   :param db: Request-scoped session.
+   :returns: JSON status payload.
+   :rtype: JSONResponse
+   :raises HTTPException: If submitted values are invalid.
+
+
+.. py:function:: save_provider_settings(request: fastapi.Request, db: sqlalchemy.orm.Session = Depends(get_db))
+   :async:
+
+
+   Persist provider, model and summary language.
+
+   :param request: Form request.
+   :param db: Request-scoped session.
+   :returns: JSON status payload.
+   :rtype: JSONResponse
+   :raises HTTPException: If the provider, model or language is invalid.
+
+
+.. py:function:: save_language(request: fastapi.Request, db: sqlalchemy.orm.Session = Depends(get_db))
+   :async:
+
+
+   Persist the UI language from the language cookie.
+
+   :param request: Incoming request carrying the cookie.
+   :param db: Request-scoped session.
+   :returns: JSON status payload.
+   :rtype: JSONResponse
+   :raises HTTPException: If the language is unsupported.
+
+
+.. py:function:: dashboard_partial(request: fastapi.Request, db: sqlalchemy.orm.Session = Depends(get_db))
+   :async:
+
+
+   Render the dashboard statistics partial.
+
+   :param request: Incoming request.
+   :param db: Request-scoped session.
+   :returns: HTML fragment.
+   :rtype: HTMLResponse
+
+
+.. py:function:: _render_template(template_name: str, request: fastapi.Request, context: dict) -> fastapi.responses.HTMLResponse
+
+   Render a Jinja2 template with the resolved UI language.
+
+   :param template_name: Template path relative to the templates directory.
+   :param request: Incoming request.
+   :param context: Template context; a ``_db`` key is consumed for language lookup.
+   :returns: Rendered HTML response.
+   :rtype: HTMLResponse
+
+
+.. py:function:: _get_ui_language(request: fastapi.Request, db: sqlalchemy.orm.Session | None) -> str
+
+   Resolve the UI language from the cookie or the database.
+
+   :param request: Incoming request.
+   :param db: Optional session used for the persisted fallback.
+   :returns: Language code, defaulting to ``en``.
+   :rtype: str
+
+
+.. py:function:: _render_sources_list(request: fastapi.Request, db: sqlalchemy.orm.Session, *, limit: int = 20, offset: int = 0, search: Optional[str] = None, source_type: Optional[str] = None, status: Optional[str] = None) -> fastapi.responses.HTMLResponse
+   :async:
+
+
+   Render the sources table partial.
+
+   :param request: Incoming request.
+   :param db: Request-scoped session.
+   :param limit: Maximum rows to render.
+   :param offset: Number of rows to skip.
+   :param search: Optional name or URL fragment.
+   :param source_type: Optional protocol filter.
+   :param status: Optional status filter.
+   :returns: HTML fragment.
+   :rtype: HTMLResponse
+
+
+.. py:function:: sources_page(request: fastapi.Request, db: sqlalchemy.orm.Session = Depends(get_db))
+   :async:
+
+
+   Render the sources management page.
+
+   :param request: Incoming request.
+   :param db: Request-scoped session.
+   :returns: HTML page.
+   :rtype: HTMLResponse
+
+
+.. py:function:: sources_partial(request: fastapi.Request, db: sqlalchemy.orm.Session = Depends(get_db), limit: int = 20, offset: int = 0, search: Optional[str] = None, source_type: Optional[str] = None, status: Optional[str] = None, action: Optional[str] = None, id: Optional[str] = None)
+   :async:
+
+
+   Render source table, modal or toggle actions for HTMX requests.
+
+   :param request: Incoming request.
+   :param db: Request-scoped session.
+   :param limit: Maximum rows to render.
+   :param offset: Number of rows to skip.
+   :param search: Optional name or URL fragment.
+   :param source_type: Optional protocol filter.
+   :param status: Optional status filter.
+   :param action: Optional action name such as ``create``, ``edit`` or ``toggle``.
+   :param id: Source identifier for item actions.
+   :returns: HTML fragment or JSON action result.
+   :rtype: HTMLResponse
+
+
+.. py:function:: sources_partial_delete(request: fastapi.Request, db: sqlalchemy.orm.Session = Depends(get_db), limit: int = 20, offset: int = 0, search: Optional[str] = None, source_type: Optional[str] = None, status: Optional[str] = None, id: Optional[str] = None)
+   :async:
+
+
+   Delete a source and re-render the sources table.
+
+   :param request: Incoming request.
+   :param db: Request-scoped session.
+   :param limit: Maximum rows to render.
+   :param offset: Number of rows to skip.
+   :param search: Optional name or URL fragment.
+   :param source_type: Optional protocol filter.
+   :param status: Optional status filter.
+   :param id: Source identifier.
+   :returns: HTML fragment.
+   :rtype: HTMLResponse
+
+
+.. py:function:: _hx_trigger_response(event: str, message: str, type_: str = 'success') -> fastapi.responses.HTMLResponse
+
+   Build an empty HTMX response that raises UI events.
+
+   :param event: Custom event name emitted through ``HX-Trigger``.
+   :param message: Toast message.
+   :param type_: Toast severity.
+   :returns: Empty HTML response with trigger headers.
+   :rtype: HTMLResponse
+
+
+.. py:function:: _form_json(value: Optional[str]) -> dict | None
+
+   Parse an optional JSON object from a form field.
+
+   :param value: Raw form value.
+   :returns: Parsed dictionary or ``None`` when absent or invalid.
+   :rtype: dict | None
+
+
+.. py:function:: _handle_form_error(event: str, db: sqlalchemy.orm.Session, exc: Exception) -> fastapi.responses.HTMLResponse
+
+   Roll back and turn expected form errors into a toast trigger.
+
+   Unexpected exceptions are re-raised so they surface as server errors.
+
+   :param event: HTMX event name emitted on failure.
+   :param db: Session to roll back.
+   :param exc: Exception raised while handling the form.
+   :returns: Error toast response, or the original exception re-raised.
+   :rtype: HTMLResponse
+
+
+.. py:function:: sources_form(request: fastapi.Request, db: sqlalchemy.orm.Session = Depends(get_db))
+   :async:
+
+
+   Create or update a source from form data.
+
+   :param request: Form request.
+   :param db: Request-scoped session.
+   :returns: HTMX trigger response or an error toast.
+   :rtype: HTMLResponse
+
+
+.. py:function:: sources_test(request: fastapi.Request, db: sqlalchemy.orm.Session = Depends(get_db))
+   :async:
+
+
+   Probe a source URL submitted from the UI.
+
+   :param request: Form request.
+   :param db: Request-scoped session.
+   :returns: Rendered test-result partial.
+   :rtype: HTMLResponse
+
+
+.. py:function:: categories_form(request: fastapi.Request, db: sqlalchemy.orm.Session = Depends(get_db))
+   :async:
+
+
+   Create or update a category from form data.
+
+   :param request: Form request.
+   :param db: Request-scoped session.
+   :returns: HTMX trigger response or an error toast.
+   :rtype: HTMLResponse
+
+
+.. py:function:: preferences_form(request: fastapi.Request, db: sqlalchemy.orm.Session = Depends(get_db), user_id: str = Depends(get_current_user_id))
+   :async:
+
+
+   Create a category preference for the current user.
+
+   :param request: Form request.
+   :param db: Request-scoped session.
+   :param user_id: User identifier resolved from ``X-User-ID``.
+   :returns: HTMX trigger response or an error toast.
+   :rtype: HTMLResponse
+
+
+.. py:function:: articles_page(request: fastapi.Request, db: sqlalchemy.orm.Session = Depends(get_db))
+   :async:
+
+
+   Render the articles management page.
+
+   :param request: Incoming request.
+   :param db: Request-scoped session.
+   :returns: HTML page.
+   :rtype: HTMLResponse
+
+
+.. py:function:: articles_partial(request: fastapi.Request, db: sqlalchemy.orm.Session = Depends(get_db), limit: int = 20, offset: int = 0, search: Optional[str] = None, category: Optional[str] = None, date_filter: Optional[str] = None, action: Optional[str] = None)
+   :async:
+
+
+   Render the articles table or queue batch AI processing.
+
+   :param request: Incoming request.
+   :param db: Request-scoped session.
+   :param limit: Maximum rows to render or process.
+   :param offset: Number of rows to skip.
+   :param search: Optional title fragment.
+   :param category: Optional category identifier.
+   :param date_filter: Optional day filter such as ``7d``.
+   :param action: Optional action name.
+   :returns: HTML fragment or JSON action result.
+   :rtype: HTMLResponse
+
+
+.. py:function:: article_detail_page(article_id: uuid.UUID, request: fastapi.Request, db: sqlalchemy.orm.Session = Depends(get_db))
+   :async:
+
+
+   Render one article's detail page.
+
+   :param article_id: Article identifier.
+   :param request: Incoming request.
+   :param db: Request-scoped session.
+   :returns: HTML page.
+   :rtype: HTMLResponse
+   :raises HTTPException: If the article does not exist.
+
+
+.. py:function:: _render_categories_grid(request: fastapi.Request, db: sqlalchemy.orm.Session) -> fastapi.responses.HTMLResponse
+
+   Render the categories grid partial.
+
+   :param request: Incoming request.
+   :param db: Request-scoped session.
+   :returns: HTML fragment.
+   :rtype: HTMLResponse
+
+
+.. py:function:: categories_page(request: fastapi.Request, db: sqlalchemy.orm.Session = Depends(get_db))
+   :async:
+
+
+   Render the categories management page.
+
+   :param request: Incoming request.
+   :param db: Request-scoped session.
+   :returns: HTML page.
+   :rtype: HTMLResponse
+
+
+.. py:function:: categories_partial(request: fastapi.Request, db: sqlalchemy.orm.Session = Depends(get_db), action: Optional[str] = None, id: Optional[str] = None)
+   :async:
+
+
+   Render category modals, toggle activity or the grid.
+
+   :param request: Incoming request.
+   :param db: Request-scoped session.
+   :param action: Optional action name.
+   :param id: Category identifier for item actions.
+   :returns: HTML fragment.
+   :rtype: HTMLResponse
+
+
+.. py:function:: categories_partial_delete(request: fastapi.Request, db: sqlalchemy.orm.Session = Depends(get_db), id: Optional[str] = None)
+   :async:
+
+
+   Delete a category and re-render the categories grid.
+
+   :param request: Incoming request.
+   :param db: Request-scoped session.
+   :param id: Category identifier.
+   :returns: HTML fragment.
+   :rtype: HTMLResponse
+
+
+.. py:function:: _render_preferences_grid(request: fastapi.Request, db: sqlalchemy.orm.Session, user_id: str) -> fastapi.responses.HTMLResponse
+   :async:
+
+
+   Render the preferences grid partial.
+
+   :param request: Incoming request.
+   :param db: Request-scoped session.
+   :param user_id: User identifier.
+   :returns: HTML fragment.
+   :rtype: HTMLResponse
+
+
+.. py:function:: preferences_partial_delete(request: fastapi.Request, db: sqlalchemy.orm.Session = Depends(get_db), user_id: str = Depends(get_current_user_id), id: Optional[str] = None)
+   :async:
+
+
+   Delete a preference and re-render the preferences grid.
+
+   :param request: Incoming request.
+   :param db: Request-scoped session.
+   :param user_id: User identifier resolved from ``X-User-ID``.
+   :param id: Category identifier of the preference.
+   :returns: HTML fragment.
+   :rtype: HTMLResponse
+
+
+.. py:function:: preferences_page(request: fastapi.Request, db: sqlalchemy.orm.Session = Depends(get_db), user_id: str = Depends(get_current_user_id))
+   :async:
+
+
+   Render the preferences management page.
+
+   :param request: Incoming request.
+   :param db: Request-scoped session.
+   :param user_id: User identifier resolved from ``X-User-ID``.
+   :returns: HTML page.
+   :rtype: HTMLResponse
+
+
+.. py:function:: preferences_partial(request: fastapi.Request, db: sqlalchemy.orm.Session = Depends(get_db), user_id: str = Depends(get_current_user_id), action: Optional[str] = None)
+   :async:
+
+
+   Render the preference creation modal or the preferences grid.
+
+   :param request: Incoming request.
+   :param db: Request-scoped session.
+   :param user_id: User identifier resolved from ``X-User-ID``.
+   :param action: Optional action name.
+   :returns: HTML fragment.
+   :rtype: HTMLResponse
+
+
+.. py:function:: feed_page(request: fastapi.Request, db: sqlalchemy.orm.Session = Depends(get_db), user_id: str = Depends(get_current_user_id))
+   :async:
+
+
+   Render the personalized feed page.
+
+   :param request: Incoming request.
+   :param db: Request-scoped session.
+   :param user_id: User identifier resolved from ``X-User-ID``.
+   :returns: HTML page.
+   :rtype: HTMLResponse
+
+
+.. py:function:: feed_partial(request: fastapi.Request, db: sqlalchemy.orm.Session = Depends(get_db), user_id: str = Depends(get_current_user_id), limit: int = 20, offset: int = 0, category: Optional[str] = None, refresh: bool = False)
+   :async:
+
+
+   Render one page of feed articles.
+
+   :param request: Incoming request.
+   :param db: Request-scoped session.
+   :param user_id: User identifier resolved from ``X-User-ID``.
+   :param limit: Maximum rows to render.
+   :param offset: Number of rows to skip.
+   :param category: Optional category identifier.
+   :param refresh: Whether the request is a manual refresh.
+   :returns: HTML fragment.
+   :rtype: HTMLResponse
+
+
+.. py:function:: settings_page(request: fastapi.Request, db: sqlalchemy.orm.Session = Depends(get_db))
+   :async:
+
+
+   Render the settings page with environment and database values.
+
+   :param request: Incoming request.
+   :param db: Request-scoped session.
+   :returns: HTML page.
+   :rtype: HTMLResponse
+
+
+.. py:function:: get_dashboard_stats(db: sqlalchemy.orm.Session)
+   :async:
+
+
+   Collect dashboard counters for the last 24 hours.
+
+   :param db: Request-scoped session.
+   :returns: Object with active source, article and token counters.
+   :rtype: object
+
+
+.. py:function:: get_sources_list(db: sqlalchemy.orm.Session, limit: int = 20, offset: int = 0, search: Optional[str] = None, source_type: Optional[app.db.models.SourceType] = None, status: Optional[app.db.models.SourceStatus] = None)
+   :async:
+
+
+   Return one page of sources for the UI.
+
+   :param db: Request-scoped session.
+   :param limit: Maximum rows to return.
+   :param offset: Number of rows to skip.
+   :param search: Optional name or URL fragment.
+   :param source_type: Optional protocol filter.
+   :param status: Optional status filter.
+   :returns: Tuple ``(items, total)``.
+   :rtype: tuple[list[Source], int]
+
+
+.. py:function:: get_articles_list(db: sqlalchemy.orm.Session, limit: int = 20, offset: int = 0, search: Optional[str] = None, category: Optional[str] = None, date_filter: Optional[str] = None)
+   :async:
+
+
+   Return one page of articles with UI filters.
+
+   :param db: Request-scoped session.
+   :param limit: Maximum rows to return.
+   :param offset: Number of rows to skip.
+   :param search: Optional title fragment.
+   :param category: Optional category identifier.
+   :param date_filter: Optional day filter such as ``7d``.
+   :returns: Tuple ``(items, total)``.
+   :rtype: tuple[list[Article], int]
+
+
+.. py:function:: _serialize_source(source: app.db.models.Source) -> dict
+
+   Convert a source into a template-friendly dictionary.
+
+   :param source: Source instance.
+   :returns: Serialized fields.
+   :rtype: dict
+
+
+.. py:function:: _serialize_category(category: app.db.models.Category) -> dict
+
+   Convert a category into a template-friendly dictionary.
+
+   :param category: Category instance.
+   :returns: Serialized fields.
+   :rtype: dict
+
+
+.. py:function:: _serialize_article(article: app.db.models.Article) -> dict
+
+   Convert an article into a template-friendly dictionary.
+
+   :param article: Article instance.
+   :returns: Serialized fields including the latest summary and categories.
+   :rtype: dict
+
+
+.. py:function:: _serialize_preference(pref: app.db.models.UserPreference) -> dict
+
+   Convert a preference into a template-friendly dictionary.
+
+   :param pref: Preference instance.
+   :returns: Serialized fields.
+   :rtype: dict
+
+
+.. py:function:: get_user_preferences(db: sqlalchemy.orm.Session, user_id: str)
+   :async:
+
+
+   Return serialized preferences for one user.
+
+   :param db: Request-scoped session.
+   :param user_id: User identifier.
+   :returns: Serialized preference rows.
+   :rtype: list[dict]
+
+

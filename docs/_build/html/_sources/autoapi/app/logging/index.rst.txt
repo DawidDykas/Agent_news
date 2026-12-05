@@ -1,0 +1,76 @@
+app.logging
+===========
+
+.. py:module:: app.logging
+
+.. autoapi-nested-parse::
+
+   Structured logging configuration built on structlog.
+
+
+
+Functions
+---------
+
+.. autoapisummary::
+
+   app.logging.add_app_name
+   app.logging.add_request_id
+   app.logging.drop_color_message_key
+   app.logging.setup_logging
+   app.logging.get_logger
+
+
+Module Contents
+---------------
+
+.. py:function:: add_app_name(logger: Any, method_name: str, event_dict: structlog.types.EventDict) -> structlog.types.EventDict
+
+   Add the application name and environment to a log event.
+
+   :param logger: Wrapped logger instance.
+   :param method_name: Logging method that was called.
+   :param event_dict: Log event being processed.
+   :returns: Updated event dictionary.
+   :rtype: EventDict
+
+
+.. py:function:: add_request_id(logger: Any, method_name: str, event_dict: structlog.types.EventDict) -> structlog.types.EventDict
+
+   Add the current request identifier from context variables when present.
+
+   :param logger: Wrapped logger instance.
+   :param method_name: Logging method that was called.
+   :param event_dict: Log event being processed.
+   :returns: Updated event dictionary.
+   :rtype: EventDict
+
+
+.. py:function:: drop_color_message_key(logger: Any, method_name: str, event_dict: structlog.types.EventDict) -> structlog.types.EventDict
+
+   Remove the ``color_message`` key from a log event.
+
+   :param logger: Wrapped logger instance.
+   :param method_name: Logging method that was called.
+   :param event_dict: Log event being processed.
+   :returns: Updated event dictionary.
+   :rtype: EventDict
+
+
+.. py:function:: setup_logging() -> None
+
+   Configure structlog and the standard library logging system.
+
+   Uses JSON rendering when ``log_format`` is ``json`` and a colored console
+   renderer otherwise.
+
+
+.. py:function:: get_logger(name: str) -> structlog.stdlib.BoundLogger
+
+   Return a bound structlog logger for the given name.
+
+   :param name: Logger name, typically ``__name__``.
+   :returns: Bound structlog logger.
+   :rtype: structlog.stdlib.BoundLogger
+
+

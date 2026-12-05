@@ -1,0 +1,101 @@
+app.db.base
+===========
+
+.. py:module:: app.db.base
+
+.. autoapi-nested-parse::
+
+   Declarative base, naming conventions and shared model mixins.
+
+
+
+Attributes
+----------
+
+.. autoapisummary::
+
+   app.db.base.NAMING_CONVENTION
+   app.db.base.metadata
+
+
+Classes
+-------
+
+.. autoapisummary::
+
+   app.db.base.Base
+   app.db.base.UUIDMixin
+   app.db.base.TimestampMixin
+   app.db.base.SoftDeleteMixin
+
+
+Module Contents
+---------------
+
+.. py:data:: NAMING_CONVENTION
+
+.. py:data:: metadata
+
+.. py:class:: Base
+
+   Bases: :py:obj:`sqlalchemy.orm.DeclarativeBase`
+
+
+   Declarative base with shared metadata and automatic snake_case table names.
+
+
+   .. py:attribute:: metadata
+
+
+   .. py:method:: __tablename__() -> str
+
+      Derive the table name from the class name.
+
+      :returns: Lower-case class name.
+      :rtype: str
+
+
+
+.. py:class:: UUIDMixin
+
+   Primary-key mixin backed by a PostgreSQL UUID default.
+
+
+   .. py:attribute:: id
+      :type:  sqlalchemy.orm.Mapped[uuid.UUID]
+
+
+.. py:class:: TimestampMixin
+
+   Creation and update timestamps maintained in UTC.
+
+
+   .. py:attribute:: created_at
+      :type:  sqlalchemy.orm.Mapped[datetime.datetime]
+
+
+   .. py:attribute:: updated_at
+      :type:  sqlalchemy.orm.Mapped[datetime.datetime]
+
+
+.. py:class:: SoftDeleteMixin
+
+   Optional soft-delete marker.
+
+   Not used by the current models.
+
+
+   .. py:attribute:: deleted_at
+      :type:  sqlalchemy.orm.Mapped[datetime.datetime | None]
+
+
+   .. py:property:: is_deleted
+      :type: bool
+
+
+      Report whether the row is soft-deleted.
+
+      :returns: ``True`` when ``deleted_at`` is set.
+      :rtype: bool
+
+

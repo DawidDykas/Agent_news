@@ -1,0 +1,143 @@
+app.api.v1.routes.sources
+=========================
+
+.. py:module:: app.api.v1.routes.sources
+
+.. autoapi-nested-parse::
+
+   Source CRUD, testing and fetch-trigger endpoints.
+
+
+
+Attributes
+----------
+
+.. autoapisummary::
+
+   app.api.v1.routes.sources.router
+
+
+Functions
+---------
+
+.. autoapisummary::
+
+   app.api.v1.routes.sources.list_sources
+   app.api.v1.routes.sources.create_source
+   app.api.v1.routes.sources.get_source
+   app.api.v1.routes.sources.update_source
+   app.api.v1.routes.sources.delete_source
+   app.api.v1.routes.sources.toggle_source
+   app.api.v1.routes.sources.test_source
+   app.api.v1.routes.sources.trigger_source_fetch
+   app.api.v1.routes.sources.trigger_fetch_all
+   app.api.v1.routes.sources.test_source_fetch
+
+
+Module Contents
+---------------
+
+.. py:data:: router
+
+.. py:function:: list_sources(limit: int = Query(20, ge=1, le=100), offset: int = Query(0, ge=0), is_active: bool | None = None, source_type: app.db.models.source.SourceType | None = None, status: app.db.models.source.SourceStatus | None = None, search: str | None = None, category: str | None = None, order_by: str | None = None, service=Depends(get_source_service))
+
+   List sources with optional filters.
+
+   :param limit: Maximum rows to return.
+   :param offset: Number of rows to skip.
+   :param is_active: Optional active-state filter.
+   :param source_type: Optional protocol filter.
+   :param status: Optional status filter.
+   :param search: Optional case-insensitive name or URL fragment.
+   :param category: Optional category filter.
+   :param order_by: Optional column name.
+   :param service: Source service dependency.
+   :returns: Source list items.
+   :rtype: list[SourceListItem]
+
+
+.. py:function:: create_source(data: app.schemas.source.SourceCreate, service=Depends(get_source_service))
+
+   Create a source.
+
+   :param data: Source creation payload.
+   :param service: Source service dependency.
+   :returns: Created source.
+   :rtype: SourceRead
+
+
+.. py:function:: get_source(source_id: uuid.UUID, service=Depends(get_source_service))
+
+   Return one source.
+
+   :param source_id: Source identifier.
+   :param service: Source service dependency.
+   :returns: Source payload.
+   :rtype: SourceRead
+
+
+.. py:function:: update_source(source_id: uuid.UUID, data: app.schemas.source.SourceUpdate, service=Depends(get_source_service))
+
+   Update a source.
+
+   :param source_id: Source identifier.
+   :param data: Partial update payload.
+   :param service: Source service dependency.
+   :returns: Updated source.
+   :rtype: SourceRead
+
+
+.. py:function:: delete_source(source_id: uuid.UUID, service=Depends(get_source_service)) -> None
+
+   Delete a source.
+
+   :param source_id: Source identifier.
+   :param service: Source service dependency.
+
+
+.. py:function:: toggle_source(source_id: uuid.UUID, service=Depends(get_source_service))
+
+   Switch a source between active and inactive.
+
+   :param source_id: Source identifier.
+   :param service: Source service dependency.
+   :returns: Updated source.
+   :rtype: SourceRead
+
+
+.. py:function:: test_source(request: app.schemas.source.SourceTestRequest, service=Depends(get_source_service))
+
+   Probe a source URL without saving it.
+
+   :param request: URL and optional headers.
+   :param service: Source service dependency.
+   :returns: Connectivity result.
+   :rtype: SourceTestResult
+
+
+.. py:function:: trigger_source_fetch(source_id: uuid.UUID)
+
+   Queue an immediate fetch for one source.
+
+   :param source_id: Source identifier.
+   :returns: Task identifier and queue status.
+   :rtype: dict
+
+
+.. py:function:: trigger_fetch_all()
+
+   Queue a fetch for every active source.
+
+   :returns: Task identifier and queue status.
+   :rtype: dict
+
+
+.. py:function:: test_source_fetch(source_id: uuid.UUID)
+
+   Queue a trial fetch that does not persist articles.
+
+   :param source_id: Source identifier.
+   :returns: Task identifier and queue status.
+   :rtype: dict
+
+

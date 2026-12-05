@@ -1,0 +1,199 @@
+app.workers.tasks.ai
+====================
+
+.. py:module:: app.workers.tasks.ai
+
+.. autoapi-nested-parse::
+
+   Classification, summarization, category-report and e-mail tasks.
+
+
+
+Attributes
+----------
+
+.. autoapisummary::
+
+   app.workers.tasks.ai.logger
+   app.workers.tasks.ai.ARTICLE_LOCK_TTL_SECONDS
+   app.workers.tasks.ai.SUMMARY_LOCK_TTL_SECONDS
+
+
+Functions
+---------
+
+.. autoapisummary::
+
+   app.workers.tasks.ai._article_lock
+   app.workers.tasks.ai._summary_lock
+   app.workers.tasks.ai._classification_lock
+   app.workers.tasks.ai.process_article
+   app.workers.tasks.ai._process_article_async
+   app.workers.tasks.ai._classify_pending_titles
+   app.workers.tasks.ai.process_unprocessed_articles
+   app.workers.tasks.ai.generate_category_summaries
+   app.workers.tasks.ai._generate_category_summaries_async
+   app.workers.tasks.ai.send_report_email
+   app.workers.tasks.ai.send_due_reports
+   app.workers.tasks.ai.generate_scheduled_summaries
+   app.workers.tasks.ai.regenerate_summary
+   app.workers.tasks.ai._regenerate_summary_async
+
+
+Module Contents
+---------------
+
+.. py:data:: logger
+
+.. py:data:: ARTICLE_LOCK_TTL_SECONDS
+   :value: 1800
+
+
+.. py:data:: SUMMARY_LOCK_TTL_SECONDS
+   :value: 1800
+
+
+.. py:function:: _article_lock(article_id: str)
+
+   Acquire the Redis lock that prevents duplicate article processing.
+
+   :param article_id: Article identifier.
+   :returns: Redis client, lock key and acquisition flag.
+   :rtype: tuple
+
+
+.. py:function:: _summary_lock(period: str, force: bool = False)
+
+   Acquire the Redis lock for category-summary generation.
+
+   :param period: Summary window such as ``24h`` or ``7d``.
+   :param force: Use a separate lock scope for manual runs.
+   :returns: Redis client, lock key and acquisition flag.
+   :rtype: tuple
+
+
+.. py:function:: _classification_lock()
+
+   Acquire the Redis lock for title classification.
+
+   :returns: Redis client, lock key and acquisition flag.
+   :rtype: tuple
+
+
+.. py:function:: process_article(self, article_id: str, force: bool = False) -> dict[str, Any]
+
+   Celery task that summarizes one article after acquiring its lock.
+
+   :param article_id: Article identifier.
+   :param force: Reprocess even when a summary already exists.
+   :returns: Task result payload.
+   :rtype: dict
+
+
+.. py:function:: _process_article_async(article_id: str, force: bool = False) -> dict[str, Any]
+   :async:
+
+
+   Classify, filter by preferences and summarize one article.
+
+   :param article_id: Article identifier.
+   :param force: Reprocess even when a summary already exists.
+   :returns: Processing result payload.
+   :rtype: dict
+   :raises ValueError: If the article does not exist.
+
+
+.. py:function:: _classify_pending_titles(limit: int) -> int
+   :async:
+
+
+   Classify titles for articles that have no classification timestamp.
+
+   :param limit: Maximum articles to classify.
+   :returns: Number of articles classified.
+   :rtype: int
+
+
+.. py:function:: process_unprocessed_articles(limit: int = 50) -> dict[str, Any]
+
+   Classify pending titles and queue summarization for preferred articles.
+
+   :param limit: Maximum articles to classify and queue.
+   :returns: Batch result payload.
+   :rtype: dict
+
+
+.. py:function:: generate_category_summaries(period: str = '24h', force: bool = False) -> dict[str, Any]
+
+   Celery task generating per-category and aggregate summaries.
+
+   :param period: Summary window such as ``24h`` or ``7d``.
+   :param force: Regenerate even when the article set is unchanged.
+   :returns: Generation result payload.
+   :rtype: dict
+
+
+.. py:function:: _generate_category_summaries_async(period: str, force: bool = False) -> dict[str, Any]
+   :async:
+
+
+   Build category summaries and a weighted aggregate report.
+
+   :param period: Summary window such as ``24h`` or ``7d``.
+   :param force: Regenerate even when the article set is unchanged.
+   :returns: Generation result payload.
+   :rtype: dict
+
+
+.. py:function:: send_report_email(recipient: str | None = None, period: str = '24h') -> dict[str, Any]
+
+   Render and send the e-mail report for one period.
+
+   :param recipient: Optional recipient override.
+   :param period: Summary window such as ``24h`` or ``7d``.
+   :returns: Delivery result payload.
+   :rtype: dict
+   :raises ValueError: If no recipient is configured.
+
+
+.. py:function:: send_due_reports() -> dict[str, Any]
+
+   Queue report generation and delivery for schedules that are due.
+
+   :returns: Queue result payload.
+   :rtype: dict
+
+
+.. py:function:: generate_scheduled_summaries() -> dict[str, Any]
+
+   Queue summaries when the UI schedule is enabled and due.
+
+   :returns: Scheduling result payload.
+   :rtype: dict
+
+
+.. py:function:: regenerate_summary(article_id: str, provider: str = None, model: str = None) -> dict[str, Any]
+
+   Celery task regenerating one article summary.
+
+   :param article_id: Article identifier.
+   :param provider: Optional provider override.
+   :param model: Optional model override.
+   :returns: Regeneration result payload.
+   :rtype: dict
+
+
+.. py:function:: _regenerate_summary_async(article_id: str, provider: str = None, model: str = None) -> dict[str, Any]
+   :async:
+
+
+   Regenerate and persist a summary for one article.
+
+   :param article_id: Article identifier.
+   :param provider: Optional provider override.
+   :param model: Optional model override.
+   :returns: Regeneration result payload.
+   :rtype: dict
+   :raises ValueError: If the article does not exist.
+
+

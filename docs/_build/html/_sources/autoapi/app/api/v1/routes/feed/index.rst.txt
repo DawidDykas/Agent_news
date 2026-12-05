@@ -1,0 +1,56 @@
+app.api.v1.routes.feed
+======================
+
+.. py:module:: app.api.v1.routes.feed
+
+.. autoapi-nested-parse::
+
+   Personalized feed endpoint.
+
+
+
+Attributes
+----------
+
+.. autoapisummary::
+
+   app.api.v1.routes.feed.router
+
+
+Functions
+---------
+
+.. autoapisummary::
+
+   app.api.v1.routes.feed.get_article_service
+   app.api.v1.routes.feed.get_personalized_feed
+
+
+Module Contents
+---------------
+
+.. py:data:: router
+
+.. py:function:: get_article_service(db: sqlalchemy.orm.Session = Depends(get_db)) -> app.services.article_service.ArticleService
+
+   Build an article service bound to the request session.
+
+   :param db: Request-scoped session.
+   :returns: Article service.
+   :rtype: ArticleService
+
+
+.. py:function:: get_personalized_feed(limit: int = Query(20, ge=1, le=100), offset: int = Query(0, ge=0), category_id: uuid.UUID | None = None, user_id: str = Depends(get_current_user_id), db: sqlalchemy.orm.Session = Depends(get_db), service: app.services.article_service.ArticleService = Depends(get_article_service)) -> app.schemas.article.ArticleFeedResponse
+
+   Return a feed filtered by the current user's preferences.
+
+   :param limit: Maximum rows to return.
+   :param offset: Number of rows to skip.
+   :param category_id: Optional category filter.
+   :param user_id: User identifier resolved from ``X-User-ID``.
+   :param db: Request-scoped session.
+   :param service: Article service dependency.
+   :returns: Paginated feed response.
+   :rtype: ArticleFeedResponse
+
+

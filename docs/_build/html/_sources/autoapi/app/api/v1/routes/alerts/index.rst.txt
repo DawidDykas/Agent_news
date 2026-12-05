@@ -1,0 +1,82 @@
+app.api.v1.routes.alerts
+========================
+
+.. py:module:: app.api.v1.routes.alerts
+
+.. autoapi-nested-parse::
+
+   Alert listing and resolution endpoints.
+
+
+
+Attributes
+----------
+
+.. autoapisummary::
+
+   app.api.v1.routes.alerts.router
+
+
+Functions
+---------
+
+.. autoapisummary::
+
+   app.api.v1.routes.alerts.list_alerts
+   app.api.v1.routes.alerts.get_alert
+   app.api.v1.routes.alerts.resolve_alert
+   app.api.v1.routes.alerts.get_unresolved_count
+
+
+Module Contents
+---------------
+
+.. py:data:: router
+
+.. py:function:: list_alerts(limit: int = Query(50, ge=1, le=100), offset: int = Query(0, ge=0), source_id: uuid.UUID | None = None, alert_type: app.db.models.alert.AlertType | None = None, severity: app.db.models.alert.AlertSeverity | None = None, is_resolved: bool | None = None, order_by: str | None = None, service=Depends(get_alert_service))
+
+   List alerts with optional filters.
+
+   :param limit: Maximum rows to return.
+   :param offset: Number of rows to skip.
+   :param source_id: Optional source filter.
+   :param alert_type: Optional alert-type filter.
+   :param severity: Optional severity filter.
+   :param is_resolved: Optional resolved-state filter.
+   :param order_by: Optional column name.
+   :param service: Alert service dependency.
+   :returns: Alert list items.
+   :rtype: list[AlertListItem]
+
+
+.. py:function:: get_alert(alert_id: uuid.UUID, service=Depends(get_alert_service))
+
+   Return one alert.
+
+   :param alert_id: Alert identifier.
+   :param service: Alert service dependency.
+   :returns: Alert payload.
+   :rtype: AlertRead
+
+
+.. py:function:: resolve_alert(alert_id: uuid.UUID, _: app.schemas.alert.AlertResolveRequest, service=Depends(get_alert_service))
+
+   Mark an alert as resolved.
+
+   :param alert_id: Alert identifier.
+   :param _: Empty request body.
+   :param service: Alert service dependency.
+   :returns: Updated alert.
+   :rtype: AlertRead
+
+
+.. py:function:: get_unresolved_count(source_id: uuid.UUID | None = None, service=Depends(get_alert_service))
+
+   Count unresolved alerts.
+
+   :param source_id: Optional source filter.
+   :param service: Alert service dependency.
+   :returns: Mapping with an ``unresolved_count`` value.
+   :rtype: dict
+
+

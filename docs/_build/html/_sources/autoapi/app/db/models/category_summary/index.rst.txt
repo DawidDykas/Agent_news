@@ -1,0 +1,69 @@
+app.db.models.category_summary
+==============================
+
+.. py:module:: app.db.models.category_summary
+
+.. autoapi-nested-parse::
+
+   Generated category and aggregate summary model.
+
+
+
+Classes
+-------
+
+.. autoapisummary::
+
+   app.db.models.category_summary.CategorySummary
+
+
+Module Contents
+---------------
+
+.. py:class:: CategorySummary
+
+   Bases: :py:obj:`app.db.base.Base`, :py:obj:`app.db.base.UUIDMixin`, :py:obj:`app.db.base.TimestampMixin`
+
+
+   Generated summary for one category and period.
+
+   A ``NULL`` category stores the aggregate report; PostgreSQL unique constraints
+   do not cover that row.
+
+
+   .. py:attribute:: __tablename__
+      :value: 'category_summaries'
+
+
+      Derive the table name from the class name.
+
+      :returns: Lower-case class name.
+      :rtype: str
+
+
+   .. py:attribute:: category_id
+      :type:  sqlalchemy.orm.Mapped[str | None]
+
+
+   .. py:attribute:: period
+      :type:  sqlalchemy.orm.Mapped[str]
+
+
+   .. py:attribute:: summary_text
+      :type:  sqlalchemy.orm.Mapped[str]
+
+
+   .. py:attribute:: key_points
+      :type:  sqlalchemy.orm.Mapped[list[str]]
+
+
+   .. py:attribute:: article_ids
+      :type:  sqlalchemy.orm.Mapped[list[str]]
+
+
+   .. py:attribute:: category
+
+
+   .. py:attribute:: __table_args__
+
+

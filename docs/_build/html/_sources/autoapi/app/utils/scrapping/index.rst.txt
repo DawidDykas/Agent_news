@@ -1,0 +1,33 @@
+app.utils.scrapping
+===================
+
+.. py:module:: app.utils.scrapping
+
+.. autoapi-nested-parse::
+
+   Ad-hoc crawl4ai scraping utility.
+
+
+
+Functions
+---------
+
+.. autoapisummary::
+
+   app.utils.scrapping.main
+
+
+Module Contents
+---------------
+
+.. py:function:: main(URL: str = 'https://www.nbcnews.com/business')
+   :async:
+
+
+   Scrape the business section of the NBC News website.
+
+   :param URL: URL of the website to scrape.
+   :returns: Crawl result for the scraped page.
+   :rtype: Any
+
+

@@ -1,0 +1,111 @@
+app.services.article_service
+============================
+
+.. py:module:: app.services.article_service
+
+.. autoapi-nested-parse::
+
+   Personalized feed and article detail queries.
+
+
+
+Classes
+-------
+
+.. autoapisummary::
+
+   app.services.article_service.ArticleService
+
+
+Module Contents
+---------------
+
+.. py:class:: ArticleService(session: sqlalchemy.orm.Session)
+
+   Build the personalized feed and fetch article details.
+
+
+   .. py:attribute:: session
+
+
+   .. py:method:: _build_feed_stmt(preferred_category_ids: list[uuid.UUID], category_id: uuid.UUID | None, *, apply_preferences: bool) -> sqlalchemy.Select
+
+      Build the article query with optional preference and category filters.
+
+      :param preferred_category_ids: Categories preferred by the user.
+      :param category_id: Optional single-category filter.
+      :param apply_preferences: Whether to filter by preferred categories.
+      :returns: Ordered select statement.
+      :rtype: Select
+
+
+
+   .. py:method:: get_feed_articles(user_id: str, *, limit: int = 20, offset: int = 0, category_id: uuid.UUID | str | None = None) -> tuple[list[app.db.models.Article], int]
+
+      Return one page of feed articles and the total count.
+
+      If the preference-filtered feed is empty, the filter is dropped and all
+      articles are returned.
+
+      :param user_id: User identifier whose preferences are applied.
+      :param limit: Maximum rows to return.
+      :param offset: Number of rows to skip.
+      :param category_id: Optional category filter; invalid strings are ignored.
+      :returns: Tuple ``(items, total)``.
+      :rtype: tuple[list[Article], int]
+
+
+
+   .. py:method:: _to_feed_item(item: app.db.models.Article) -> app.schemas.article.ArticleFeedItem
+
+      Convert an article into a feed row with its latest summary.
+
+      :param item: Article instance.
+      :returns: Feed item payload.
+      :rtype: ArticleFeedItem
+
+
+
+   .. py:method:: get_feed(user_id: str, *, limit: int = 20, offset: int = 0, category_id: uuid.UUID | str | None = None) -> app.core.pagination.Page[app.schemas.article.ArticleFeedItem]
+
+      Return a paginated personalized feed.
+
+      :param user_id: User identifier whose preferences are applied.
+      :param limit: Maximum rows to return.
+      :param offset: Number of rows to skip.
+      :param category_id: Optional category filter.
+      :returns: Page of feed items.
+      :rtype: Page[ArticleFeedItem]
+
+
+
+   .. py:method:: get_by_id(article_id: uuid.UUID) -> app.db.models.Article | None
+
+      Fetch an article by identifier.
+
+      :param article_id: Article identifier.
+      :returns: Article or ``None``.
+      :rtype: Article | None
+
+
+
+   .. py:method:: get_article_detail(article_id: uuid.UUID) -> app.schemas.article.ArticleDetail
+
+      Fetch an article with full content.
+
+      :param article_id: Article identifier.
+      :returns: Article detail payload.
+      :rtype: ArticleDetail
+      :raises NotFoundError: If the article is missing.
+
+
+
+   .. py:method:: delete_article(article_id: uuid.UUID) -> None
+
+      Delete an article and commit.
+
+      :param article_id: Article identifier.
+      :raises NotFoundError: If the article is missing.
+
+
+

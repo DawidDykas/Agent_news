@@ -1,0 +1,135 @@
+app.core.pagination
+===================
+
+.. py:module:: app.core.pagination
+
+.. autoapi-nested-parse::
+
+   Offset/limit pagination parameters and response container.
+
+
+
+Attributes
+----------
+
+.. autoapisummary::
+
+   app.core.pagination.T
+
+
+Classes
+-------
+
+.. autoapisummary::
+
+   app.core.pagination.PageParams
+   app.core.pagination.Page
+
+
+Module Contents
+---------------
+
+.. py:data:: T
+
+.. py:class:: PageParams(/, **data: Any)
+
+   Bases: :py:obj:`pydantic.BaseModel`
+
+
+   Offset/limit pagination parameters.
+
+   :param limit: Maximum items per page.
+   :param offset: Number of items to skip.
+
+
+   .. py:attribute:: limit
+      :type:  int
+      :value: None
+
+
+
+   .. py:attribute:: offset
+      :type:  int
+      :value: None
+
+
+
+   .. py:property:: page
+      :type: int
+
+
+      Return the one-based page number.
+
+      :returns: Current page number.
+      :rtype: int
+
+
+.. py:class:: Page(/, **data: Any)
+
+   Bases: :py:obj:`pydantic.BaseModel`
+
+
+   Generic paginated response container.
+
+   :param items: Items on the current page.
+   :param total: Total number of matching items.
+   :param limit: Maximum items per page.
+   :param offset: Number of items skipped.
+
+
+   .. py:attribute:: items
+      :type:  list[Page.T]
+
+
+   .. py:attribute:: total
+      :type:  int
+
+
+   .. py:attribute:: limit
+      :type:  int
+
+
+   .. py:attribute:: offset
+      :type:  int
+
+
+   .. py:property:: page
+      :type: int
+
+
+      Return the one-based page number.
+
+      :returns: Current page number.
+      :rtype: int
+
+
+   .. py:property:: pages
+      :type: int
+
+
+      Return the total number of pages.
+
+      :returns: Page count; zero when ``limit`` is zero.
+      :rtype: int
+
+
+   .. py:property:: has_next
+      :type: bool
+
+
+      Report whether another page follows.
+
+      :returns: ``True`` when more items exist.
+      :rtype: bool
+
+
+   .. py:property:: has_prev
+      :type: bool
+
+
+      Report whether a previous page exists.
+
+      :returns: ``True`` when the offset is greater than zero.
+      :rtype: bool
+
+

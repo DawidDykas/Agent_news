@@ -1,0 +1,20 @@
+app.utils
+=========
+
+.. py:module:: app.utils
+
+.. autoapi-nested-parse::
+
+   Utility helpers for the Agent News application.
+
+
+
+Submodules
+----------
+
+.. toctree::
+   :maxdepth: 1
+
+   /autoapi/app/utils/scrapping/index
+
+

@@ -1,0 +1,88 @@
+app.db.repositories.preference
+==============================
+
+.. py:module:: app.db.repositories.preference
+
+.. autoapi-nested-parse::
+
+   Per-user category preference queries.
+
+
+
+Classes
+-------
+
+.. autoapisummary::
+
+   app.db.repositories.preference.UserPreferenceRepository
+
+
+Module Contents
+---------------
+
+.. py:class:: UserPreferenceRepository(session: sqlalchemy.orm.Session)
+
+   Bases: :py:obj:`app.db.repositories.base.BaseRepository`\ [\ :py:obj:`app.db.models.summary.UserPreference`\ ]
+
+
+   Data access helpers for user preferences.
+
+
+   .. py:method:: get_by_user_and_category(user_id: str, category_id: uuid.UUID) -> app.db.models.summary.UserPreference | None
+
+      Fetch one user's preference for a category.
+
+      :param user_id: User identifier.
+      :param category_id: Category identifier.
+      :returns: Preference or ``None``.
+      :rtype: UserPreference | None
+
+
+
+   .. py:method:: list_by_user(user_id: str, *, offset: int = 0, limit: int = 100, order_by: str = 'weight') -> list[app.db.models.summary.UserPreference]
+
+      List a user's preferences ordered by weight.
+
+      :param user_id: User identifier.
+      :param offset: Number of rows to skip.
+      :param limit: Maximum rows to return.
+      :param order_by: Column name to sort descending.
+      :returns: Matching preferences.
+      :rtype: list[UserPreference]
+
+
+
+   .. py:method:: paginate_by_user(user_id: str, *, offset: int = 0, limit: int = 100, order_by: str = 'weight') -> tuple[list[app.db.models.summary.UserPreference], int]
+
+      Return one page of a user's preferences and the total count.
+
+      :param user_id: User identifier.
+      :param offset: Number of rows to skip.
+      :param limit: Maximum rows to return.
+      :param order_by: Column name to sort descending.
+      :returns: Tuple ``(items, total)``.
+      :rtype: tuple[list[UserPreference], int]
+
+
+
+   .. py:method:: count_by_user(user_id: str) -> int
+
+      Count a user's preferences.
+
+      :param user_id: User identifier.
+      :returns: Number of preferences.
+      :rtype: int
+
+
+
+   .. py:method:: delete_by_user_and_category(user_id: str, category_id: uuid.UUID) -> bool
+
+      Delete one user's preference for a category.
+
+      :param user_id: User identifier.
+      :param category_id: Category identifier.
+      :returns: ``True`` when a preference was deleted.
+      :rtype: bool
+
+
+

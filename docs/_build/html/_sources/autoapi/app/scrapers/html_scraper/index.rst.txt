@@ -1,0 +1,154 @@
+app.scrapers.html_scraper
+=========================
+
+.. py:module:: app.scrapers.html_scraper
+
+.. autoapi-nested-parse::
+
+   HTML article extraction backed by crawl4ai and BeautifulSoup.
+
+
+
+Attributes
+----------
+
+.. autoapisummary::
+
+   app.scrapers.html_scraper.logger
+
+
+Classes
+-------
+
+.. autoapisummary::
+
+   app.scrapers.html_scraper.HTMLScraper
+
+
+Module Contents
+---------------
+
+.. py:data:: logger
+
+.. py:class:: HTMLScraper(timeout: int = 30, user_agent: str = 'AgentNews/1.0', wait_for: str = 'body', css_selector: str | None = None, exclude_selectors: list[str] | None = None)
+
+   Bases: :py:obj:`app.scrapers.base.Scraper`
+
+
+   Crawl a single HTML page and extract article fields.
+
+   :param timeout: Fetch timeout in seconds.
+   :param user_agent: HTTP user agent.
+   :param wait_for: CSS selector awaited before extraction.
+   :param css_selector: Optional content selector.
+   :param exclude_selectors: Selectors removed from the extracted content.
+
+
+   .. py:attribute:: timeout
+      :value: 30
+
+
+
+   .. py:attribute:: user_agent
+      :value: 'AgentNews/1.0'
+
+
+
+   .. py:attribute:: wait_for
+      :value: 'body'
+
+
+
+   .. py:attribute:: css_selector
+      :value: None
+
+
+
+   .. py:attribute:: exclude_selectors
+      :value: ['nav', 'header', 'footer', 'aside', '.ad', '.ads', '.sidebar', '.comments', '.related',...
+
+
+
+   .. py:method:: fetch(source_id: uuid.UUID, url: str, **kwargs) -> list[app.scrapers.base.ScrapedArticle]
+      :async:
+
+
+      Fetch and extract an article from an HTML page.
+
+      :param source_id: Source identifier.
+      :param url: Page URL.
+      :param kwargs: Optional ``selectors`` mapping.
+      :returns: Extracted articles, usually one.
+      :rtype: list[ScrapedArticle]
+      :raises Exception: If the crawl fails.
+
+
+
+   .. py:method:: validate(url: str, **kwargs) -> bool
+      :async:
+
+
+      Check whether a URL can be crawled.
+
+      :param url: URL to validate.
+      :param kwargs: Unused scraper options.
+      :returns: ``True`` when the crawl succeeds.
+      :rtype: bool
+
+
+
+   .. py:method:: _extract_article(result: Any, url: str, custom_selectors: dict | None = None) -> app.scrapers.base.ScrapedArticle | None
+
+      Build a scraped article from a crawl result.
+
+      :param result: crawl4ai result object.
+      :param url: Source URL.
+      :param custom_selectors: Optional selector overrides.
+      :returns: Extracted article or ``None`` when there is no content.
+      :rtype: ScrapedArticle | None
+
+
+
+   .. py:method:: _extract_title(soup: bs4.BeautifulSoup, result: Any) -> str | None
+
+      Extract the article title from metadata or common selectors.
+
+      :param soup: Parsed HTML document.
+      :param result: crawl4ai result object.
+      :returns: Title or ``None``.
+      :rtype: str | None
+
+
+
+   .. py:method:: _extract_content(result: Any, soup: bs4.BeautifulSoup, custom_selectors: dict | None) -> str | None
+
+      Extract the article body, preferring custom selectors and Markdown.
+
+      :param result: crawl4ai result object.
+      :param soup: Parsed HTML document.
+      :param custom_selectors: Optional selector overrides.
+      :returns: Extracted text or ``None``.
+      :rtype: str | None
+
+
+
+   .. py:method:: _extract_author(soup: bs4.BeautifulSoup) -> str | None
+
+      Extract the author from markup or metadata.
+
+      :param soup: Parsed HTML document.
+      :returns: Author name or ``None``.
+      :rtype: str | None
+
+
+
+   .. py:method:: _extract_published_at(soup: bs4.BeautifulSoup) -> datetime.datetime | None
+
+      Extract the publication timestamp from markup.
+
+      :param soup: Parsed HTML document.
+      :returns: Parsed timestamp or ``None``.
+      :rtype: datetime | None
+
+
+
