@@ -1,0 +1,55 @@
+{% if alerts %}
+<div id="alerts-list" class="bg-white rounded-xl border border-gray-200 shadow-sm overflow-x-auto">
+    <table class="w-full">
+        <thead class="bg-gray-50 border-b border-gray-200">
+            <tr>
+                <th scope="col" class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">{{ t('Poziom') }}</th>
+                <th scope="col" class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">{{ t('Typ') }}</th>
+                <th scope="col" class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">{{ t('Wiadomość') }}</th>
+                <th scope="col" class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">{{ t('Źródło') }}</th>
+                <th scope="col" class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">{{ t('Utworzono') }}</th>
+                <th scope="col" class="px-6 py-3 text-right text-xs font-medium text-gray-500 uppercase tracking-wider pr-6">{{ t('Akcje') }}</th>
+            </tr>
+        </thead>
+        <tbody class="divide-y divide-gray-200">
+            {% for alert in alerts %}
+            <tr class="hover:bg-gray-50 {% if alert.is_resolved %}opacity-60{% endif %}">
+                <td class="px-6 py-4">
+                    {% if alert.severity.value == 'critical' %}
+                    <span class="inline-flex px-2 py-1 text-xs font-medium rounded-full bg-red-100 text-red-700">{{ t('Krytyczny') }}</span>
+                    {% elif alert.severity.value == 'warning' %}
+                    <span class="inline-flex px-2 py-1 text-xs font-medium rounded-full bg-yellow-100 text-yellow-700">{{ t('Ostrzeżenie') }}</span>
+                    {% else %}
+                    <span class="inline-flex px-2 py-1 text-xs font-medium rounded-full bg-blue-100 text-blue-700">{{ t('Informacja') }}</span>
+                    {% endif %}
+                </td>
+                <td class="px-6 py-4 text-sm text-gray-700 capitalize">{{ alert.alert_type.value.replace('_', ' ') }}</td>
+                <td class="px-6 py-4 text-sm text-gray-900 max-w-md">{{ alert.message }}</td>
+                <td class="px-6 py-4 text-sm text-gray-500">{{ alert.source.name if alert.source else '-' }}</td>
+                <td class="px-6 py-4 text-sm text-gray-500 whitespace-nowrap">{{ alert.created_at.strftime('%Y-%m-%d %H:%M') }}</td>
+                <td class="px-6 py-4 text-right">
+                    {% if alert.is_resolved %}
+                    <span class="text-xs text-gray-500">{{ t('Rozwiązany') }}</span>
+                    {% else %}
+                    <button
+                        hx-post="/alerts/{{ alert.id }}/resolve"
+                        hx-target="#alerts-list"
+                        hx-swap="outerHTML"
+                        hx-confirm="{{ t('Czy oznaczyć ten alert jako rozwiązany?') }}"
+                        class="px-3 py-1.5 text-sm font-medium text-white bg-blue-600 rounded-lg hover:bg-blue-700 transition-colors"
+                    >
+                        {{ t('Rozwiąż') }}
+                    </button>
+                    {% endif %}
+                </td>
+            </tr>
+            {% endfor %}
+        </tbody>
+    </table>
+</div>
+{% else %}
+<div id="alerts-list" class="bg-white rounded-xl border border-gray-200 shadow-sm p-12 text-center">
+    <h3 class="text-lg font-medium text-gray-900 mb-1">{{ t('Brak alertów') }}</h3>
+    <p class="text-gray-500">{{ t('Nie ma alertów spełniających kryteria') }}</p>
+</div>
+{% endif %}

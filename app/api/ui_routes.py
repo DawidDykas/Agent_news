@@ -1,12 +1,13 @@
 """Server-rendered pages and HTMX partials for the web UI."""
 
+import json
 from typing import Optional
 from uuid import UUID
 
 from fastapi import APIRouter, Depends, HTTPException, Request
 from fastapi.responses import HTMLResponse, JSONResponse
 from sqlalchemy import func, select
-from sqlalchemy.orm import Session
+from sqlalchemy.orm import Session, selectinload
 
 from app.api.deps import get_current_user_id, get_db
 from app.config import get_settings
@@ -22,10 +23,13 @@ from app.db.models import (
     CategorySummary,
     ReportSchedule,
 )
+from app.db.models.alert import Alert, AlertSeverity
 from app.db.repositories.source import SourceRepository
+from app.services.alert_service import AlertService
 from app.services.category_service import CategoryService
 from app.services.preference_service import UserPreferenceService
 from app.services.source_service import SourceService
+from app.ui.i18n import translate_text
 
 router = APIRouter(tags=["ui"])
 
@@ -291,6 +295,118 @@ async def dashboard_partial(request: Request, db: Session = Depends(get_db)):
     """
     stats = await get_dashboard_stats(db)
     return _render_template("partials/dashboard_stats.html", request, {"stats": stats})
+
+
+
+def _load_alerts(
+    db: Session,
+    status: str | None = None,
+    severity: str | None = None,
+) -> list[Alert]:
+    """Return alerts for the UI, newest unresolved first.
+
+    :param db: Request-scoped session.
+    :param status: Optional ``unresolved`` or ``resolved`` filter.
+    :param severity: Optional severity filter.
+    :returns: Alerts with their source eagerly loaded.
+    :rtype: list[Alert]
+    """
+    stmt = (
+        select(Alert)
+        .options(selectinload(Alert.source))
+        .order_by(Alert.is_resolved.asc(), Alert.created_at.desc())
+        .limit(100)
+    )
+    if status == "unresolved":
+        stmt = stmt.where(Alert.is_resolved.is_(False))
+    elif status == "resolved":
+        stmt = stmt.where(Alert.is_resolved.is_(True))
+    if severity in {item.value for item in AlertSeverity}:
+        stmt = stmt.where(Alert.severity == severity)
+    return list(db.execute(stmt).scalars().all())
+
+
+@router.get("/alerts", response_class=HTMLResponse)
+async def alerts_page(
+    request: Request,
+    status: Optional[str] = None,
+    severity: Optional[str] = None,
+    db: Session = Depends(get_db),
+):
+    """Render the alerts management page.
+
+    :param request: Incoming request.
+    :param status: Optional resolved-state filter.
+    :param severity: Optional severity filter.
+    :param db: Request-scoped session.
+    :returns: HTML page.
+    :rtype: HTMLResponse
+    """
+    return _render_template(
+        "alerts.html",
+        request,
+        {
+            "_db": db,
+            "alerts": _load_alerts(db, status, severity),
+            "status": status or "",
+            "severity": severity or "",
+        },
+    )
+
+
+@router.get("/alerts/partial", response_class=HTMLResponse)
+async def alerts_partial(
+    request: Request,
+    status: Optional[str] = None,
+    severity: Optional[str] = None,
+    db: Session = Depends(get_db),
+):
+    """Render the alert table for HTMX swaps.
+
+    :param request: Incoming request.
+    :param status: Optional resolved-state filter.
+    :param severity: Optional severity filter.
+    :param db: Request-scoped session.
+    :returns: HTML fragment.
+    :rtype: HTMLResponse
+    """
+    return _render_template(
+        "partials/alerts_table.html",
+        request,
+        {
+            "_db": db,
+            "alerts": _load_alerts(db, status, severity),
+            "status": status or "",
+            "severity": severity or "",
+        },
+    )
+
+
+@router.post("/alerts/{alert_id}/resolve", response_class=HTMLResponse)
+async def resolve_alert_ui(
+    alert_id: UUID,
+    request: Request,
+    db: Session = Depends(get_db),
+):
+    """Resolve an alert and return the refreshed table.
+
+    :param alert_id: Alert identifier.
+    :param request: Incoming request.
+    :param db: Request-scoped session.
+    :returns: Refreshed alert table with a toast trigger.
+    :rtype: HTMLResponse
+    """
+    AlertService(db).resolve_alert(alert_id)
+    response = _render_template(
+        "partials/alerts_table.html",
+        request,
+        {"_db": db, "alerts": _load_alerts(db), "status": "", "severity": ""},
+    )
+    message = translate_text("Alert rozwiązany", _get_ui_language(request, db))
+    response.headers["HX-Trigger"] = json.dumps(
+        {"showToast": {"message": message, "type": "success"}}
+    )
+    return response
 
 
 def _render_template(template_name: str, request: Request, context: dict) -> HTMLResponse:
