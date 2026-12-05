@@ -1,9 +1,7 @@
+import { t } from '../core/i18n.js';
 let queueStatusTimer;
 function queueStatusText(count) {
-    const language = document.documentElement.lang || 'en';
-    if (language === 'pl') return `Pozostało w kolejce: ${count}`;
-    if (language === 'zh') return `队列中剩余：${count}`;
-    return `Remaining in queue: ${count}`;
+    return t('Pozostało w kolejce: {count}', { count });
 }
 
 export function startQueueStatusPolling() {
@@ -12,15 +10,12 @@ export function startQueueStatusPolling() {
     const update = async () => {
         try {
             const response = await fetch('/api/v1/ai/queue-status');
-            if (!response.ok) throw new Error('Nie udało się pobrać stanu kolejki');
+            if (!response.ok) throw new Error(t("Nie udało się pobrać stanu kolejki"));
             const data = await response.json();
             const count = Number(data.remaining || 0);
             counter.textContent = queueStatusText(count);
         } catch (error) {
-            const language = document.documentElement.lang || 'en';
-            counter.textContent = language === 'pl'
-                ? 'Stan kolejki niedostępny'
-                : language === 'zh' ? '队列状态不可用' : 'Queue status unavailable';
+            counter.textContent = t("Stan kolejki niedostępny");
         }
     };
     update();

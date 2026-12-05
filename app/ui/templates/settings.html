@@ -6,15 +6,15 @@
 <div class="space-y-6 max-w-4xl">
     <!-- Page Header -->
     <div>
-        <h1 class="text-2xl font-bold text-gray-900">Ustawienia</h1>
-        <p class="text-gray-600 mt-1">Konfiguracja systemu Agent News</p>
+        <h1 class="text-2xl font-bold text-gray-900">{{ t('Ustawienia') }}</h1>
+        <p class="text-gray-600 mt-1">{{ t('Konfiguracja systemu Agent News') }}</p>
     </div>
 
     <!-- AI Providers -->
     <div class="bg-white rounded-xl border border-gray-200 shadow-sm">
         <div class="p-6 border-b border-gray-200">
-            <h2 class="text-lg font-semibold text-gray-900">Dostawcy AI</h2>
-            <p class="text-gray-600 mt-1">Konfiguruj dostawców modeli językowych do klasyfikacji i streszczania</p>
+            <h2 class="text-lg font-semibold text-gray-900">{{ t('Dostawcy AI') }}</h2>
+            <p class="text-gray-600 mt-1">{{ t('Konfiguruj dostawców modeli językowych do klasyfikacji i streszczania') }}</p>
         </div>
         <div class="p-6 space-y-6">
             <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
@@ -33,7 +33,7 @@
                     </div>
                     <div class="flex-1 space-y-4">
                         <div>
-                            <label class="block text-sm font-medium text-gray-700 mb-1">Klucz API</label>
+                            <label class="block text-sm font-medium text-gray-700 mb-1">{{ t('Klucz API') }}</label>
                             <input 
                                 type="password" 
                                 id="openai-api-key"
@@ -43,7 +43,7 @@
                             >
                         </div>
                         <div>
-                            <label class="block text-sm font-medium text-gray-700 mb-1">Model domyślny</label>
+                            <label class="block text-sm font-medium text-gray-700 mb-1">{{ t('Model domyślny') }}</label>
                             <select id="openai-model" class="w-full px-3 py-2 border border-gray-300 rounded-lg">
                                 <option value="gpt-4o" {% if saved.get('ai.default_provider') == 'openai' and saved.get('ai.default_model') == 'gpt-4o' %}selected{% endif %}>GPT-4o</option>
                                 <option value="gpt-4o-mini" {% if saved.get('ai.default_provider') == 'openai' and saved.get('ai.default_model') == 'gpt-4o-mini' %}selected{% endif %}>GPT-4o-mini</option>
@@ -54,7 +54,7 @@
                     <div class="mt-5 pt-4 border-t border-gray-100">
                         <button type="button" data-action="save-provider" data-provider="openai"
                                 class="w-full px-4 py-2 bg-green-600 text-white rounded-lg font-medium hover:bg-green-700 transition-colors">
-                            Zapisz konfigurację OpenAI
+                            {{ t('Zapisz konfigurację OpenAI') }}
                         </button>
                     </div>
                 </div>
@@ -74,7 +74,7 @@
                     </div>
                     <div class="flex-1 space-y-4">
                         <div>
-                            <label class="block text-sm font-medium text-gray-700 mb-1">Klucz API</label>
+                            <label class="block text-sm font-medium text-gray-700 mb-1">{{ t('Klucz API') }}</label>
                             <input 
                                 type="password" 
                                 id="anthropic-api-key"
@@ -84,7 +84,7 @@
                             >
                         </div>
                         <div>
-                            <label class="block text-sm font-medium text-gray-700 mb-1">Model domyślny</label>
+                            <label class="block text-sm font-medium text-gray-700 mb-1">{{ t('Model domyślny') }}</label>
                             <select id="anthropic-model" class="w-full px-3 py-2 border border-gray-300 rounded-lg">
                                 <option value="claude-3-5-sonnet" {% if saved.get('ai.default_provider') == 'anthropic' and saved.get('ai.default_model') == 'claude-3-5-sonnet' %}selected{% endif %}>Claude 3.5 Sonnet</option>
                                 <option value="claude-3-haiku" {% if saved.get('ai.default_provider') == 'anthropic' and saved.get('ai.default_model') == 'claude-3-haiku' %}selected{% endif %}>Claude 3 Haiku</option>
@@ -94,7 +94,7 @@
                     <div class="mt-5 pt-4 border-t border-gray-100">
                         <button type="button" data-action="save-provider" data-provider="anthropic"
                                 class="w-full px-4 py-2 bg-green-600 text-white rounded-lg font-medium hover:bg-green-700 transition-colors">
-                            Zapisz konfigurację Anthropic
+                            {{ t('Zapisz konfigurację Anthropic') }}
                         </button>
                     </div>
                 </div>
@@ -109,20 +109,20 @@
                         </div>
                         <div class="min-w-0">
                             <h3 class="font-semibold text-gray-900">OpenCode</h3>
-                            <p class="text-sm text-gray-500">API kompatybilne z OpenAI</p>
+                            <p class="text-sm text-gray-500">{{ t('API kompatybilne z OpenAI') }}</p>
                         </div>
                     </div>
                     <div class="flex-1 space-y-4">
                         <div>
-                            <label class="block text-sm font-medium text-gray-700 mb-1">OpenCode base URL (stały)</label>
+                            <label class="block text-sm font-medium text-gray-700 mb-1">{{ t("OpenCode base URL (stały)") }}</label>
                             <input id="opencode-url" type="url"
                                    value="{{ opencode_base_url }}"
                                    readonly
                                    class="w-full px-3 py-2 border border-gray-200 rounded-lg bg-gray-100 text-gray-600 cursor-not-allowed">
-                            <p class="mt-1 text-xs text-gray-500">Adres jest zaszyty w aplikacji i nie podlega edycji.</p>
+                            <p class="mt-1 text-xs text-gray-500">{{ t('Adres jest zaszyty w aplikacji i nie podlega edycji.') }}</p>
                         </div>
                         <div>
-                            <label class="block text-sm font-medium text-gray-700 mb-1">Model domyślny</label>
+                            <label class="block text-sm font-medium text-gray-700 mb-1">{{ t('Model domyślny') }}</label>
                             <select id="opencode-model" class="w-full px-3 py-2 border border-gray-300 rounded-lg">
                                 <option value="{{ saved.get('ai.default_model', settings.ai.default_model) }}">
                                     {{ saved.get('ai.default_model', settings.ai.default_model) }}
@@ -130,17 +130,17 @@
                             </select>
                         </div>
                         <div id="opencode-models" class="space-y-2 text-sm text-gray-600">
-                            Modele zostaną pobrane po wybraniu OpenCode.
+                            {{ t('Modele zostaną pobrane po wybraniu OpenCode.') }}
                         </div>
                     </div>
                     <div class="mt-5 pt-4 border-t border-gray-100 flex flex-col sm:flex-row gap-2">
                         <button type="button" data-action="load-opencode-models"
                                 class="px-4 py-2 border border-blue-300 text-blue-700 rounded-lg hover:bg-blue-50 transition-colors">
-                            Pobierz listę modeli
+                            {{ t('Pobierz listę modeli') }}
                         </button>
                         <button type="button" data-action="save-provider" data-provider="opencode"
                                 class="flex-1 px-4 py-2 bg-green-600 text-white rounded-lg font-medium hover:bg-green-700 transition-colors">
-                            Zapisz konfigurację
+                            {{ t("Zapisz konfigurację") }}
                         </button>
                     </div>
                 </div>
@@ -154,13 +154,13 @@
                             </svg>
                         </div>
                         <div class="min-w-0">
-                            <h3 class="font-semibold text-gray-900">Ollama (Lokalnie)</h3>
+                            <h3 class="font-semibold text-gray-900">{{ t('Ollama (Lokalnie)') }}</h3>
                             <p class="text-sm text-gray-500">Llama 3.1, Mistral, CodeLlama</p>
                         </div>
                     </div>
                     <div class="flex-1 space-y-4">
                         <div>
-                            <label class="block text-sm font-medium text-gray-700 mb-1">URL serwera Ollama</label>
+                            <label class="block text-sm font-medium text-gray-700 mb-1">{{ t('URL serwera Ollama') }}</label>
                             <input 
                                 type="url" 
                                 id="ollama-url"
@@ -170,13 +170,13 @@
                             >
                         </div>
                         <div>
-                            <label class="block text-sm font-medium text-gray-700 mb-1">Model domyślny</label>
+                            <label class="block text-sm font-medium text-gray-700 mb-1">{{ t('Model domyślny') }}</label>
                             <select id="ollama-model" class="w-full px-3 py-2 border border-gray-300 rounded-lg">
                                 <option value="{{ saved.get('ai.default_model', settings.ai.default_model) }}">{{ saved.get('ai.default_model', settings.ai.default_model) }}</option>
                             </select>
                         </div>
                         <div id="ollama-models" class="space-y-2 text-sm text-gray-600">
-                            Modele zostaną pobrane po teście połączenia.
+                            {{ t('Modele zostaną pobrane po teście połączenia.') }}
                         </div>
                         <div class="flex flex-col sm:flex-row gap-2">
                             <input id="ollama-model-to-pull" type="text"
@@ -185,7 +185,7 @@
                                    placeholder="np. llama3.1:8b">
                             <button type="button" data-action="pull-ollama-model"
                                     class="px-4 py-2 border border-orange-300 text-orange-700 rounded-lg hover:bg-orange-50 transition-colors">
-                                Pobierz model
+                                {{ t('Pobierz model') }}
                             </button>
                         </div>
                     </div>
@@ -194,11 +194,11 @@
                             type="button"
                             data-action="test-ollama"
                             class="px-4 py-2 border border-gray-300 rounded-lg text-gray-700 hover:bg-gray-50 transition-colors">
-                            Testuj połączenie
+                            {{ t('Testuj połączenie') }}
                         </button>
                         <button type="button" data-action="save-provider" data-provider="ollama"
                                 class="flex-1 px-4 py-2 bg-green-600 text-white rounded-lg font-medium hover:bg-green-700 transition-colors">
-                            Zapisz konfigurację
+                            {{ t("Zapisz konfigurację") }}
                         </button>
                     </div>
                 </div>
@@ -206,12 +206,12 @@
 
             <div class="pt-6 border-t border-gray-200">
                 <div class="mb-5">
-                    <h3 class="font-semibold text-gray-900">Domyślny dostawca</h3>
-                    <p class="text-sm text-gray-500">Wybierz domyślnego dostawcę AI do przetwarzania artykułów</p>
+                    <h3 class="font-semibold text-gray-900">{{ t('Domyślny dostawca') }}</h3>
+                    <p class="text-sm text-gray-500">{{ t('Wybierz domyślnego dostawcę AI do przetwarzania artykułów') }}</p>
                 </div>
                 <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
                     <div>
-                        <label for="default-provider" class="block text-sm font-medium text-gray-700 mb-1">Dostawca</label>
+                        <label for="default-provider" class="block text-sm font-medium text-gray-700 mb-1">{{ t('Dostawca') }}</label>
                         <select id="default-provider" class="w-full px-3 py-2 border border-gray-300 rounded-lg">
                             <option value="openai" {% if saved.get('ai.default_provider', settings.ai.default_provider) == 'openai' %}selected{% endif %}>OpenAI</option>
                             <option value="anthropic" {% if saved.get('ai.default_provider', settings.ai.default_provider) == 'anthropic' %}selected{% endif %}>Anthropic</option>
@@ -220,18 +220,18 @@
                         </select>
                     </div>
                     <div>
-                        <label for="model-language" class="block text-sm font-medium text-gray-700 mb-1">Język treści generowanych przez modele</label>
+                        <label for="model-language" class="block text-sm font-medium text-gray-700 mb-1">{{ t('Język treści generowanych przez modele') }}</label>
                         <select id="model-language" class="w-full px-3 py-2 border border-gray-300 rounded-lg">
                             <option value="en" {% if saved.get('ai.summary_language', settings.ai.summary_language) == 'en' %}selected{% endif %}>English</option>
-                            <option value="pl" {% if saved.get('ai.summary_language', settings.ai.summary_language) == 'pl' %}selected{% endif %}>Polski</option>
-                            <option value="zh" {% if saved.get('ai.summary_language', settings.ai.summary_language) == 'zh' %}selected{% endif %}>中文</option>
+                            <option value="pl" {% if saved.get('ai.summary_language', settings.ai.summary_language) == 'pl' %}selected{% endif %}>{{ t('Polski') }}</option>
+                            <option value="zh" {% if saved.get('ai.summary_language', settings.ai.summary_language) == 'zh' %}selected{% endif %}>{{ t('中文') }}</option>
                         </select>
                     </div>
                 </div>
                 <div class="mt-5 flex flex-col sm:flex-row sm:items-center gap-3">
                     <button type="button" data-action="save-provider-settings"
                             class="px-5 py-2 bg-blue-600 text-white rounded-lg font-medium hover:bg-blue-700 transition-colors">
-                        Zatwierdź dostawcę i język
+                        {{ t('Zatwierdź dostawcę i język') }}
                     </button>
                     <span id="provider-settings-result" class="text-sm" role="status" aria-live="polite"></span>
                 </div>
@@ -241,78 +241,78 @@
 
     <div class="bg-white rounded-xl border border-gray-200 shadow-sm mt-6">
         <div class="p-6 border-b border-gray-200">
-            <h2 class="text-lg font-semibold text-gray-900">Raporty e-mail</h2>
-            <p class="text-sm text-gray-600 mt-1">Wygeneruj podsumowania i wyślij je na wskazany adres.</p>
+            <h2 class="text-lg font-semibold text-gray-900">{{ t('Raporty e-mail') }}</h2>
+            <p class="text-sm text-gray-600 mt-1">{{ t('Wygeneruj podsumowania i wyślij je na wskazany adres.') }}</p>
         </div>
         <div class="p-6 flex flex-col sm:flex-row gap-3">
             <input id="report-recipient" type="email" required placeholder="raport@example.com"
                    value="{{ settings.email.recipient or (schedule.recipient if schedule else '') }}"
                    class="flex-1 px-3 py-2 border border-gray-300 rounded-lg">
             <select id="report-period" class="px-3 py-2 border border-gray-300 rounded-lg">
-                <option value="24h">Ostatnie 24 godziny</option>
-                <option value="7d">Ostatnie 7 dni</option>
+                <option value="24h">{{ t('Ostatnie 24 godziny') }}</option>
+                <option value="7d">{{ t('Ostatnie 7 dni') }}</option>
             </select>
             <button type="button" data-action="send-report"
                     class="px-4 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700">
-                Wyślij raport
+                {{ t('Wyślij raport') }}
             </button>
             <button type="button" data-action="generate-summaries"
                     class="px-4 py-2 bg-purple-600 text-white rounded-lg hover:bg-purple-700">
-                Wygeneruj nowe podsumowanie
+                {{ t('Wygeneruj nowe podsumowanie') }}
             </button>
         </div>
         <p id="report-result" class="px-6 pb-4 text-sm"></p>
     </div>
 
     <div class="bg-white rounded-xl border border-gray-200 shadow-sm mt-6 p-6">
-        <h2 class="text-lg font-semibold text-gray-900 mb-4">SMTP i harmonogram raportów</h2>
+        <h2 class="text-lg font-semibold text-gray-900 mb-4">{{ t('SMTP i harmonogram raportów') }}</h2>
         <p class="px-6 pb-4 text-sm text-gray-600">
-            W środowisku deweloperskim domyślnie używany jest Mailpit
-            (<code>localhost:8025</code>). Aby dostarczać raporty do prawdziwej skrzynki,
-            podaj serwer SMTP dostawcy poczty, port, nadawcę oraz dane logowania.
+            {{ t('W środowisku deweloperskim domyślnie używany jest Mailpit') }}
+            (<code>localhost:8025</code>).
+            {{ t('Aby dostarczać raporty do prawdziwej skrzynki, podaj serwer SMTP dostawcy poczty, port, nadawcę oraz dane logowania.') }}
         </p>
         <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
-            <input id="email-host" placeholder="Host SMTP" value="{{ saved.get('email.host', '') }}" class="px-3 py-2 border rounded-lg">
+            <input id="email-host" placeholder="{{ t('Host SMTP') }}" value="{{ saved.get('email.host', '') }}" class="px-3 py-2 border rounded-lg">
             <input id="email-port" type="number" min="1" max="65535" value="{{ saved.get('email.port', '587') }}" class="px-3 py-2 border rounded-lg">
-            <input id="email-username" placeholder="Użytkownik SMTP" value="{{ saved.get('email.username', '') }}" class="px-3 py-2 border rounded-lg">
-            <input id="email-password" type="password" placeholder="Hasło SMTP (pozostaw puste bez zmiany)" class="px-3 py-2 border rounded-lg">
-            <input id="email-sender" type="email" placeholder="Adres nadawcy" value="{{ saved.get('email.sender', '') }}" class="px-3 py-2 border rounded-lg">
-            <input id="report-recipient-settings" type="email" placeholder="Adres odbiorcy raportu" value="{{ schedule.recipient if schedule else saved.get('email.recipient', '') }}" class="px-3 py-2 border rounded-lg">
+            <input id="email-username" placeholder="{{ t('Użytkownik SMTP') }}" value="{{ saved.get('email.username', '') }}" class="px-3 py-2 border rounded-lg">
+            <input id="email-password" type="password" placeholder="{{ t('Hasło SMTP (pozostaw puste bez zmiany)') }}" class="px-3 py-2 border rounded-lg">
+            <input id="email-sender" type="email" placeholder="{{ t('Adres nadawcy') }}" value="{{ saved.get('email.sender', '') }}" class="px-3 py-2 border rounded-lg">
+            <input id="report-recipient-settings" type="email" placeholder="{{ t('Adres odbiorcy raportu') }}" value="{{ schedule.recipient if schedule else saved.get('email.recipient', '') }}" class="px-3 py-2 border rounded-lg">
             <select id="report-period-settings" class="px-3 py-2 border rounded-lg">
-                <option value="24h" {% if not schedule or schedule.period == '24h' %}selected{% endif %}>24 godziny</option>
-                <option value="7d" {% if schedule and schedule.period == '7d' %}selected{% endif %}>7 dni</option>
+                <option value="24h" {% if not schedule or schedule.period == '24h' %}selected{% endif %}>{{ t('24 godziny') }}</option>
+                <option value="7d" {% if schedule and schedule.period == '7d' %}selected{% endif %}>{{ t('7 dni') }}</option>
             </select>
             <input id="report-interval-settings" type="number" min="15" value="{{ schedule.interval_minutes if schedule else 1440 }}" class="px-3 py-2 border rounded-lg">
                 <select id="summary-schedule-period" class="px-3 py-2 border rounded-lg">
-                    <option value="24h" {% if saved.get('summary.schedule.period', '24h') == '24h' %}selected{% endif %}>Podsumowania z 24 godzin</option>
-                    <option value="7d" {% if saved.get('summary.schedule.period') == '7d' %}selected{% endif %}>Podsumowania z 7 dni</option>
+                    <option value="24h" {% if saved.get('summary.schedule.period', '24h') == '24h' %}selected{% endif %}>{{ t('Podsumowania z 24 godzin') }}</option>
+                    <option value="7d" {% if saved.get('summary.schedule.period') == '7d' %}selected{% endif %}>{{ t('Podsumowania z 7 dni') }}</option>
                 </select>
                 <input id="summary-schedule-interval" type="number" min="15"
                        value="{{ saved.get('summary.schedule.interval_minutes', '1440') }}"
-                       placeholder="Co ile minut tworzyć podsumowania"
+                       placeholder="{{ t('Co ile minut tworzyć podsumowania') }}"
                        class="px-3 py-2 border rounded-lg">
         </div>
         <label class="flex items-center gap-2 mt-4 text-sm">
-            <input id="report-enabled-settings" type="checkbox" {% if schedule and schedule.enabled %}checked{% endif %}> Wysyłaj automatycznie według harmonogramu
+            <input id="report-enabled-settings" type="checkbox" {% if schedule and schedule.enabled %}checked{% endif %}> {{ t('Wysyłaj automatycznie według harmonogramu') }}
         </label>
         <label class="flex items-center gap-2 mt-3 text-sm">
             <input id="summary-schedule-enabled" type="checkbox"
                    {% if saved.get('summary.schedule.enabled') == 'true' %}checked{% endif %}>
-            Twórz automatycznie nowe podsumowania według harmonogramu
+            {{ t('Twórz automatycznie nowe podsumowania według harmonogramu') }}
         </label>
-        <button type="button" data-action="save-settings" class="mt-4 px-6 py-3 bg-blue-600 text-white rounded-lg hover:bg-blue-700">Zapisz ustawienia</button>
+        <button type="button" data-action="save-settings" class="mt-4 px-6 py-3 bg-blue-600 text-white rounded-lg hover:bg-blue-700">{{ t('Zapisz ustawienia') }}</button>
         <p id="settings-result" class="mt-3 text-sm"></p>
     </div>
 
     <!-- General Settings -->
     <div class="bg-white rounded-xl border border-gray-200 shadow-sm mt-6">
         <div class="p-6 border-b border-gray-200">
-            <h2 class="text-lg font-semibold text-gray-900">Ustawienia ogólne</h2>
+            <h2 class="text-lg font-semibold text-gray-900">{{ t('Ustawienia ogólne') }}</h2>
         </div>
         <div class="p-6 space-y-6">
             <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
                 <div>
-                    <label class="block text-sm font-medium text-gray-700 mb-1">Interwał pobierania domyślny (minuty)</label>
+                    <label class="block text-sm font-medium text-gray-700 mb-1">{{ t('Interwał pobierania domyślny (minuty)') }}</label>
                     <input 
                         type="number" 
                         min="1" 
@@ -332,7 +332,7 @@
             </div>
             <div class="pt-6 border-t border-gray-200">
                 <button type="button" data-action="save-settings" class="px-6 py-3 bg-blue-600 text-white rounded-lg font-medium hover:bg-blue-700 transition-colors">
-                    Zapisz wszystkie ustawienia
+                    {{ t('Zapisz wszystkie ustawienia') }}
                 </button>
             </div>
         </div>

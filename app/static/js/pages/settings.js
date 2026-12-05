@@ -1,3 +1,4 @@
+import { t } from '../core/i18n.js';
 import { html } from '../core/dom.js';
 import { csrfHeaders } from '../core/http.js';
 import { showToast } from '../core/toast.js';
@@ -9,11 +10,11 @@ const bootstrap = JSON.parse(document.getElementById('settings-bootstrap')?.text
         const period = document.getElementById('report-period').value;
         const result = document.getElementById('report-result');
         if (!recipient) return;
-        result.textContent = 'Raport jest przygotowywany...';
+        result.textContent = t("Raport jest przygotowywany...");
         try {
             const response = await fetch(`/api/v1/ai/report?recipient=${encodeURIComponent(recipient)}&period=${period}`, {method: 'POST'});
             const data = await response.json();
-            if (!response.ok) throw new Error(data.detail || 'Nie udało się zlecić raportu');
+            if (!response.ok) throw new Error(data.detail || t("Nie udało się zlecić raportu"));
             result.className = 'px-6 pb-4 text-sm text-green-600';
             result.textContent = `Raport dodany do kolejki (${data.task_id}).`;
         } catch (error) {
@@ -26,22 +27,22 @@ const bootstrap = JSON.parse(document.getElementById('settings-bootstrap')?.text
         const period = document.getElementById('report-period').value;
         const result = document.getElementById('report-result');
         result.className = 'px-6 pb-4 text-sm text-gray-600';
-        result.textContent = 'Podsumowania są generowane...';
+        result.textContent = t("Podsumowania są generowane...");
         try {
             const response = await fetch(`/api/v1/ai/category-summaries?period=${period}&force=true`, {method: 'POST'});
             const data = await response.json();
-            if (!response.ok) throw new Error(data.detail || 'Nie udało się zlecić podsumowań');
+            if (!response.ok) throw new Error(data.detail || t("Nie udało się zlecić podsumowań"));
             let taskStatus = 'PENDING';
             while (['PENDING', 'STARTED', 'RETRY'].includes(taskStatus)) {
                 await new Promise(resolve => setTimeout(resolve, 1000));
                 const taskResponse = await fetch(`/api/v1/ai/task/${data.task_id}`);
                 const task = await taskResponse.json();
                 taskStatus = task.status;
-                if (taskStatus === 'FAILURE') throw new Error(task.traceback || 'Generowanie zakończone błędem');
+                if (taskStatus === 'FAILURE') throw new Error(task.traceback || t("Generowanie zakończone błędem"));
             }
-            if (taskStatus !== 'SUCCESS') throw new Error('Generowanie zakończyło się nieznanym stanem');
+            if (taskStatus !== 'SUCCESS') throw new Error(t("Generowanie zakończyło się nieznanym stanem"));
             result.className = 'px-6 pb-4 text-sm text-green-600';
-            result.textContent = 'Podsumowania wygenerowane.';
+            result.textContent = t("Podsumowania wygenerowane.");
         } catch (error) {
             result.className = 'px-6 pb-4 text-sm text-red-600';
             result.textContent = error.message;
@@ -82,7 +83,7 @@ const bootstrap = JSON.parse(document.getElementById('settings-bootstrap')?.text
                     headers: csrfHeaders(),
                 });
                 const payload = await response.json();
-                if (!response.ok) throw new Error(payload.detail || 'Nie udało się zapisać ustawień');
+                if (!response.ok) throw new Error(payload.detail || t("Nie udało się zapisać ustawień"));
                 document.getElementById('default-provider').value = payload.settings.default_provider;
                 document.getElementById('model-language').value = payload.settings.summary_language;
                 const savedModelElement = document.getElementById(
@@ -145,12 +146,12 @@ const bootstrap = JSON.parse(document.getElementById('settings-bootstrap')?.text
         const result = document.getElementById('provider-settings-result');
         if (!model) {
             result.className = 'text-sm text-red-600';
-            result.textContent = 'Wybierz lub wpisz model AI.';
+            result.textContent = t("Wybierz lub wpisz model AI.");
             return;
         }
         if (button) button.disabled = true;
         result.className = 'text-sm text-gray-600';
-        result.textContent = 'Zapisywanie i sprawdzanie...';
+        result.textContent = t("Zapisywanie i sprawdzanie...");
         try {
             const response = await fetch('/settings/provider', {
                 method: 'POST',
@@ -159,7 +160,7 @@ const bootstrap = JSON.parse(document.getElementById('settings-bootstrap')?.text
             });
             const payload = await response.json();
             if (!response.ok || payload.verified !== true) {
-                throw new Error(payload.detail || 'Nie udało się potwierdzić zapisu');
+                throw new Error(payload.detail || t("Nie udało się potwierdzić zapisu"));
             }
             result.className = 'text-sm text-green-600';
             result.textContent = `${payload.message}: ${payload.settings.provider}, ${payload.settings.language}.`;
@@ -175,11 +176,11 @@ const bootstrap = JSON.parse(document.getElementById('settings-bootstrap')?.text
         const url = document.getElementById('ollama-url').value;
         btn.disabled = true;
         const originalText = btn.textContent;
-        btn.textContent = 'Testowanie...';
+        btn.textContent = t("Testowanie...");
         try {
             const response = await fetch(`/api/v1/ai/test-ollama?url=${encodeURIComponent(url)}`);
             const data = await response.json();
-            if (!data.success) throw new Error(data.error || 'Nie można połączyć z Ollama');
+            if (!data.success) throw new Error(data.error || t("Nie można połączyć z Ollama"));
             showToast('Połączenie z Ollama działa!', 'success');
             await loadOllamaModels();
         } catch (error) {
@@ -194,13 +195,13 @@ const bootstrap = JSON.parse(document.getElementById('settings-bootstrap')?.text
         const url = document.getElementById('ollama-url').value;
         const response = await fetch(`/api/v1/ai/ollama/models?url=${encodeURIComponent(url)}`);
         const data = await response.json();
-        if (!data.success) throw new Error(data.error || 'Nie można pobrać listy modeli');
+        if (!data.success) throw new Error(data.error || t("Nie można pobrać listy modeli"));
         const select = document.getElementById('ollama-model');
         const container = document.getElementById('ollama-models');
         const savedModel = bootstrap.savedModel;
         select.innerHTML = data.models.length
             ? data.models.map(model => html`<option value="${model.name}">${model.name}</option>`).join('')
-            : '<option value="">Brak modeli</option>';
+            : '<option value="">' + t("Brak modeli") + '</option>';
         if ([...select.options].some(option => option.value === savedModel)) {
             select.value = savedModel;
         }
@@ -210,9 +211,9 @@ const bootstrap = JSON.parse(document.getElementById('settings-bootstrap')?.text
             ? data.models.map(model => html`
                 <div class="flex items-center justify-between border rounded px-3 py-2">
                     <span>${model.name}</span>
-                    <button type="button" class="text-red-600 hover:underline" data-delete-model="${model.name}">Usuń</button>
+                    <button type="button" class="text-red-600 hover:underline" data-delete-model="${model.name}">${t("Usuń")}</button>
                 </div>`).join('')
-            : '<span>Brak pobranych modeli.</span>';
+            : '<span>' + t("Brak pobranych modeli.") + '</span>';
         container.querySelectorAll('[data-delete-model]').forEach(button => {
             button.addEventListener('click', () => deleteOllamaModel(button.dataset.deleteModel));
         });
@@ -222,7 +223,7 @@ const bootstrap = JSON.parse(document.getElementById('settings-bootstrap')?.text
         const url = document.getElementById('opencode-url').value;
         const response = await fetch(`/api/v1/ai/opencode/models?url=${encodeURIComponent(url)}`);
         const data = await response.json();
-        if (!data.success) throw new Error(data.error || 'Nie można pobrać listy modeli OpenCode');
+        if (!data.success) throw new Error(data.error || t("Nie można pobrać listy modeli OpenCode"));
         const select = document.getElementById('opencode-model');
         const container = document.getElementById('opencode-models');
         const savedModel = bootstrap.savedModel;
@@ -231,13 +232,13 @@ const bootstrap = JSON.parse(document.getElementById('settings-bootstrap')?.text
                 const name = model.id || model.name;
                 return html`<option value="${name}">${name}</option>`;
             }).join('')
-            : '<option value="">Brak modeli</option>';
+            : '<option value="">' + t("Brak modeli") + '</option>';
         if ([...select.options].some(option => option.value === savedModel)) {
             select.value = savedModel;
         }
         container.innerHTML = data.models.length
             ? data.models.map(model => html`<div class="border rounded px-3 py-2">${model.id || model.name}</div>`).join('')
-            : '<span>Brak modeli.</span>';
+            : '<span>' + t("Brak modeli.") + '</span>';
     }
 
     document.getElementById('default-provider')?.addEventListener('change', event => {
@@ -254,7 +255,7 @@ const bootstrap = JSON.parse(document.getElementById('settings-bootstrap')?.text
             showToast('Pobieranie modelu rozpoczęte...', 'info');
             const response = await fetch(`/api/v1/ai/ollama/models/pull?model=${encodeURIComponent(model)}&url=${encodeURIComponent(url)}`, {method: 'POST'});
             const data = await response.json();
-            if (!data.success) throw new Error(data.error || 'Nie można pobrać modelu');
+            if (!data.success) throw new Error(data.error || t("Nie można pobrać modelu"));
             showToast('Model pobrany', 'success');
             await loadOllamaModels();
             document.getElementById('ollama-model').value = model;
@@ -267,10 +268,10 @@ const bootstrap = JSON.parse(document.getElementById('settings-bootstrap')?.text
     async function deleteOllamaModel(model) {
         try {
             const url = document.getElementById('ollama-url').value;
-            if (!confirm(`Usunąć model ${model}?`)) return;
+            if (!confirm(t('Usunąć model {model}?', { model }))) return;
             const response = await fetch(`/api/v1/ai/ollama/models/${encodeURIComponent(model)}?url=${encodeURIComponent(url)}`, {method: 'DELETE'});
             const data = await response.json();
-            if (!data.success) throw new Error(data.error || 'Nie można usunąć modelu');
+            if (!data.success) throw new Error(data.error || t("Nie można usunąć modelu"));
             showToast('Model usunięty', 'success');
             await loadOllamaModels();
         } catch (error) {

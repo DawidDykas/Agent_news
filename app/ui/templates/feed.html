@@ -7,8 +7,8 @@
     <!-- Page Header -->
     <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
         <div>
-            <h1 class="text-2xl font-bold text-gray-900">Feed</h1>
-            <p class="text-gray-600 mt-1">Twój spersonalizowany feed wiadomości</p>
+            <h1 class="text-2xl font-bold text-gray-900">{{ t('Feed') }}</h1>
+            <p class="text-gray-600 mt-1">{{ t('Twój spersonalizowany feed wiadomości') }}</p>
         </div>
         <div class="flex items-center gap-3">
             <select 
@@ -18,7 +18,7 @@
                 hx-target="#feed-container"
                 hx-trigger="change"
             >
-                <option value="">Wszystkie kategorie</option>
+                <option value="">{{ t('Wszystkie kategorie') }}</option>
                 {% for cat in categories %}
                 <option value="{{ cat.id }}">{{ cat.name }}</option>
                 {% endfor %}
@@ -27,7 +27,7 @@
                 hx-get="/feed/partial?refresh=true"
                 hx-target="#feed-container"
                 class="p-2 text-gray-500 hover:text-blue-600 hover:bg-blue-50 rounded-lg transition-colors"
-                title="Odśwież">
+                title="{{ t('Odśwież') }}">
                 <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="2">
                     <path stroke-linecap="round" stroke-linejoin="round" d="M4 4v15h16M4 4h16v-4" />
                 </svg>
@@ -44,7 +44,7 @@
                     <div class="flex-1 min-w-0">
                         <div class="flex items-center gap-2 flex-wrap mb-2">
                             <a href="/sources?search={{ article.source_name }}" class="text-xs px-2 py-0.5 bg-blue-100 text-blue-700 rounded-full font-medium">
-                                {{ article.source_name or 'Nieznane źródło' }}
+                                {{ article.source_name or t("Nieznane źródło") }}
                             </a>
                             {% for cat in article.categories %}
                             <span class="inline-flex px-2 py-0.5 text-xs font-medium rounded-full 
@@ -75,9 +75,9 @@
                             {% if article.sentiment == 'positive' %}bg-green-100 text-green-700
                             {% elif article.sentiment == 'negative' %}bg-red-100 text-red-700
                             {% else %}bg-gray-100 text-gray-700{% endif %}">
-                            {% if article.sentiment == 'positive' %}Pozytywny
-                            {% elif article.sentiment == 'negative' %}Negatywny
-                            {% else %}Neutralny{% endif %}
+                            {% if article.sentiment == 'positive' %}{{ t("Pozytywny") }}
+                            {% elif article.sentiment == 'negative' %}{{ t("Negatywny") }}
+                            {% else %}{{ t("Neutralny") }}{% endif %}
                         </span>
                     </div>
                     {% endif %}
@@ -95,7 +95,7 @@
                         <svg class="w-5 h-5 text-blue-600" fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="2">
                             <path stroke-linecap="round" stroke-linejoin="round" d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2" />
                         </svg>
-                        Kluczowe punkty
+                        {{ t('Kluczowe punkty') }}
                     </h4>
                     <ul class="list-disc list-inside space-y-1 text-gray-700 mt-2">
                         {% for point in article.key_points %}
@@ -117,7 +117,7 @@
                         <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="2">
                             <path stroke-linecap="round" stroke-linejoin="round" d="M10 6H6a2 2 0 00-2 2v10a2 2 0 002 2h10a2 2 0 002-2v-4M14 4h6m0 0v6m0-6L10 14" />
                         </svg>
-                        Czytaj oryginał
+                        {{ t('Czytaj oryginał') }}
                     </a>
                     <button
                         data-action="process-feed-article" data-article-id="{{ article.id }}"
@@ -126,7 +126,7 @@
                         <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="2">
                             <path stroke-linecap="round" stroke-linejoin="round" d="M13 10V3L4 14h7v7l9-11h-7z" />
                         </svg>
-                        {% if article.summary %}Przetworzone{% else %}Przetwórz AI{% endif %}
+                        {% if article.summary %}{{ t("Przetworzone") }}{% else %}{{ t("Przetwórz AI") }}{% endif %}
                     </button>
                     <a 
                         href="/articles/{{ article.id }}"
@@ -136,7 +136,7 @@
                             <path stroke-linecap="round" stroke-linejoin="round" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z" />
                             <path stroke-linecap="round" stroke-linejoin="round" d="M2.458 12C3.732 7.943 7.523 6 12 6c4.478 0 8.268 1.943 9.542 5-1.274 3.057-5.064 5-9.542 5C7.523 17 3.732 13.057 4.542 12c1.274-3.057 5.064-5 9.542-5z" />
                         </svg>
-                        Szczegóły
+                        {{ t('Szczegóły') }}
                     </a>
                 </div>
                 <div class="flex items-center gap-2">
@@ -144,7 +144,7 @@
                         hx-post="/api/v1/ai/regenerate-summary/{{ article.id }}"
                         hx-target="#toast-container"
                         class="p-2 text-gray-500 hover:text-purple-600 hover:bg-purple-50 rounded-lg transition-colors"
-                        title="Regeneruj streszczenie"
+                        title="{{ t('Regeneruj streszczenie') }}"
                         {% if not article.summary %}disabled{% endif %}>
                         <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="2">
                             <path stroke-linecap="round" stroke-linejoin="round" d="M4 4v15h16M4 4h16v-4" />
@@ -154,7 +154,7 @@
                         href="{{ article.url|safe_url }}" 
                         target="_blank"
                         class="p-2 text-gray-500 hover:text-blue-600 hover:bg-blue-50 rounded-lg transition-colors"
-                        title="Otwórz oryginał">
+                        title="{{ t('Otwórz oryginał') }}">
                         <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="2">
                             <path stroke-linecap="round" stroke-linejoin="round" d="M10 6H6a2 2 0 00-2 2v10a2 2 0 002 2h10a2 2 0 002-2v-4M14 4h6m0 0v6m0-6L10 14" />
                         </svg>
@@ -178,7 +178,7 @@
                 hx-push-url="true"
                 class="px-3 py-1.5 text-sm border border-gray-300 rounded-lg text-gray-700 hover:bg-gray-50 disabled:opacity-50 disabled:cursor-not-allowed"
                 {% if pagination.offset == 0 %}disabled{% endif %}>
-                Poprzednie
+                {{ t('Poprzednie') }}
             </button>
             <button 
                 hx-get="/feed/partial?limit={{ pagination.limit }}&offset={{ pagination.offset + pagination.limit }}&category={{ request.query_params.get('category', '') }}"
@@ -186,7 +186,7 @@
                 hx-push-url="true"
                 class="px-3 py-1.5 text-sm border border-gray-300 rounded-lg text-gray-700 hover:bg-gray-50 disabled:opacity-50 disabled:cursor-not-allowed"
                 {% if pagination.offset + pagination.limit >= pagination.total %}disabled{% endif %}>
-                Następne
+                {{ t('Następne') }}
             </button>
         </div>
     </div>
@@ -197,13 +197,13 @@
         <svg class="w-16 h-16 text-gray-300 mx-auto mb-4" fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="1.5">
             <path stroke-linecap="round" stroke-linejoin="round" d="M19 20H5a2 2 0 01-2-2V6a2 2 0 012-2h10a2 2 0 012 2v2m-2 4h6m-6 4H7" />
         </svg>
-        <h3 class="text-lg font-medium text-gray-900 mb-1">Brak artykułów</h3>
-        <p class="text-gray-500 mb-4">Nie znaleziono artykułów spełniających kryteria</p>
+        <h3 class="text-lg font-medium text-gray-900 mb-1">{{ t('Brak artykułów') }}</h3>
+        <p class="text-gray-500 mb-4">{{ t('Nie znaleziono artykułów spełniających kryteria') }}</p>
         <button 
             hx-get="/feed/partial?refresh=true"
             hx-target="#feed-container"
             class="px-4 py-2 bg-blue-600 text-white rounded-lg font-medium hover:bg-blue-700 transition-colors">
-            Odśwież feed
+            {{ t('Odśwież feed') }}
         </button>
     </div>
     {% endif %}

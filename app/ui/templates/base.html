@@ -22,7 +22,7 @@
         <aside 
             :class="sidebarOpen ? 'translate-x-0' : '-translate-x-full'" 
             class="fixed inset-y-0 left-0 z-50 w-64 transform bg-white shadow-lg transition-transform duration-300 ease-in-out lg:translate-x-0 lg:static lg:z-auto"
-            aria-label="Sidebar"
+            aria-label="{{ t('Sidebar') }}"
         >
             <div class="flex flex-col h-full">
                 <!-- Logo -->
@@ -157,8 +157,8 @@
                     <div class="flex items-center gap-4">
                         <select id="ui-language" class="px-2 py-1 text-sm border border-gray-300 rounded-lg" aria-label="{{ t('Language') }}">
                             <option value="en" {% if lang|default('en') == 'en' %}selected{% endif %}>English</option>
-                            <option value="pl" {% if lang|default('en') == 'pl' %}selected{% endif %}>Polski</option>
-                            <option value="zh" {% if lang|default('en') == 'zh' %}selected{% endif %}>中文</option>
+                            <option value="pl" {% if lang|default('en') == 'pl' %}selected{% endif %}>{{ t('Polski') }}</option>
+                            <option value="zh" {% if lang|default('en') == 'zh' %}selected{% endif %}>{{ t('中文') }}</option>
                         </select>
                         <button
                             type="button"
@@ -212,6 +212,7 @@
     <!-- Global Toast Container -->
     <div id="toast-container" class="fixed bottom-4 right-4 z-50 space-y-2"></div>
 
+    <script type="application/json" id="i18n-messages">{{ translation_catalog()|tojson }}</script>
     <script type="module" src="/static/js/main.js"></script>
 
 

@@ -6,7 +6,7 @@
             <div class="flex-1 min-w-0">
                 <div class="flex items-center gap-2 flex-wrap mb-2">
                     <a href="/sources?search={{ article.source_name }}" class="text-xs px-2 py-0.5 bg-blue-100 text-blue-700 rounded-full font-medium">
-                        {{ article.source_name or 'Nieznane źródło' }}
+                        {{ article.source_name or t("Nieznane źródło") }}
                     </a>
                     {% for cat in article.categories %}
                     <span class="inline-flex px-2 py-0.5 text-xs font-medium rounded-full 
@@ -37,9 +37,9 @@
                     {% if article.sentiment == 'positive' %}bg-green-100 text-green-700
                     {% elif article.sentiment == 'negative' %}bg-red-100 text-red-700
                     {% else %}bg-gray-100 text-gray-700{% endif %}">
-                    {% if article.sentiment == 'positive' %}Pozytywny
-                    {% elif article.sentiment == 'negative' %}Negatywny
-                    {% else %}Neutralny{% endif %}
+                    {% if article.sentiment == 'positive' %}{{ t("Pozytywny") }}
+                    {% elif article.sentiment == 'negative' %}{{ t("Negatywny") }}
+                    {% else %}{{ t("Neutralny") }}{% endif %}
                 </span>
             </div>
             {% endif %}
@@ -57,7 +57,7 @@
                 <svg class="w-5 h-5 text-blue-600" fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="2">
                     <path stroke-linecap="round" stroke-linejoin="round" d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2" />
                 </svg>
-                Kluczowe punkty
+                {{ t('Kluczowe punkty') }}
             </h4>
             <ul class="list-disc list-inside space-y-1 text-gray-700 mt-2">
                 {% for point in article.key_points %}
@@ -79,7 +79,7 @@
                 <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="2">
                     <path stroke-linecap="round" stroke-linejoin="round" d="M10 6H6a2 2 0 00-2 2v10a2 2 0 002 2h10a2 2 0 002-2v-4M14 4h6m0 0v6m0-6L10 14" />
                 </svg>
-                Czytaj oryginał
+                {{ t('Czytaj oryginał') }}
             </a>
             <button
                 data-action="process-feed-article" data-article-id="{{ article.id }}"
@@ -88,7 +88,7 @@
                 <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="2">
                     <path stroke-linecap="round" stroke-linejoin="round" d="M13 10V3L4 14h7v7l9-11h-7z" />
                 </svg>
-                {% if article.summary %}Przetworzone{% else %}Przetwórz AI{% endif %}
+                {% if article.summary %}{{ t("Przetworzone") }}{% else %}{{ t("Przetwórz AI") }}{% endif %}
             </button>
             <a 
                 href="/articles/{{ article.id }}"
@@ -98,7 +98,7 @@
                     <path stroke-linecap="round" stroke-linejoin="round" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z" />
                     <path stroke-linecap="round" stroke-linejoin="round" d="M2.458 12C3.732 7.943 7.523 6 12 6c4.478 0 8.268 1.943 9.542 5-1.274 3.057-5.064 5-9.542 5C7.523 17 3.732 13.057 4.542 12c1.274-3.057 5.064-5 9.542-5z" />
                 </svg>
-                Szczegóły
+                {{ t('Szczegóły') }}
             </a>
         </div>
         <div class="flex items-center gap-2">
@@ -106,7 +106,7 @@
                 hx-post="/api/v1/ai/regenerate-summary/{{ article.id }}"
                 hx-target="#toast-container"
                 class="p-2 text-gray-500 hover:text-purple-600 hover:bg-purple-50 rounded-lg transition-colors"
-                title="Regeneruj streszczenie"
+                title="{{ t('Regeneruj streszczenie') }}"
                 {% if not article.summary %}disabled{% endif %}>
                 <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="2">
                     <path stroke-linecap="round" stroke-linejoin="round" d="M4 4v15h16M4 4h16v-4" />
@@ -116,7 +116,7 @@
                 href="{{ article.url|safe_url }}" 
                 target="_blank"
                 class="p-2 text-gray-500 hover:text-blue-600 hover:bg-blue-50 rounded-lg transition-colors"
-                title="Otwórz oryginał">
+                title="{{ t('Otwórz oryginał') }}">
                 <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="2">
                     <path stroke-linecap="round" stroke-linejoin="round" d="M10 6H6a2 2 0 00-2 2v10a2 2 0 002 2h10a2 2 0 002-2v-4M14 4h6m0 0v6m0-6L10 14" />
                 </svg>

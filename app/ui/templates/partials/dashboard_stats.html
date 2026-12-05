@@ -3,7 +3,7 @@
     <div class="bg-white rounded-xl border border-gray-200 p-6 shadow-sm">
         <div class="flex items-center justify-between">
             <div>
-                <p class="text-sm font-medium text-gray-500">Źródła aktywne</p>
+                <p class="text-sm font-medium text-gray-500">{{ t('Źródła aktywne') }}</p>
                 <p class="text-3xl font-bold text-gray-900 mt-1">{{ stats.active_sources or 0 }}</p>
             </div>
             <div class="w-12 h-12 rounded-xl bg-green-100 flex items-center justify-center">
@@ -17,7 +17,7 @@
     <div class="bg-white rounded-xl border border-gray-200 p-6 shadow-sm">
         <div class="flex items-center justify-between">
             <div>
-                <p class="text-sm font-medium text-gray-500">Artykuły (24h)</p>
+                <p class="text-sm font-medium text-gray-500">{{ t('Artykuły (24h)') }}</p>
                 <p class="text-3xl font-bold text-gray-900 mt-1">{{ stats.articles_24h or 0 }}</p>
             </div>
             <div class="w-12 h-12 rounded-xl bg-blue-100 flex items-center justify-center">
@@ -31,7 +31,7 @@
     <div class="bg-white rounded-xl border border-gray-200 p-6 shadow-sm">
         <div class="flex items-center justify-between">
             <div>
-                <p class="hidden text-sm font-medium text-gray-500">Alerty nierozwiązane</p>
+                <p class="hidden text-sm font-medium text-gray-500">{{ t('Alerty nierozwiązane') }}</p>
                 <p class="hidden text-3xl font-bold text-gray-900 mt-1" id="stat-alerts">{{ stats.unresolved_alerts or 0 }}</p>
             </div>
             <div class="w-12 h-12 rounded-xl bg-yellow-100 flex items-center justify-center">
@@ -45,7 +45,7 @@
     <div class="bg-white rounded-xl border border-gray-200 p-6 shadow-sm">
         <div class="flex items-center justify-between">
             <div>
-                <p class="text-sm font-medium text-gray-500">Użycie AI (tokeny)</p>
+                <p class="text-sm font-medium text-gray-500">{{ t('Użycie AI (tokeny)') }}</p>
                 <p class="text-3xl font-bold text-gray-900 mt-1">{{ stats.ai_tokens or 0 }}</p>
             </div>
             <div class="w-12 h-12 rounded-xl bg-purple-100 flex items-center justify-center">

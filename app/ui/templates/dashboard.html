@@ -1,14 +1,14 @@
 {% extends "base.html" %}
 
-{% block title %}Przegląd - Agent News{% endblock %}
+{% block title %}{{ t('Przegląd') }} - Agent News{% endblock %}
 
 {% block content %}
 <div class="space-y-6">
     <!-- Page Header -->
     <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
         <div>
-            <h1 class="text-2xl font-bold text-gray-900">Przegląd</h1>
-            <p class="text-gray-600 mt-1">Podsumowanie systemu Agent News</p>
+            <h1 class="text-2xl font-bold text-gray-900">{{ t('Przegląd') }}</h1>
+            <p class="text-gray-600 mt-1">{{ t('Podsumowanie systemu Agent News') }}</p>
         </div>
         <div class="flex items-center gap-3">
             <button 
@@ -20,7 +20,7 @@
                 <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="2">
                     <path stroke-linecap="round" stroke-linejoin="round" d="M12 4v16m8-8H4" />
                 </svg>
-                Dodaj źródło
+                {{ t('Dodaj źródło') }}
             </button>
         </div>
     </div>
@@ -30,7 +30,7 @@
         <div class="bg-white rounded-xl border border-gray-200 p-6 shadow-sm hover:shadow-md transition-shadow">
             <div class="flex items-center justify-between">
                 <div>
-                    <p class="text-sm font-medium text-gray-500">Źródła aktywne</p>
+                    <p class="text-sm font-medium text-gray-500">{{ t('Źródła aktywne') }}</p>
                     <p class="text-3xl font-bold text-gray-900 mt-1" id="stat-active-sources">{{ stats.active_sources or 0 }}</p>
                 </div>
                 <div class="w-12 h-12 rounded-xl bg-green-100 flex items-center justify-center">
@@ -44,7 +44,7 @@
         <div class="bg-white rounded-xl border border-gray-200 p-6 shadow-sm hover:shadow-md transition-shadow">
             <div class="flex items-center justify-between">
                 <div>
-                    <p class="text-sm font-medium text-gray-500">Artykuły (24h)</p>
+                    <p class="text-sm font-medium text-gray-500">{{ t('Artykuły (24h)') }}</p>
                     <p class="text-3xl font-bold text-gray-900 mt-1" id="stat-articles-24h">{{ stats.articles_24h or 0 }}</p>
                 </div>
                 <div class="w-12 h-12 rounded-xl bg-blue-100 flex items-center justify-center">
@@ -58,7 +58,7 @@
         <div class="bg-white rounded-xl border border-gray-200 p-6 shadow-sm hover:shadow-md transition-shadow">
             <div class="flex items-center justify-between">
                 <div>
-                    <p class="hidden text-sm font-medium text-gray-500">Alerty nierozwiązane</p>
+                    <p class="hidden text-sm font-medium text-gray-500">{{ t('Alerty nierozwiązane') }}</p>
                     <p class="hidden text-3xl font-bold text-gray-900 mt-1" id="stat-alerts">{{ stats.unresolved_alerts or 0 }}</p>
                 </div>
                 <div class="w-12 h-12 rounded-xl bg-yellow-100 flex items-center justify-center">
@@ -72,7 +72,7 @@
         <div class="bg-white rounded-xl border border-gray-200 p-6 shadow-sm hover:shadow-md transition-shadow">
             <div class="flex items-center justify-between">
                 <div>
-                    <p class="text-sm font-medium text-gray-500">Użycie AI (tokeny)</p>
+                    <p class="text-sm font-medium text-gray-500">{{ t('Użycie AI (tokeny)') }}</p>
                     <p class="text-3xl font-bold text-gray-900 mt-1" id="stat-ai-tokens">{{ stats.ai_tokens or 0 }}</p>
                 </div>
                 <div class="w-12 h-12 rounded-xl bg-purple-100 flex items-center justify-center">
@@ -89,15 +89,15 @@
         <!-- Source Health -->
         <div class="bg-white rounded-xl border border-gray-200 p-6 shadow-sm">
             <div class="flex items-center justify-between mb-4">
-                <h2 class="text-lg font-semibold text-gray-900">Stan źródeł</h2>
-                <a href="/sources" class="text-sm text-blue-600 hover:text-blue-800 font-medium">Zobacz wszystkie →</a>
+                <h2 class="text-lg font-semibold text-gray-900">{{ t('Stan źródeł') }}</h2>
+                <a href="/sources" class="text-sm text-blue-600 hover:text-blue-800 font-medium">{{ t('Zobacz wszystkie →') }}</a>
             </div>
             <div class="space-y-3" id="source-health-list">
                 <div class="text-center text-gray-500 py-8 animate-pulse">
                     <svg class="w-8 h-8 mx-auto mb-2 text-gray-300" fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="1.5">
                         <path stroke-linecap="round" stroke-linejoin="round" d="M13.828 10.172a4 4 0 00-5.656 0l-4 4a4 4 0 105.656 5.656l4-4a4 4 0 000-5.656l-4-4a4 4 0 10-5.656 5.656l4 4a4 4 0 005.656-5.656l4-4a4 4 0 10-5.656 5.656z" />
                     </svg>
-                    <p>Ładowanie...</p>
+                    <p>{{ t('Ładowanie...') }}</p>
                 </div>
             </div>
         </div>
@@ -105,15 +105,15 @@
         <!-- Recent Articles -->
         <div class="bg-white rounded-xl border border-gray-200 p-6 shadow-sm">
             <div class="flex items-center justify-between mb-4">
-                <h2 class="text-lg font-semibold text-gray-900">Ostatnie artykuły</h2>
-                <a href="/articles" class="text-sm text-blue-600 hover:text-blue-800 font-medium">Zobacz wszystkie →</a>
+                <h2 class="text-lg font-semibold text-gray-900">{{ t('Ostatnie artykuły') }}</h2>
+                <a href="/articles" class="text-sm text-blue-600 hover:text-blue-800 font-medium">{{ t('Zobacz wszystkie →') }}</a>
             </div>
             <div class="space-y-3" id="recent-articles-list">
                 <div class="text-center text-gray-500 py-8 animate-pulse">
                     <svg class="w-8 h-8 mx-auto mb-2 text-gray-300" fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="1.5">
                         <path stroke-linecap="round" stroke-linejoin="round" d="M19 20H5a2 2 0 01-2-2V6a2 2 0 012-2h10a2 2 0 012 2v2m-2 4h6m-6 4H7" />
                     </svg>
-                    <p>Ładowanie...</p>
+                    <p>{{ t('Ładowanie...') }}</p>
                 </div>
             </div>
         </div>
@@ -124,15 +124,15 @@
         <!-- AI Usage -->
         <div class="bg-white rounded-xl border border-gray-200 p-6 shadow-sm">
             <div class="flex items-center justify-between mb-4">
-                <h2 class="text-lg font-semibold text-gray-900">Użycie AI (7 dni)</h2>
-                <a href="/settings" class="text-sm text-blue-600 hover:text-blue-800 font-medium">Ustawienia →</a>
+                <h2 class="text-lg font-semibold text-gray-900">{{ t('Użycie AI (7 dni)') }}</h2>
+                <a href="/settings" class="text-sm text-blue-600 hover:text-blue-800 font-medium">{{ t('Ustawienia →') }}</a>
             </div>
             <div class="space-y-3" id="ai-usage-list">
                 <div class="text-center text-gray-500 py-8 animate-pulse">
                     <svg class="w-8 h-8 mx-auto mb-2 text-gray-300" fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="1.5">
                         <path stroke-linecap="round" stroke-linejoin="round" d="M9.75 17L9 20l-1 1h8l-1-1-.708.708c-.69.69-.69 1.8 0 2.48L13 21.708l1.171-1.171a1 1 0 001.414 0l.708-.707 1.707 1.707a1 1 0 001.414 0l3.293-3.293a1 1 0 000-1.414l-.708-.707 1.707-1.707a1 1 0 000-1.414l-.707-.707-1.707-1.707a1 1 0 00-1.414 0L12 16.707l-1.171-1.171a1 1 0 00-1.414 0l-.708.708L6.5 14.5 4.5 16.5l-.707.707a1 1 0 000 1.414l.707.707 1.707 1.707a1 1 0 001.414 0L12 20.293l1.171 1.171a1 1 0 001.414 0l.708-.707 1.707 1.707a1 1 0 001.414 0l3.293-3.293a1 1 0 000-1.414l-.707-.707-1.707-1.707a1 1 0 00-1.414 0l-1.535-1.535-3.32-3.32" />
                     </svg>
-                    <p>Ładowanie...</p>
+                    <p>{{ t('Ładowanie...') }}</p>
                 </div>
             </div>
         </div>
@@ -140,15 +140,15 @@
         <!-- Categories Distribution -->
         <div class="bg-white rounded-xl border border-gray-200 p-6 shadow-sm">
             <div class="flex items-center justify-between mb-4">
-                <h2 class="text-lg font-semibold text-gray-900">Rozkład kategorii</h2>
-                <a href="/categories" class="text-sm text-blue-600 hover:text-blue-800 font-medium">Zarządzaj →</a>
+                <h2 class="text-lg font-semibold text-gray-900">{{ t('Rozkład kategorii') }}</h2>
+                <a href="/categories" class="text-sm text-blue-600 hover:text-blue-800 font-medium">{{ t('Zarządzaj →') }}</a>
             </div>
             <div class="space-y-3" id="categories-distribution">
                 <div class="text-center text-gray-500 py-8 animate-pulse">
                     <svg class="w-8 h-8 mx-auto mb-2 text-gray-300" fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="1.5">
                         <path stroke-linecap="round" stroke-linejoin="round" d="M7 7h.01M7 3h5c.512 0 1.024.195 1.414.586l7 7a2 2 0 010 2.828l-7 7a2 2 0 01-2.828 0l-7-7A1.994 1.994 0 013 12V7a4 4 0 014-4z" />
                     </svg>
-                    <p>Ładowanie...</p>
+                    <p>{{ t('Ładowanie...') }}</p>
                 </div>
             </div>
         </div>

@@ -2,32 +2,32 @@
 {% block title %}{{ article.title }} - Agent News{% endblock %}
 {% block content %}
 <div class="max-w-4xl mx-auto space-y-6">
-  <a href="/articles" class="text-blue-600 hover:underline">&larr; Wróć do artykułów</a>
+  <a href="/articles" class="text-blue-600 hover:underline">&larr; {{ t('Wróć do artykułów') }}</a>
   <article class="bg-white rounded-xl border border-gray-200 p-6 shadow-sm">
     <div class="flex justify-between gap-4">
       <div>
         <h1 class="text-2xl font-bold text-gray-900">{{ article.title }}</h1>
-        <p class="text-sm text-gray-500 mt-2">{{ article.source_name or 'Nieznane źródło' }} · {{ article.fetched_at }}</p>
+        <p class="text-sm text-gray-500 mt-2">{{ article.source_name or t("Nieznane źródło") }} · {{ article.fetched_at }}</p>
         {% if article.url %}
         <a href="{{ article.url|safe_url }}" target="_blank" rel="noopener noreferrer"
            class="inline-flex mt-3 text-blue-600 hover:underline">
-          Otwórz oryginalny artykuł
+          {{ t('Otwórz oryginalny artykuł') }}
         </a>
         {% endif %}
       </div>
       <button hx-post="/api/v1/ai/test-process/{{ article.id }}" hx-target="#processing-result"
               class="h-fit px-4 py-2 bg-purple-600 text-white rounded-lg hover:bg-purple-700">
-        Przetwórz teraz
+        {{ t('Przetwórz teraz') }}
       </button>
     </div>
-    <div class="prose max-w-none mt-6 whitespace-pre-wrap">{{ article.content or 'Brak treści.' }}</div>
+    <div class="prose max-w-none mt-6 whitespace-pre-wrap">{{ article.content or t("Brak treści.") }}</div>
   </article>
   <section id="processing-result" class="bg-white rounded-xl border border-gray-200 p-6">
     {% if article.summary %}
-    <h2 class="font-semibold text-lg">Podsumowanie</h2>
+    <h2 class="font-semibold text-lg">{{ t('Podsumowanie') }}</h2>
     <p class="mt-2 text-gray-700">{{ article.summary }}</p>
     {% else %}
-    <p class="text-gray-500">Artykuł nie ma jeszcze podsumowania AI.</p>
+    <p class="text-gray-500">{{ t('Artykuł nie ma jeszcze podsumowania AI.') }}</p>
     {% endif %}
   </section>
 </div>

@@ -1,4 +1,4 @@
-import { translateUiText } from './i18n.js';
+import { t } from './i18n.js';
 
 // Toast notifications
 export function showToast(message, type = 'info') {
@@ -21,7 +21,7 @@ export function showToast(message, type = 'info') {
 
     const text = document.createElement('span');
     text.className = 'flex-1';
-    text.textContent = translateUiText(message);
+    text.textContent = t(message);
 
     toast.innerHTML = icon;
     toast.appendChild(text);

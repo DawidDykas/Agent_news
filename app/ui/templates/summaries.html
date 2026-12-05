@@ -3,30 +3,30 @@
 {% block content %}
 <div class="space-y-6 text-gray-900 dark:text-gray-100">
   <div>
-    <h1 class="text-2xl font-bold text-gray-900">Podsumowania</h1>
-    <p class="text-gray-600 dark:text-gray-400 mt-1">Raport ogólny oraz zwijane podsumowania kategorii.</p>
+    <h1 class="text-2xl font-bold text-gray-900">{{ t('Podsumowania') }}</h1>
+    <p class="text-gray-600 dark:text-gray-400 mt-1">{{ t('Raport ogólny oraz zwijane podsumowania kategorii.') }}</p>
   </div>
   <div class="bg-white dark:bg-gray-800 rounded-xl border border-gray-200 dark:border-gray-700 p-4 flex flex-wrap items-center gap-3">
-    <label for="summary-period" class="text-sm font-medium text-gray-700 dark:text-gray-300">Okres danych</label>
+    <label for="summary-period" class="text-sm font-medium text-gray-700 dark:text-gray-300">{{ t('Okres danych') }}</label>
     <select id="summary-period" class="px-3 py-2 border border-gray-300 dark:border-gray-600 dark:bg-gray-700 dark:text-gray-100 rounded-lg">
-      <option value="24h">Ostatnie 24 godziny</option>
-      <option value="7d">Ostatnie 7 dni</option>
+      <option value="24h">{{ t('Ostatnie 24 godziny') }}</option>
+      <option value="7d">{{ t('Ostatnie 7 dni') }}</option>
     </select>
     <button type="button" data-action="generate-page-summaries"
             class="px-4 py-2 bg-purple-600 text-white rounded-lg hover:bg-purple-700">
-      Wygeneruj ponownie
+      {{ t('Wygeneruj ponownie') }}
     </button>
     <span id="summary-status" class="text-sm text-gray-600" aria-live="polite"></span>
   </div>
   {% if not summary_groups %}
-  <div class="bg-white dark:bg-gray-800 rounded-xl border border-gray-200 dark:border-gray-700 p-6 text-gray-500 dark:text-gray-400">Brak wygenerowanych podsumowań.</div>
+  <div class="bg-white dark:bg-gray-800 rounded-xl border border-gray-200 dark:border-gray-700 p-6 text-gray-500 dark:text-gray-400">{{ t('Brak wygenerowanych podsumowań.') }}</div>
   {% endif %}
   {% for period, group in summary_groups.items() %}
   {% if group.general %}
   <article class="bg-white dark:bg-gray-800 rounded-xl border border-gray-200 dark:border-gray-700 p-6 shadow-sm">
     <div class="flex justify-between gap-4">
       <div>
-        <h2 class="font-semibold text-xl text-gray-900 dark:text-gray-100">Podsumowanie ogólne</h2>
+        <h2 class="font-semibold text-xl text-gray-900 dark:text-gray-100">{{ t('Podsumowanie ogólne') }}</h2>
         <p class="text-sm text-gray-500 dark:text-gray-400 mt-1">
           {{ 'Ostatnie 24 godziny' if period == '24h' else 'Ostatnie 7 dni' }} ({{ period }})
         </p>
@@ -54,7 +54,7 @@
         <span class="text-sm text-gray-500 dark:text-gray-400">{{ period }}</span>
         <button type="button" data-action="regenerate-summary" data-period="{{ period }}"
                 class="px-3 py-1.5 text-sm bg-purple-600 text-white rounded-lg hover:bg-purple-700 disabled:opacity-50">
-          Wygeneruj ponownie
+          {{ t('Wygeneruj ponownie') }}
         </button>
       </div>
     </div>

@@ -1,3 +1,4 @@
+import { t } from '../core/i18n.js';
 import { csrfToken } from '../core/http.js';
 import { showToast } from '../core/toast.js';
 
@@ -36,7 +37,7 @@ document.body.addEventListener('htmx:responseError', (evt) => {
     if (evt.detail.xhr.status >= 400) {
         try {
             const response = JSON.parse(evt.detail.xhr.responseText);
-            const message = response.error?.message || response.detail || 'Wystąpił błąd';
+            const message = response.error?.message || response.detail || t("Wystąpił błąd");
             showToast(message, 'error');
         } catch (e) {
             showToast('Wystąpił błąd: ' + evt.detail.xhr.statusText, 'error');
@@ -91,3 +92,10 @@ document.addEventListener('click', event => {
     const container = document.getElementById('modal-container');
     if (container) container.innerHTML = '';
 });
+
+function removeAlertStat() {
+    document.querySelectorAll('#stat-alerts').forEach(element => element.closest('.bg-white')?.remove());
+}
+
+document.addEventListener('DOMContentLoaded', removeAlertStat);
+document.body.addEventListener('htmx:afterSwap', removeAlertStat);

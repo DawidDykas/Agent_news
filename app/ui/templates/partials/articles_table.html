@@ -7,17 +7,17 @@
             <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
                 <input type="checkbox" id="select-all-articles"
                        class="w-5 h-5 accent-blue-600 cursor-pointer"
-                       aria-label="Zaznacz wszystkie artykuły"
-                       title="Zaznacz wszystkie artykuły">
+                       aria-label="{{ t('Zaznacz wszystkie artykuły') }}"
+                       title="{{ t('Zaznacz wszystkie artykuły') }}">
             </th>
-            <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Tytuł</th>
-            <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Źródło</th>
-            <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Kategorie</th>
-            <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Sentyment</th>
-            <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Opublikowano</th>
-            <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Pobrano</th>
+            <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">{{ t('Tytuł') }}</th>
+            <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">{{ t('Źródło') }}</th>
+            <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">{{ t('Kategorie') }}</th>
+            <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">{{ t('Sentyment') }}</th>
+            <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">{{ t('Opublikowano') }}</th>
+            <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">{{ t('Pobrano') }}</th>
             <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">AI</th>
-            <th class="px-6 py-3 text-right text-xs font-medium text-gray-500 uppercase tracking-wider pr-6">Akcje</th>
+            <th class="px-6 py-3 text-right text-xs font-medium text-gray-500 uppercase tracking-wider pr-6">{{ t('Akcje') }}</th>
         </tr>
     </thead>
     <tbody id="articles-table-body" class="divide-y divide-gray-200">
@@ -25,7 +25,7 @@
         <tr class="hover:bg-gray-50">
             <td class="px-6 py-4">
                 <input type="checkbox" class="article-select w-6 h-6 accent-blue-600 cursor-pointer" value="{{ article.id }}"
-                       aria-label="Zaznacz artykuł">
+                       aria-label="{{ t('Zaznacz artykuł') }}">
             </td>
             <td class="px-6 py-4">
                 <a href="/articles/{{ article.id }}" class="font-medium text-gray-900 hover:text-blue-600 line-clamp-2 block max-w-xs">
@@ -48,7 +48,7 @@
                     </span>
                     {% endfor %}
                     {% if not article.categories %}
-                    <span class="text-xs text-gray-400">Brak</span>
+                    <span class="text-xs text-gray-400">{{ t('Brak') }}</span>
                     {% endif %}
                 </div>
             </td>
@@ -58,9 +58,9 @@
                     {% if article.sentiment == 'positive' %}bg-green-100 text-green-700
                     {% elif article.sentiment == 'negative' %}bg-red-100 text-red-700
                     {% else %}bg-gray-100 text-gray-700{% endif %}">
-                    {% if article.sentiment == 'positive' %}Pozytywny
-                    {% elif article.sentiment == 'negative' %}Negatywny
-                    {% else %}Neutralny{% endif %}
+                    {% if article.sentiment == 'positive' %}{{ t("Pozytywny") }}
+                    {% elif article.sentiment == 'negative' %}{{ t("Negatywny") }}
+                    {% else %}{{ t("Neutralny") }}{% endif %}
                 </span>
                 {% else %}
                 <span class="text-gray-400 text-sm">-</span>
@@ -79,11 +79,11 @@
             <td class="px-6 py-4">
                 {% if article.summary %}
                 <span class="inline-flex px-2 py-1 text-xs font-medium rounded-full bg-purple-100 text-purple-700">
-                    Przetworzony
+                    {{ t('Przetworzony') }}
                 </span>
                 {% else %}
                 <span class="inline-flex px-2 py-1 text-xs font-medium rounded-full bg-gray-100 text-gray-700">
-                    Do przetworzenia
+                    {{ t('Do przetworzenia') }}
                 </span>
                 {% endif %}
             </td>
@@ -92,7 +92,7 @@
                     <a 
                         href="/articles/{{ article.id }}" 
                         class="p-2 text-gray-500 hover:text-blue-600 hover:bg-blue-50 rounded-lg transition-colors"
-                        title="Szczegóły">
+                        title="{{ t('Szczegóły') }}">
                         <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="2">
                             <path stroke-linecap="round" stroke-linejoin="round" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z" />
                             <path stroke-linecap="round" stroke-linejoin="round" d="M2.458 12C3.732 7.943 7.523 6 12 6c4.478 0 8.268 1.943 9.542 5-1.274 3.057-5.064 5-9.542 5C7.523 17 3.732 13.057 4.542 12c1.274-3.057 5.064-5 9.542-5z" />
@@ -101,7 +101,7 @@
                     <button
                         data-action="process-article" data-article-id="{{ article.id }}"
                         class="p-2 text-gray-500 hover:text-purple-600 hover:bg-purple-50 rounded-lg transition-colors"
-                        title="Przetwórz AI"
+                        title="{{ t('Przetwórz AI') }}"
                         >
                         <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="2">
                             <path stroke-linecap="round" stroke-linejoin="round" d="M13 10V3L4 14h7v7l9-11h-7z" />
@@ -111,9 +111,9 @@
                         hx-delete="/api/v1/articles/{{ article.id }}"
                         hx-target="closest tr"
                         hx-swap="outerHTML swap:0.3s"
-                        hx-confirm="Czy na pewno usunąć ten artykuł?"
+                        hx-confirm="{{ t('Czy na pewno usunąć ten artykuł?') }}"
                         class="p-2 text-gray-500 hover:text-red-600 hover:bg-red-50 rounded-lg transition-colors"
-                        title="Usuń">
+                        title="{{ t('Usuń') }}">
                         <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="2">
                             <path stroke-linecap="round" stroke-linejoin="round" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16" />
                         </svg>
@@ -139,7 +139,7 @@
             hx-push-url="true"
             class="px-3 py-1.5 text-sm border border-gray-300 rounded-lg text-gray-700 hover:bg-gray-50 disabled:opacity-50 disabled:cursor-not-allowed"
             {% if pagination.offset == 0 %}disabled{% endif %}>
-            Poprzednie
+            {{ t('Poprzednie') }}
         </button>
         <button 
             hx-get="/articles/partial?limit={{ pagination.limit }}&offset={{ pagination.offset + pagination.limit }}&search={{ search }}&category={{ category }}&date_filter={{ date_filter }}"
@@ -148,7 +148,7 @@
             hx-push-url="true"
             class="px-3 py-1.5 text-sm border border-gray-300 rounded-lg text-gray-700 hover:bg-gray-50 disabled:opacity-50 disabled:cursor-not-allowed"
             {% if pagination.offset + pagination.limit >= pagination.total %}disabled{% endif %}>
-            Następne
+            {{ t('Następne') }}
         </button>
     </div>
     </div>
