@@ -49,7 +49,7 @@ def _build_openai(
     :rtype: BaseChatModel
     :raises ValueError: If no OpenAI API key is configured.
     """
-    api_key = kwargs.get("api_key") or settings.ai.openai_api_key
+    api_key = kwargs.pop("api_key", None) or settings.ai.openai_api_key
     if not api_key:
         raise ValueError("OpenAI API key not configured")
     return ChatOpenAI(
@@ -79,7 +79,7 @@ def _build_anthropic(
     :rtype: BaseChatModel
     :raises ValueError: If no Anthropic API key is configured.
     """
-    api_key = kwargs.get("api_key") or settings.ai.anthropic_api_key
+    api_key = kwargs.pop("api_key", None) or settings.ai.anthropic_api_key
     if not api_key:
         raise ValueError("Anthropic API key not configured")
     return ChatAnthropic(
