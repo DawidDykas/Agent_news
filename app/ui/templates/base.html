@@ -5,25 +5,12 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <meta name="csrf-token" content="{{ csrf_token() }}">
     <title>{% block title %}Agent News{% endblock %}</title>
-    <script src="https://cdn.tailwindcss.com"></script>
-    <script src="https://unpkg.com/htmx.org@1.9.10"></script>
-    <script src="https://unpkg.com/alpinejs@3.13.3/dist/cdn.min.js" defer></script>
-    <link rel="preconnect" href="https://fonts.googleapis.com">
-    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="/static/css/app.css">
+    <script src="/static/vendor/htmx.min.js"></script>
+    <script src="/static/vendor/alpine.min.js" defer></script>
     <script>
         if (localStorage.getItem('agent-news-theme') === 'dark') {
             document.documentElement.classList.add('dark');
-        }
-        tailwind.config = {
-            darkMode: 'class',
-            theme: {
-                extend: {
-                    fontFamily: {
-                        sans: ['Inter', 'system-ui', 'sans-serif'],
-                    },
-                }
-            }
         }
     </script>
     {% block head %}{% endblock %}
@@ -1270,67 +1257,7 @@
         });
     </script>
 
-    <style>
-        html.dark body {
-            background-color: #111827;
-            color: #e5e7eb;
-        }
-        html.dark .bg-white { background-color: #1f2937; }
-        html.dark .bg-gray-50 { background-color: #111827; }
-        html.dark .bg-gray-100 { background-color: #374151; }
-        html.dark .text-gray-900 { color: #f9fafb; }
-        html.dark .text-gray-700,
-        html.dark .text-gray-600 { color: #d1d5db; }
-        html.dark .text-gray-500,
-        html.dark .text-gray-400 { color: #9ca3af; }
-        html.dark .border-gray-200,
-        html.dark .border-gray-300 { border-color: #4b5563; }
-        html.dark input,
-        html.dark select,
-        html.dark textarea { background-color: #111827; color: #f9fafb; }
-        html.dark .hover\:bg-gray-50:hover,
-        html.dark .hover\:bg-gray-100:hover { background-color: #374151; }
-        .htmx-loading {
-            cursor: wait;
-        }
-        .htmx-loading::after {
-            content: '';
-            position: fixed;
-            top: 0;
-            left: 0;
-            right: 0;
-            height: 3px;
-            background: linear-gradient(90deg, #3b82f6, #8b5cf6);
-            animation: loading 1s infinite;
-            z-index: 9999;
-        }
-        @keyframes loading {
-            0% { transform: translateX(-100%); }
-            100% { transform: translateX(100%); }
-        }
-        .animate-fade-in {
-            animation: fadeIn 0.2s ease-out;
-        }
-        @keyframes fadeIn {
-            from { opacity: 0; transform: translateY(-4px); }
-            to { opacity: 1; transform: translateY(0); }
-        }
-        @keyframes slideIn {
-            from { transform: translateX(100%); opacity: 0; }
-            to { transform: translateX(0); opacity: 1; }
-        }
-        .animate-slide-in {
-            animation: slideIn 0.3s ease-out;
-        }
-        /* Modal backdrop */
-        .modal-backdrop {
-            animation: fadeIn 0.2s ease-out;
-        }
-        /* Smooth transitions */
-        * {
-            transition: color 0.2s ease, background-color 0.2s ease, border-color 0.2s ease, opacity 0.2s ease;
-        }
-    </style>
+
 
     {% block scripts %}{% endblock %}
 </body>

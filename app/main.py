@@ -1,10 +1,12 @@
 """FastAPI application factory and route registration for Agent News."""
 
 from contextlib import asynccontextmanager
+from pathlib import Path
 
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.routing import APIRoute
+from fastapi.staticfiles import StaticFiles
 
 from app.api import ui_routes
 from app.api.errors import register_exception_handlers
@@ -79,6 +81,11 @@ def create_app() -> FastAPI:
         lifespan=lifespan,
     )
 
+    app.mount(
+        "/static",
+        StaticFiles(directory=Path(__file__).parent / "static"),
+        name="static",
+    )
     app.add_middleware(CSRFMiddleware)
     app.add_middleware(
         CORSMiddleware,
