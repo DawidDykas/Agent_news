@@ -103,8 +103,7 @@
         </div>
         <div class="flex items-center gap-2">
             <button 
-                hx-post="/api/v1/ai/regenerate-summary/{{ article.id }}"
-                hx-target="#toast-container"
+                data-action="regenerate-summary" data-article-id="{{ article.id }}"
                 class="p-2 text-gray-500 hover:text-purple-600 hover:bg-purple-50 rounded-lg transition-colors"
                 title="{{ t('Regeneruj streszczenie') }}"
                 {% if not article.summary %}disabled{% endif %}>
