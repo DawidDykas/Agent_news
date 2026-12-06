@@ -44,12 +44,11 @@
                                 <h3 class="font-semibold text-gray-900">{{ pref.category.name }}</h3>
                             </div>
                         </div>
-                    </div>
-                    <span class="px-2 py-1 text-xs font-medium rounded-full 
-                        {% if pref.category.is_active %}bg-green-100 text-green-700
-                        {% else %}bg-gray-100 text-gray-700{% endif %}">
-                        {% if pref.category.is_active %}{{ t("Aktywna") }}{% else %}{{ t("Nieaktywna") }}{% endif %}
-                    </span>
+                        <span class="px-2 py-1 text-xs font-medium rounded-full 
+                            {% if pref.category.is_active %}bg-green-100 text-green-700
+                            {% else %}bg-gray-100 text-gray-700{% endif %}">
+                            {% if pref.category.is_active %}{{ t("Aktywna") }}{% else %}{{ t("Nieaktywna") }}{% endif %}
+                        </span>
                 </div>
 
                 <div class="mb-4">
@@ -65,7 +64,7 @@
                     >
                     <div class="flex justify-between text-xs text-gray-500 mt-1">
                         <span>{{ t('Niska (0)') }}</span>
-                        <span class="font-medium">{{ pref.weight }}</span>
+                        <span class="font-medium" data-weight-value>{{ pref.weight }}</span>
                         <span>{{ t('Wysoka (10)') }}</span>
                     </div>
                 </div>

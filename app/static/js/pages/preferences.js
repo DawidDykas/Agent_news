@@ -8,7 +8,11 @@ import { showToast } from '../core/toast.js';
         }).then(response => {
             if (!response.ok) {
                 showToast('Błąd aktualizacji wagi', 'error');
+                return;
             }
+            const card = document.querySelector(`[data-category-id="${categoryId}"]`)?.closest('.preference-card');
+            const value = card?.querySelector('[data-weight-value]');
+            if (value) value.textContent = parseFloat(weight).toFixed(1);
         }).catch(() => showToast('Błąd aktualizacji wagi', 'error'));
     }
 
