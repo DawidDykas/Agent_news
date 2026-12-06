@@ -23,8 +23,8 @@ class CategoryClassification(BaseModel):
     :param confidence: Model confidence in the range 0.0 to 1.0.
     """
 
-    name: str = Field(description="Nazwa kategorii")
-    confidence: float = Field(ge=0.0, le=1.0, description="Pewność klasyfikacji 0-1")
+    name: str = Field(description="Category name")
+    confidence: float = Field(ge=0.0, le=1.0, description="Classification confidence 0-1")
 
 
 class ClassificationResult(BaseModel):

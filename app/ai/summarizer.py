@@ -36,9 +36,9 @@ class SummaryResult(BaseModel):
     :param sentiment: One of ``positive``, ``negative`` or ``neutral``.
     """
 
-    summary: str = Field(description="Streszczenie zawierające co najmniej 4 pełne zdania")
-    key_points: list[str] = Field(min_length=1, max_length=5, description="Kluczowe punkty")
-    sentiment: str = Field(pattern="^(positive|negative|neutral)$", description="Sentyment")
+    summary: str = Field(description="Summary containing at least 4 full sentences")
+    key_points: list[str] = Field(min_length=1, max_length=5, description="Key points")
+    sentiment: str = Field(pattern="^(positive|negative|neutral)$", description="Sentiment")
 
 
 class Summarizer:
