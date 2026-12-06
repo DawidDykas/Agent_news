@@ -4,7 +4,7 @@ import json
 from typing import Optional
 from uuid import UUID
 
-from fastapi import APIRouter, Depends, HTTPException, Request
+from fastapi import APIRouter, Depends, HTTPException, Query, Request
 from fastapi.responses import HTMLResponse, JSONResponse
 from sqlalchemy import func, select
 from sqlalchemy.orm import Session, selectinload
@@ -850,6 +850,24 @@ async def articles_partial(
         "category": category or "",
         "date_filter": date_filter or ""
     })
+
+
+@router.delete("/articles/partial", response_class=HTMLResponse)
+async def articles_partial_delete(
+    db: Session = Depends(get_db),
+    id: UUID = Query(...),
+):
+    """Delete an article and return an empty fragment.
+
+    :param db: Request-scoped session.
+    :param id: Article identifier.
+    :returns: Empty response that removes the row.
+    :rtype: HTMLResponse
+    """
+    from app.services.article_service import ArticleService
+
+    ArticleService(db).delete_article(id)
+    return HTMLResponse("")
 
 
 @router.get("/articles/{article_id}", response_class=HTMLResponse)
