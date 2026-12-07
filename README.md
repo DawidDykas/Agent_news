@@ -305,10 +305,8 @@ The UI includes:
 | Sources | Categories |
 | --- | --- |
 | ![Sources](docs/screenshots/sources.png) | ![Categories](docs/screenshots/categories.png) |
-| **Preferences** | **Summaries** |
-| ![Preferences](docs/screenshots/preferences.png) | ![Summaries](docs/screenshots/summaries.png) |
-| **Article detail** | |
-| ![Article detail](docs/screenshots/article-detail.png) | |
+| **Preferences** | **Article detail** |
+| ![Preferences](docs/screenshots/preferences.png) | ![Article detail](docs/screenshots/article-detail.png) |
 
 </details>
 
