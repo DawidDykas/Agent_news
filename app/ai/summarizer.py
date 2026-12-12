@@ -287,13 +287,19 @@ class Summarizer:
         }
 
     async def _polish_result(self, result: dict, min_sentences: int = 4) -> dict:
-        """Polish a valid result with a second language-editing pass.
+        """Polish a Polish summary with a second language-editing pass.
+
+        The editor prompt enforces natural Polish, so it only runs for Polish
+        output; applying it to another language translated the summary back to
+        Polish.
 
         :param result: Previously validated summary payload.
         :param min_sentences: Minimum sentence count for the reviewed summary.
         :returns: Reviewed summary, or the original result when review fails.
         :rtype: dict
         """
+        if self.language != "Polish":
+            return result
         try:
             response = await (polish_review_prompt | self.llm).ainvoke(
                 {

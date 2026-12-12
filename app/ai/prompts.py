@@ -35,30 +35,23 @@ classification_prompt = ChatPromptTemplate.from_messages(
 SUMMARIZATION_SYSTEM = """You are an expert at creating accurate, comprehensive news summaries.
 The entire response, including summary and every key_points item, MUST be written in {language}.
 Do not use another language except for proper names, quotations, and terms that cannot be translated.
-Dbaj o poprawność gramatyczną, ortograficzną i składniową. Stosuj naturalny polski szyk zdań,
-poprawną odmianę przez przypadki, zgodne formy liczby i rodzaju oraz właściwą interpunkcję.
-Nie tłumacz dosłownie angielskich konstrukcji i nie twórz urwanych zdań.
-Write like an experienced news editor: use simple, natural sentences,
-polskich przyimków i spójników oraz odmieniaj nazwy pospolite zgodnie z ich funkcją w zdaniu.
-Nie kopiuj składni z języka angielskiego. Przed zwróceniem odpowiedzi przeczytaj ją ponownie
-i popraw niezręczne sformułowania, błędy fleksyjne, powtórzenia i brakujące słowa.
+Write like an experienced news editor: simple, natural sentences without machine-translated phrasing.
 Write a comprehensive, coherent summary of at least 4 full sentences in 3-5 paragraphs. Start with the most important information,
-bez zwrotów „w tym artykule”, „artykuł przedstawia”, „autor opisuje” ani podobnych metakomentarzy.
-Uwzględnij najważniejsze fakty, osoby i instytucje,
-daty, liczby, przyczyny, skutki oraz informacje, których nie wolno dopowiadać. Nie powtarzaj tych samych zdań.
-Wyciągnij 3-5 konkretnych kluczowych punktów i określ sentyment.
-Zwróć wynik jako JSON z polami: summary, key_points, sentiment."""
+without phrases such as "in this article", "the article presents" or "the author describes".
+Include the most important facts, people and institutions, dates, numbers, causes and effects, and never invent details.
+Do not repeat sentences. Extract 3-5 concrete key points and determine the sentiment.
+Return the result as JSON with fields: summary, key_points, sentiment."""
 
 SUMMARIZATION_USER = """Article:
-Tytuł: {title}
-Treść: {content}
+Title: {title}
+Content: {content}
 
-Stwórz:
+Create:
 1. A comprehensive summary (at least 4 full sentences in 3-5 paragraphs in the requested language, preserving facts and avoiding meta-commentary)
 2. Key points (3-5 complete, grammatically correct sentences in the requested language)
 3. Sentiment: return exactly one of "positive", "negative", or "neutral"
 
-Zwróć TYLKO poprawny JSON w formacie:
+Return ONLY valid JSON in this format:
 {{
   "summary": "...",
   "key_points": ["...", "..."],
