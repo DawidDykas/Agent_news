@@ -1720,31 +1720,20 @@ async def get_articles_list(
     :param date_filter: Optional day filter such as ``7d``.
     :returns: Tuple ``(items, total)``.
     :rtype: tuple[list[Article], int]
+    :raises HTTPException: If a filter value is malformed.
     """
-    from sqlalchemy import func, select
+    from app.services.article_service import ArticleService
 
-    from app.db.models import ArticleCategory
-
-    stmt = select(Article).order_by(Article.fetched_at.desc())
-
-    if search:
-        search_term = f"%{search}%"
-        stmt = stmt.where(Article.title.ilike(search_term))
-
-    if category:
-        subq = select(ArticleCategory.article_id).where(ArticleCategory.category_id == category)
-        stmt = stmt.where(Article.id.in_(subq))
-
-    if date_filter:
-        days = int(date_filter.rstrip('d'))
-        from sqlalchemy import text
-
-        stmt = stmt.where(Article.fetched_at >= func.now() - text(f"INTERVAL '{days} days'"))
-
-    total = db.execute(select(func.count()).select_from(stmt.subquery())).scalar()
-    items = list(db.execute(stmt.offset(offset).limit(limit)).scalars().all())
-
-    return items, total
+    try:
+        return ArticleService(db).list_articles(
+            limit=limit,
+            offset=offset,
+            search=search,
+            category=category,
+            date_filter=date_filter,
+        )
+    except ValueError as exc:
+        raise HTTPException(status_code=422, detail=str(exc)) from exc
 
 
 def _serialize_source(source: Source) -> dict:

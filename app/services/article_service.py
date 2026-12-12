@@ -1,14 +1,17 @@
 """Personalized feed and article detail queries."""
 
+import re
 from uuid import UUID
 
-from sqlalchemy import Select, func, select
+from sqlalchemy import Select, func, select, text
 from sqlalchemy.orm import Session, joinedload
 
 from app.core.exceptions import NotFoundError
 from app.core.pagination import Page
 from app.db.models import Article, ArticleCategory, Summary
 from app.schemas.article import ArticleDetail, ArticleFeedItem
+
+DATE_FILTER_PATTERN = re.compile(r"^(\d{1,4})d$")
 
 
 class ArticleService:
@@ -98,6 +101,65 @@ class ArticleService:
 
         items = list(self.session.execute(stmt.offset(offset).limit(limit)).scalars().all())
 
+        return items, total
+
+    def list_articles(
+        self,
+        *,
+        limit: int = 20,
+        offset: int = 0,
+        search: str | None = None,
+        category: str | None = None,
+        date_filter: str | None = None,
+    ) -> tuple[list[Article], int]:
+        """Return one page of all articles with optional filters.
+
+        This listing ignores personal preferences; ``/feed`` is the
+        preference-aware view.
+
+        :param limit: Maximum rows to return.
+        :param offset: Number of rows to skip.
+        :param search: Optional case-insensitive title fragment.
+        :param category: Optional category identifier.
+        :param date_filter: Optional ``Nd`` window such as ``7d``.
+        :returns: Tuple ``(items, total)``.
+        :rtype: tuple[list[Article], int]
+        :raises ValueError: If the category or date filter is malformed.
+        """
+        stmt = (
+            select(Article)
+            .options(joinedload(Article.source))
+            .order_by(Article.fetched_at.desc())
+        )
+
+        if search:
+            stmt = stmt.where(Article.title.ilike(f"%{search.strip()}%"))
+
+        if category:
+            try:
+                category_id = UUID(category)
+            except ValueError as exc:
+                raise ValueError(f"Invalid category identifier: {category!r}") from exc
+            subquery = select(ArticleCategory.article_id).where(
+                ArticleCategory.category_id == category_id,
+            )
+            stmt = stmt.where(Article.id.in_(subquery))
+
+        if date_filter:
+            match = DATE_FILTER_PATTERN.match(date_filter.strip())
+            if match is None:
+                raise ValueError("date_filter must look like '1d', '7d' or '30d'")
+            days = int(match.group(1))
+            stmt = stmt.where(
+                Article.fetched_at >= func.now() - text(f"INTERVAL '{days} days'"),
+            )
+
+        total = self.session.execute(
+            select(func.count()).select_from(stmt.order_by(None).subquery()),
+        ).scalar_one()
+        items = list(
+            self.session.execute(stmt.offset(offset).limit(limit)).scalars().all(),
+        )
         return items, total
 
     def _to_feed_item(self, item: Article) -> ArticleFeedItem:

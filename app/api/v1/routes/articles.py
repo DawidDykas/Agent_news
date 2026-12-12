@@ -2,7 +2,7 @@
 
 from uuid import UUID
 
-from fastapi import APIRouter, Depends, Query, status
+from fastapi import APIRouter, Depends, HTTPException, Query, status
 from sqlalchemy.orm import Session
 
 from app.api.deps import get_db
@@ -26,17 +26,33 @@ def get_article_service(db: Session = Depends(get_db)) -> ArticleService:
 def list_articles(
     limit: int = Query(20, ge=1, le=100),
     offset: int = Query(0, ge=0),
+    search: str | None = None,
+    category: str | None = None,
+    date_filter: str | None = None,
     service: ArticleService = Depends(get_article_service),
 ) -> list[ArticleFeedItem]:
-    """List feed articles for the anonymous user.
+    """List every article, newest first, with optional filters.
 
     :param limit: Maximum rows to return.
     :param offset: Number of rows to skip.
+    :param search: Optional case-insensitive title fragment.
+    :param category: Optional category identifier.
+    :param date_filter: Optional ``Nd`` window such as ``7d``.
     :param service: Article service dependency.
-    :returns: Feed items.
+    :returns: Article items.
     :rtype: list[ArticleFeedItem]
+    :raises HTTPException: If a filter value is malformed.
     """
-    items, _ = service.get_feed_articles("anonymous", limit=limit, offset=offset)
+    try:
+        items, _ = service.list_articles(
+            limit=limit,
+            offset=offset,
+            search=search,
+            category=category,
+            date_filter=date_filter,
+        )
+    except ValueError as exc:
+        raise HTTPException(status_code=422, detail=str(exc)) from exc
     return [service._to_feed_item(item) for item in items]
 
 
