@@ -6,6 +6,7 @@ from fastapi import Depends, Request
 from sqlalchemy.orm import Session
 
 from app.config import Settings, get_settings
+from app.core.pagination import PageParams
 from app.db.session import get_session
 from app.services.alert_service import AlertService
 from app.services.category_service import CategoryService
@@ -70,7 +71,7 @@ def get_current_user_id(request: Request) -> str:
     return request.headers.get("X-User-ID", "anonymous")
 
 
-def get_pagination_params(limit: int = 20, offset: int = 0) -> "PageParams":
+def get_pagination_params(limit: int = 20, offset: int = 0) -> PageParams:
     """Build pagination parameters from query values.
 
     :param limit: Maximum items per page.
@@ -78,6 +79,4 @@ def get_pagination_params(limit: int = 20, offset: int = 0) -> "PageParams":
     :returns: Pagination parameters.
     :rtype: PageParams
     """
-    from app.core.pagination import PageParams
-
     return PageParams(limit=limit, offset=offset)

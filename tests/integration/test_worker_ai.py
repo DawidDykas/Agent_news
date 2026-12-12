@@ -3,7 +3,6 @@
 import asyncio
 import uuid
 
-import pytest
 from sqlalchemy import delete, select
 
 from app.db.models import Article, ArticleCategory, Category, UserPreference
