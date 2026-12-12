@@ -7,7 +7,7 @@
     <div class="flex justify-between gap-4">
       <div>
         <h1 class="text-2xl font-bold text-gray-900">{{ article.title }}</h1>
-        <p class="text-sm text-gray-500 mt-2">{{ article.source_name or t("Nieznane źródło") }} · {{ article.fetched_at }}</p>
+        <p class="text-sm text-gray-500 mt-2">{{ article.source_name or t("Nieznane źródło") }} · {{ article.fetched_at.strftime('%Y-%m-%d %H:%M') if article.fetched_at else '' }}</p>
         {% if article.url %}
         <a href="{{ article.url|safe_url }}" target="_blank" rel="noopener noreferrer"
            class="inline-flex mt-3 text-blue-600 hover:underline">
