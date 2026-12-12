@@ -11,6 +11,14 @@ from langchain_openai import ChatOpenAI
 from app.config import Settings, get_settings
 
 
+class ProviderNotConfiguredError(ValueError):
+    """Raised when a provider is selected but its API key is missing.
+
+    The failure is permanent for the current configuration, so workers must
+    not retry it.
+    """
+
+
 class LLMProvider(enum.StrEnum):
     """Chat-model providers supported by :class:`LLMProviderFactory`."""
 
@@ -45,11 +53,11 @@ def _build_openai(
     :param kwargs: Extra arguments forwarded to ``ChatOpenAI``.
     :returns: Configured chat model.
     :rtype: BaseChatModel
-    :raises ValueError: If no OpenAI API key is configured.
+    :raises ProviderNotConfiguredError: If no OpenAI API key is configured.
     """
     api_key = kwargs.pop("api_key", None) or settings.ai.openai_api_key
     if not api_key:
-        raise ValueError("OpenAI API key not configured")
+        raise ProviderNotConfiguredError("OpenAI API key not configured")
     return ChatOpenAI(
         model=model,
         temperature=temperature,
@@ -75,11 +83,11 @@ def _build_anthropic(
     :param kwargs: Extra arguments forwarded to ``ChatAnthropic``.
     :returns: Configured chat model.
     :rtype: BaseChatModel
-    :raises ValueError: If no Anthropic API key is configured.
+    :raises ProviderNotConfiguredError: If no Anthropic API key is configured.
     """
     api_key = kwargs.pop("api_key", None) or settings.ai.anthropic_api_key
     if not api_key:
-        raise ValueError("Anthropic API key not configured")
+        raise ProviderNotConfiguredError("Anthropic API key not configured")
     return ChatAnthropic(
         model=model,
         temperature=temperature,
@@ -116,7 +124,7 @@ def _build_opencode(
         "OPENCODE_BASE_URL",
     )
     if not api_key:
-        raise ValueError("OpenCode API key not configured")
+        raise ProviderNotConfiguredError("OpenCode API key not configured")
     if not base_url:
         raise ValueError("OpenCode base URL not configured")
     reasoning_effort = kwargs.pop("reasoning_effort", None)
@@ -169,7 +177,8 @@ class LLMProviderFactory:
             ``base_url`` or ``reasoning_effort``.
         :returns: Cached or newly created chat model.
         :rtype: BaseChatModel
-        :raises ValueError: If the provider is unknown or its credentials are missing.
+        :raises ValueError: If the provider is unknown.
+        :raises ProviderNotConfiguredError: If the credentials are missing.
         """
         try:
             provider_enum = LLMProvider(provider)
@@ -199,7 +208,8 @@ class LLMProviderFactory:
 
         :returns: Default chat model.
         :rtype: BaseChatModel
-        :raises ValueError: If the configured provider or credentials are invalid.
+        :raises ValueError: If the configured provider is unsupported.
+        :raises ProviderNotConfiguredError: If the credentials are missing.
         """
         settings = get_settings()
         return cls.create(

@@ -9,6 +9,7 @@ from typing import Any
 from sqlalchemy import func, select
 
 from app.ai.classifier import classify_article
+from app.ai.providers import ProviderNotConfiguredError
 from app.ai.summarizer import summarize_article
 from app.config import get_settings
 from app.db.models import (
@@ -74,6 +75,7 @@ def _classification_lock():
     bind=True,
     name="app.workers.tasks.ai.process_article",
     autoretry_for=(Exception,),
+    dont_autoretry_for=(ProviderNotConfiguredError,),
     retry_backoff=True,
     retry_backoff_max=600,
     retry_kwargs={"max_retries": 3},
