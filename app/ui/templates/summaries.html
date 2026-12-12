@@ -28,7 +28,7 @@
       <div>
         <h2 class="font-semibold text-xl text-gray-900 dark:text-gray-100">{{ t('Podsumowanie ogólne') }}</h2>
         <p class="text-sm text-gray-500 dark:text-gray-400 mt-1">
-          {{ 'Ostatnie 24 godziny' if period == '24h' else 'Ostatnie 7 dni' }} ({{ period }})
+          {{ t('Ostatnie 24 godziny') if period == '24h' else t('Ostatnie 7 dni') }} ({{ period }})
         </p>
       </div>
       <time class="text-sm text-gray-500 dark:text-gray-400" datetime="{{ group.general.created_at.isoformat() }}">
@@ -48,7 +48,7 @@
   <section class="space-y-3">
     <div class="flex items-center justify-between">
       <h2 class="text-xl font-semibold text-gray-900 dark:text-gray-100">
-        {{ 'Ostatnie 24 godziny' if period == '24h' else 'Ostatnie 7 dni' }}
+        {{ t('Ostatnie 24 godziny') if period == '24h' else t('Ostatnie 7 dni') }}
       </h2>
       <div class="flex items-center gap-3">
         <span class="text-sm text-gray-500 dark:text-gray-400">{{ period }}</span>
