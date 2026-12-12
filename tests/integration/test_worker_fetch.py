@@ -85,7 +85,12 @@ class TestFetchQueueing:
         monkeypatch.setattr(fetch_tasks, "SessionLocal", session_factory)
         monkeypatch.setattr(ai_tasks, "process_article", FakeTask())
 
-        session.add(AppSetting(key="scraper.user_agent", value="AgentNews-settings/9.9"))
+        existing = session.get(AppSetting, "scraper.user_agent")
+        previous_value = existing.value if existing else None
+        if existing is None:
+            session.add(AppSetting(key="scraper.user_agent", value="AgentNews-settings/9.9"))
+        else:
+            existing.value = "AgentNews-settings/9.9"
         session.commit()
         SCRAPER_KWARGS.clear()
 
@@ -97,6 +102,13 @@ class TestFetchQueueing:
         assert result["articles_queued"] == 1
         assert len(queued) == 1
         assert SCRAPER_KWARGS[-1]["user_agent"] == "AgentNews-settings/9.9"
+
+        stored = session.get(AppSetting, "scraper.user_agent")
+        if previous_value is None:
+            session.delete(stored)
+        else:
+            stored.value = previous_value
+        session.commit()
 
         created = session.execute(
             select(Article).where(

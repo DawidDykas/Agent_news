@@ -59,10 +59,22 @@ async def test_unknown_language_uses_supported_fallback(client: AsyncClient) -> 
     ],
 )
 async def test_provider_save_message_uses_ui_language(
-    client: AsyncClient, language: str, expected: str, monkeypatch,
+    client: AsyncClient, language: str, expected: str, monkeypatch, db_engine,
 ) -> None:
     """Return the save confirmation in the language selected by the cookie."""
+    from sqlalchemy import select
+
     from app.api import ui_routes
+    from app.db.models import AppSetting
+    from sqlalchemy.orm import sessionmaker
+
+    keys = ("ai.default_provider", "ai.default_model")
+    session = sessionmaker(bind=db_engine)()
+    previous = {
+        row.key: row.value
+        for row in session.execute(select(AppSetting).where(AppSetting.key.in_(keys))).scalars()
+    }
+    session.close()
 
     class _AI:
         openai_api_key = "sk-test"
@@ -86,6 +98,14 @@ async def test_provider_save_message_uses_ui_language(
 
     assert response.status_code == HTTP_OK
     assert response.json()["message"] == expected
+
+    session = sessionmaker(bind=db_engine)()
+    for key, value in previous.items():
+        setting = session.get(AppSetting, key)
+        if setting:
+            setting.value = value
+    session.commit()
+    session.close()
 
 
 @pytest.mark.parametrize(
