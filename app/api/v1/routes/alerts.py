@@ -65,13 +65,16 @@ def get_alert(
 @router.post("/{alert_id}/resolve", response_model=AlertRead)
 def resolve_alert(
     alert_id: UUID,
-    _: AlertResolveRequest,
+    _: AlertResolveRequest | None = None,
     service=Depends(get_alert_service),
 ):
     """Mark an alert as resolved.
 
+    The body is optional: clients that send nothing are treated the same as
+    clients that send the empty object.
+
     :param alert_id: Alert identifier.
-    :param _: Empty request body.
+    :param _: Optional empty request body.
     :param service: Alert service dependency.
     :returns: Updated alert.
     :rtype: AlertRead

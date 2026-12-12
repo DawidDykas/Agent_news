@@ -3,9 +3,11 @@
 from uuid import UUID
 
 from fastapi import APIRouter, Depends, HTTPException, Query, status
+from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from app.api.deps import get_db
+from app.db.models import AppSetting
 from app.schemas.ai import (
     ArticleProcessResponse,
     ArticleProcessStatus,
@@ -217,12 +219,14 @@ def list_opencode_models(
 
 
 @router.get("/providers")
-def list_providers():
-    """Return the static provider and model catalogue.
+def list_providers(db: Session = Depends(get_db)):
+    """Return the provider catalogue and the configured default.
 
-    :returns: Supported providers and defaults.
+    :param db: Request-scoped session used to read ``app_settings``.
+    :returns: Supported providers and the stored default.
     :rtype: dict
     """
+    saved = {row.key: row.value for row in db.execute(select(AppSetting)).scalars()}
     return {
         "providers": [
             {"name": "openai", "models": ["gpt-4o", "gpt-4o-mini", "gpt-3.5-turbo"]},
@@ -230,7 +234,7 @@ def list_providers():
             {"name": "opencode", "models": []},
         ],
         "default": {
-            "provider": "openai",
-            "model": "gpt-4o",
+            "provider": saved.get("ai.default_provider", "openai"),
+            "model": saved.get("ai.default_model", "gpt-4o"),
         },
     }
