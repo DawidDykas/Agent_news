@@ -29,3 +29,6 @@ docs/autoapi/
 
 # Frontend dependencies
 node_modules/
+
+# Local OpenCode workspace files
+.opencode/
