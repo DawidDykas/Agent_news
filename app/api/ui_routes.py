@@ -102,8 +102,14 @@ async def save_settings(request: Request, db: Session = Depends(get_db)):
     }
     recipient = str(form.get("report_recipient") or "").strip()
     values = {
-        "ai.default_provider": str(form.get("default_provider") or "openai"),
-        "ai.default_model": str(form.get("default_model") or "gpt-4o"),
+        "ai.default_provider": str(
+            form.get("default_provider")
+            or saved_settings.get("ai.default_provider", app_settings.ai.default_provider)
+        ),
+        "ai.default_model": str(
+            form.get("default_model")
+            or saved_settings.get("ai.default_model", app_settings.ai.default_model)
+        ),
         "ai.opencode_base_url": OPENCODE_BASE_URL,
         "ai.summary_language": str(
             form.get("model_language")
@@ -121,14 +127,31 @@ async def save_settings(request: Request, db: Session = Depends(get_db)):
         "summary.schedule.enabled": "true" if form.get("summary_schedule_enabled") else "false",
         "summary.schedule.period": str(form.get("summary_schedule_period") or "24h"),
         "summary.schedule.interval_minutes": str(form.get("summary_schedule_interval_minutes") or 1440),
+        "scraper.default_fetch_interval_minutes": str(
+            form.get("fetch_interval_minutes") or saved_settings.get(
+                "scraper.default_fetch_interval_minutes",
+                app_settings.scraper.default_fetch_interval_minutes,
+            )
+        ),
+        "scraper.user_agent": str(
+            form.get("user_agent") or saved_settings.get(
+                "scraper.user_agent", app_settings.scraper.user_agent,
+            )
+        ).strip(),
     }
     if values["ai.summary_language"] not in {"en", "pl", "zh"}:
         raise HTTPException(status_code=422, detail="Nieobsługiwany język")
 
     from app.ai.providers import provider_is_configured
 
-    if values["ai.default_provider"] in {"openai", "anthropic", "opencode"} and not (
-        provider_is_configured(values["ai.default_provider"], app_settings)
+    provider_changed = values["ai.default_provider"] != saved_settings.get(
+        "ai.default_provider", app_settings.ai.default_provider,
+    )
+    model_changed = values["ai.default_model"] != saved_settings.get(
+        "ai.default_model", app_settings.ai.default_model,
+    )
+    if (provider_changed or model_changed) and not provider_is_configured(
+        values["ai.default_provider"], app_settings,
     ):
         raise HTTPException(
             status_code=422,
@@ -137,6 +160,18 @@ async def save_settings(request: Request, db: Session = Depends(get_db)):
                 "skonfiguruj zmienną środowiskową i zapisz ponownie"
             ),
         )
+    try:
+        fetch_interval = int(values["scraper.default_fetch_interval_minutes"])
+    except ValueError:
+        raise HTTPException(status_code=422, detail="Interwał pobierania musi być liczbą") from None
+    if not 1 <= fetch_interval <= 10080:
+        raise HTTPException(
+            status_code=422, detail="Interwał pobierania musi mieścić się w 1-10080 minut",
+        )
+    values["scraper.default_fetch_interval_minutes"] = str(fetch_interval)
+    if not values["scraper.user_agent"]:
+        raise HTTPException(status_code=422, detail="User-Agent nie może być pusty")
+
     summary_interval = int(values["summary.schedule.interval_minutes"])
     if summary_interval < 15:
         raise HTTPException(status_code=422, detail="Interwał podsumowań musi wynosić co najmniej 15 minut")
@@ -583,9 +618,12 @@ async def sources_partial(
     """
     if action == "create":
         categories = db.execute(select(Category).where(Category.is_active)).scalars().all()
+        from app.services.scraper_settings import get_scraper_defaults
+
         return _render_template("partials/modals.html", request, {
             "action": "create",
-            "categories": [_serialize_category(c) for c in categories]
+            "categories": [_serialize_category(c) for c in categories],
+            "scraper_defaults": get_scraper_defaults(db),
         })
 
     if action == "edit" and id:
@@ -1259,6 +1297,9 @@ async def settings_page(request: Request, db: Session = Depends(get_db)):
     }.items():
         saved.setdefault(key, value)
     schedule = db.execute(select(ReportSchedule).limit(1)).scalar_one_or_none()
+    from app.services.scraper_settings import get_scraper_defaults
+
+    scraper_defaults = get_scraper_defaults(db)
     # Render template manually to avoid Jinja2 cache issues with unhashable context
     template = templates.get_template("settings.html")
     html = template.render(
@@ -1267,6 +1308,7 @@ async def settings_page(request: Request, db: Session = Depends(get_db)):
         saved=saved,
         schedule=schedule,
         opencode_base_url=OPENCODE_BASE_URL,
+        scraper_defaults=scraper_defaults,
         lang=_get_ui_language(request, db),
     )
     return HTMLResponse(content=html)

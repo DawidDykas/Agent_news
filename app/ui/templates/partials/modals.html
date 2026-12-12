@@ -94,7 +94,7 @@
                         name="fetch_interval_minutes" 
                         min="1" 
                         max="10080"
-                        value="{{ source.fetch_interval_minutes if action == 'edit' else 60 }}"
+                        value="{{ source.fetch_interval_minutes if action == 'edit' else (scraper_defaults.fetch_interval_minutes if scraper_defaults else 60) }}"
                         class="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500">
                 </div>
             </div>

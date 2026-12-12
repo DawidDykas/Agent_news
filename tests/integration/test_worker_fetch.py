@@ -5,11 +5,13 @@ import asyncio
 import pytest
 from sqlalchemy import func, select
 
-from app.db.models import Article
+from app.db.models import AppSetting, Article
 from app.scrapers import ScrapedArticle
 from app.workers.tasks import ai as ai_tasks
 from app.workers.tasks import fetch as fetch_tasks
 from tests.integration.worker_test_support import article_url, now
+
+SCRAPER_KWARGS: list[dict] = []
 
 
 class TestStoreArticle:
@@ -60,6 +62,7 @@ class TestFetchQueueing:
         class FakeScraper:
             def __init__(self, **kwargs) -> None:
                 self.kwargs = kwargs
+                SCRAPER_KWARGS.append(kwargs)
 
             async def fetch(self, source_id, url, **kwargs):
                 return [
@@ -82,6 +85,10 @@ class TestFetchQueueing:
         monkeypatch.setattr(fetch_tasks, "SessionLocal", session_factory)
         monkeypatch.setattr(ai_tasks, "process_article", FakeTask())
 
+        session.add(AppSetting(key="scraper.user_agent", value="AgentNews-settings/9.9"))
+        session.commit()
+        SCRAPER_KWARGS.clear()
+
         result = asyncio.run(fetch_tasks._fetch_source_async(str(source.id)))
 
         assert result["status"] == "success"
@@ -89,6 +96,7 @@ class TestFetchQueueing:
         assert result["articles_new"] == 1
         assert result["articles_queued"] == 1
         assert len(queued) == 1
+        assert SCRAPER_KWARGS[-1]["user_agent"] == "AgentNews-settings/9.9"
 
         created = session.execute(
             select(Article).where(
@@ -104,6 +112,7 @@ class TestFetchQueueing:
         class FakeScraper:
             def __init__(self, **kwargs) -> None:
                 self.kwargs = kwargs
+                SCRAPER_KWARGS.append(kwargs)
 
             async def fetch(self, source_id, url, **kwargs):
                 raise RuntimeError("boom")

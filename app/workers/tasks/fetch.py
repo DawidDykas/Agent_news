@@ -14,6 +14,7 @@ from app.db.repositories.alert import AlertRepository
 from app.db.repositories.source import SourceRepository
 from app.db.session import SessionLocal
 from app.scrapers import ScrapedArticle, ScraperRegistry
+from app.services.scraper_settings import get_scraper_defaults
 from app.workers.celery_app import celery_app
 
 logger = logging.getLogger(__name__)
@@ -72,7 +73,7 @@ async def _fetch_source_async(source_id: str, force: bool = False) -> dict[str, 
 
         scraper = scraper_cls(
             timeout=settings.scraper.request_timeout,
-            user_agent=settings.scraper.user_agent,
+            user_agent=get_scraper_defaults(db).user_agent,
         )
 
         if source.selectors and source.source_type.value == "html":
@@ -277,10 +278,9 @@ async def _test_source_async(source_id: str) -> dict[str, Any]:
         if not scraper_cls:
             return {"success": False, "error": f"No scraper for type: {source.source_type.value}"}
 
-        settings = get_settings()
         scraper = scraper_cls(
             timeout=10,
-            user_agent=settings.scraper.user_agent,
+            user_agent=get_scraper_defaults(db).user_agent,
         )
 
         if source.selectors and source.source_type.value == "html":

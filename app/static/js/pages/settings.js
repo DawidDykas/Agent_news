@@ -69,6 +69,8 @@ const bootstrap = JSON.parse(document.getElementById('settings-bootstrap')?.text
                 report_interval_minutes: document.getElementById('report-interval-settings').value,
                 summary_schedule_period: document.getElementById('summary-schedule-period').value,
                 summary_schedule_interval_minutes: document.getElementById('summary-schedule-interval').value,
+                fetch_interval_minutes: document.getElementById('fetch-interval-minutes').value,
+                user_agent: document.getElementById('scraper-user-agent').value,
             });
             if (document.getElementById('summary-schedule-enabled').checked) {
                 data.set('summary_schedule_enabled', 'true');
