@@ -169,6 +169,21 @@ The API container applies Alembic migrations before starting. Workers and Beat
 wait for the API health check, so they do not start against an uninitialized
 service.
 
+### Create the operator account
+
+The UI and the REST API require a signed-in session. Create the account once,
+after the first start:
+
+```bash
+docker compose exec api python -m app.cli create-admin --username admin
+```
+
+The command prompts for the password twice and enforces a 12-character
+minimum. It refuses a duplicate username (case-insensitively) and returns exit
+code `1` for a duplicate and `2` for a weak password, so it is safe to run from
+a script with `--password-stdin`. The first account also adopts the preference
+rows stored under the pre-auth `anonymous` identifier.
+
 ### URLs
 
 | Service | URL |
@@ -252,7 +267,10 @@ Common settings:
 | --- | --- |
 | `APP_NAME` | Application name shown in the UI and API |
 | `DEBUG` | Enable or disable debug mode |
-| `SECRET_KEY` | Application secret; use a strong local value |
+| `SECURITY__SECRET_KEY` | Signing key for the session cookie; **required** outside local dev |
+| `SECURITY__SESSION_TTL_DAYS` | Session lifetime in days (default `7`) |
+| `SECURITY__COOKIE_SECURE` | Set `true` when the app is served over HTTPS |
+| `SECURITY__MAX_FAILED_LOGINS` / `SECURITY__LOGIN_LOCKOUT_MINUTES` | Login throttle (default 5 attempts / 5 minutes) |
 | `AI__SUMMARY_LANGUAGE` | Summary language (`en`, `pl`, or `zh`) |
 | `AI__TEMPERATURE` | Sampling temperature for AI calls |
 | `AI__DEFAULT_MODEL` | Initial default model |
@@ -271,6 +289,19 @@ Database and Redis connection settings are also environment-driven; see
 `.env.example` for the complete list. The Compose defaults are intended for
 local development only and must be replaced for any shared or production
 deployment.
+
+## Authentication
+
+`/login` issues an HttpOnly, SameSite=Lax session cookie signed with
+`SECURITY__SECRET_KEY`; `/logout` expires it. Every page redirects to the login
+form when the session is missing, HTMX partials receive `HX-Redirect`, and
+`/api/v1` calls answer `401` with `WWW-Authenticate: Cookie`. Failed sign-ins are
+throttled per username and client IP, and the response never reveals whether an
+account exists.
+
+Rotate `SECURITY__SECRET_KEY` to invalidate every session at once (for example
+after a suspected leak). The shipped default is only meant for local
+experiments: the API logs a warning while it is in use.
 
 ## Web UI
 
