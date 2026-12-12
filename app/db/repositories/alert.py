@@ -104,13 +104,13 @@ class AlertRepository(BaseRepository[Alert]):
     ) -> Alert:
         """Insert an alert unless an identical one is already unresolved.
 
+        A recurring failure must not pile up one row per article, so an
+        identical unresolved alert (same type, severity, message and source)
+        is returned instead of inserting a duplicate.
+
         :param alert_type: Alert category.
         :param severity: Alert severity.
         :param message: Human-readable description.
-        An identical unresolved alert (same type, severity, message and source)
-        is returned instead of inserting a duplicate: a recurring failure must
-        not pile up one row per article.
-
         :param source_id: Optional related source.
         :returns: Persisted or already-open alert.
         :rtype: Alert
