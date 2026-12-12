@@ -25,12 +25,20 @@ async def client():
 @pytest.fixture
 def clean_scraper_settings(db_engine):
     session = sessionmaker(bind=db_engine)()
+    previous = {
+        row.key: row.value
+        for row in session.execute(
+            select(AppSetting).where(AppSetting.key.in_(KEYS)),
+        ).scalars()
+    }
     session.execute(delete(AppSetting).where(AppSetting.key.in_(KEYS)))
     session.commit()
     session.close()
     yield
     session = sessionmaker(bind=db_engine)()
     session.execute(delete(AppSetting).where(AppSetting.key.in_(KEYS)))
+    for key, value in previous.items():
+        session.add(AppSetting(key=key, value=value))
     session.commit()
     session.close()
 
