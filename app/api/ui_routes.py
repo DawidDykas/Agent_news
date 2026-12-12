@@ -985,6 +985,33 @@ async def article_detail_page(
     })
 
 
+@router.post("/categories/seed", response_class=HTMLResponse)
+async def categories_seed(
+    request: Request,
+    db: Session = Depends(get_db),
+):
+    """Seed the default taxonomy and re-render the categories grid.
+
+    :param request: Incoming request.
+    :param db: Request-scoped session.
+    :returns: Refreshed grid with a toast trigger.
+    :rtype: HTMLResponse
+    """
+    created = CategoryService(db).seed_default_categories()
+    response = _render_categories_grid(request, db)
+    response.headers["HX-Trigger"] = json.dumps(
+        {
+            "categoriesUpdated": {
+                "message": translate_text(
+                    "Domyślne kategorie zainicjowane", _get_ui_language(request, db),
+                ),
+                "type": "success",
+            },
+        },
+    )
+    return response
+
+
 @router.post("/articles/{article_id}/process", response_class=HTMLResponse)
 async def article_process(
     article_id: UUID,

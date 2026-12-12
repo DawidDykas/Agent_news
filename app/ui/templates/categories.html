@@ -26,8 +26,9 @@
     <!-- Seed Button -->
     <div class="bg-white rounded-xl border border-gray-200 p-4 shadow-sm">
         <button 
-            hx-post="/api/v1/categories/seed"
-            hx-target="#toast-container"
+            hx-post="/categories/seed"
+            hx-target="#categories-grid"
+            hx-swap="outerHTML"
             class="px-4 py-2 bg-green-600 text-white rounded-lg font-medium hover:bg-green-700 transition-colors flex items-center gap-2"
         >
             <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="2">

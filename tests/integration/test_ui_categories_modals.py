@@ -43,3 +43,17 @@ async def test_edit_modal_does_not_render_none(client, empty_category) -> None:
     assert response.status_code == 200
     assert 'value="None"' not in response.text
     assert ">None<" not in response.text
+
+
+async def test_seed_returns_the_grid_and_a_toast(client, db_engine) -> None:
+    from app.ui.csrf import COOKIE_NAME
+
+    await client.get("/dashboard")
+    headers = {"X-CSRF-Token": client.cookies[COOKIE_NAME]}
+
+    response = await client.post("/categories/seed", headers=headers)
+
+    assert response.status_code == 200
+    assert 'id="categories-grid"' in response.text
+    assert "[{" not in response.text
+    assert "categoriesUpdated" in response.headers["HX-Trigger"]
