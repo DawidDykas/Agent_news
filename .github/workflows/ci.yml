@@ -37,7 +37,7 @@ jobs:
       - name: Install dependencies
         run: pip install -e ".[dev]"
       - name: Compile sources
-        run: python -m compileall -q app scripts main.py
+        run: python -m compileall -q app scripts
       - name: Lint frontend-related modules
         run: >-
           ruff check
