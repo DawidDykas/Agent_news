@@ -2,7 +2,7 @@
 <div id="articles-list" class="bg-white rounded-xl border border-gray-200 shadow-sm overflow-hidden"
     data-offset="{{ pagination.offset }}">
 <div class="overflow-x-auto">
-<table class="w-full min-w-[1000px] table-fixed">
+<table class="w-full min-w-[900px] table-fixed">
     <thead class="bg-gray-50 border-b border-gray-200">
         <tr>
             <th class="w-[4%] px-4 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
@@ -88,7 +88,7 @@
                 </span>
                 {% endif %}
             </td>
-            <td class="px-4 py-3 pr-4 text-right align-top whitespace-nowrap">
+            <td class="py-3 pl-2 pr-3 text-right align-top whitespace-nowrap">
                 <div class="flex items-center justify-end gap-1">
                     <a 
                         href="/articles/{{ article.id }}" 

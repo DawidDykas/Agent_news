@@ -38,6 +38,6 @@ def test_tables_keep_aligned_columns() -> None:
 
     for markup in (articles, sources):
         assert "table-fixed" in markup
-        assert "min-w-[1" in markup
+        assert "min-w-[" in markup
     assert "whitespace-nowrap tabular-nums" in articles
     assert "whitespace-nowrap tabular-nums" in sources
