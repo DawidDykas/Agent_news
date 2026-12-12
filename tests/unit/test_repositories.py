@@ -1,12 +1,43 @@
 import uuid
 from uuid import UUID
 
+from app.db.models.category import Category
 from app.db.models.source import SourceStatus, SourceType
+from app.db.repositories.preference import UserPreferenceRepository
 from app.db.repositories.source import SourceRepository
 
 
 def unique_url(base: str) -> str:
     return f"{base}?test={uuid.uuid4().hex[:8]}"
+
+
+class TestUserPreferenceRepository:
+    def test_count_by_user(self, db_session) -> None:
+        repo = UserPreferenceRepository(db_session)
+        user_id = f"prefs-{uuid.uuid4().hex[:8]}"
+        for _ in range(2):
+            category = Category(name=f"Pref {uuid.uuid4().hex[:8]}")
+            db_session.add(category)
+            db_session.flush()
+            repo.create(user_id=user_id, category_id=category.id, weight=1.0)
+
+        assert repo.count_by_user(user_id) == 2
+        assert repo.count_by_user(f"other-{user_id}") == 0
+
+    def test_paginate_by_user(self, db_session) -> None:
+        repo = UserPreferenceRepository(db_session)
+        user_id = f"prefs-{uuid.uuid4().hex[:8]}"
+        weights = [0.5, 2.5, 1.0]
+        for weight in weights:
+            category = Category(name=f"Pref {uuid.uuid4().hex[:8]}")
+            db_session.add(category)
+            db_session.flush()
+            repo.create(user_id=user_id, category_id=category.id, weight=weight)
+
+        items, total = repo.paginate_by_user(user_id, offset=0, limit=2)
+
+        assert total == 3
+        assert [item.weight for item in items] == [2.5, 1.0]
 
 
 class TestSourceRepository:

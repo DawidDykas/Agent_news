@@ -2,7 +2,7 @@
 
 from uuid import UUID
 
-from sqlalchemy import select
+from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
 from app.db.models.summary import UserPreference
@@ -69,8 +69,6 @@ class UserPreferenceRepository(BaseRepository[UserPreference]):
         :returns: Tuple ``(items, total)``.
         :rtype: tuple[list[UserPreference], int]
         """
-        from sqlalchemy import func
-
         stmt = select(UserPreference).where(UserPreference.user_id == user_id)
         order_col = getattr(UserPreference, order_by, UserPreference.weight)
         stmt = stmt.order_by(order_col.desc())
