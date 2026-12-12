@@ -86,3 +86,22 @@ async def test_provider_save_message_uses_ui_language(
 
     assert response.status_code == HTTP_OK
     assert response.json()["message"] == expected
+
+
+@pytest.mark.parametrize(
+    "language,expected",
+    [
+        ("en", "Categories - Agent News"),
+        ("pl", "Kategorie - Agent News"),
+        ("zh", "分类 - Agent News"),
+    ],
+)
+async def test_page_title_follows_the_ui_language(
+    client: AsyncClient, language: str, expected: str,
+) -> None:
+    """Every page title is translated, not hardcoded in Polish."""
+    response = await client.get(
+        "/categories", cookies={"agent-news-language": language},
+    )
+
+    assert f"<title>{expected}</title>" in response.text
