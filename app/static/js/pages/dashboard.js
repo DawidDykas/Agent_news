@@ -1,4 +1,4 @@
-import { html, rawHtml, safeColor } from '../core/dom.js';
+import { escapeHtml, html, rawHtml, safeColor } from '../core/dom.js';
 import { t, uiLocale } from '../core/i18n.js';
 
     // Load dashboard data on page load and after HTMX navigation
@@ -29,6 +29,25 @@ import { t, uiLocale } from '../core/i18n.js';
         document.getElementById('stat-active-sources').textContent = data.active_sources ?? 0;
         document.getElementById('stat-articles-24h').textContent = data.articles_24h ?? 0;
         document.getElementById('stat-ai-tokens').textContent = formatNumber(data.ai_tokens ?? 0);
+    }
+
+    function sentimentBadge(sentiment) {
+        // The html tag escapes interpolations, so the badge markup has to be
+        // returned as rawHtml or it renders as literal text.
+        if (!sentiment) return '';
+        const palette = sentiment === 'positive'
+            ? 'bg-green-100 text-green-700'
+            : sentiment === 'negative'
+                ? 'bg-red-100 text-red-700'
+                : 'bg-gray-100 text-gray-700';
+        const label = sentiment === 'positive'
+            ? t("Pozytywny")
+            : sentiment === 'negative'
+                ? t("Negatywny")
+                : t("Neutralny");
+        return rawHtml(
+            `<span class="px-2 py-1 text-xs rounded-full ${palette}">${escapeHtml(label)}</span>`,
+        );
     }
 
     function formatNumber(num) {
@@ -116,10 +135,7 @@ import { t, uiLocale } from '../core/i18n.js';
                                 <span>${new Date(article.published_at || article.fetched_at).toLocaleDateString(uiLocale())}</span>
                             </p>
                         </div>
-                        ${article.sentiment ? `
-                        <span class="px-2 py-1 text-xs rounded-full ${article.sentiment === 'positive' ? 'bg-green-100 text-green-700' : article.sentiment === 'negative' ? 'bg-red-100 text-red-700' : 'bg-gray-100 text-gray-700'}">
-                            ${article.sentiment === 'positive' ? t("Pozytywny") : article.sentiment === 'negative' ? t("Negatywny") : t("Neutralny")}
-                        </span>` : ''}
+                        ${sentimentBadge(article.sentiment)}
                     </div>
                 </a>
             `).join('');
