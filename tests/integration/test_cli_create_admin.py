@@ -77,11 +77,19 @@ def test_main_reports_exit_codes(factory, monkeypatch, capsys) -> None:
 def test_first_admin_inherits_the_anonymous_preferences(factory, db_engine) -> None:
     from datetime import UTC, datetime
 
+    from sqlalchemy import text
+
     from app.db.models import Category
     from app.db.models.summary import UserPreference
-    from sqlalchemy import func, select
 
     session = factory()
+    # Snapshot the shared rows so the suite cannot eat the operator's own data.
+    snapshot = [
+        (str(row.id), row.category_id, row.weight, row.created_at)
+        for row in session.query(UserPreference)
+        .filter(UserPreference.user_id == "anonymous")
+        .all()
+    ]
     session.query(UserPreference).filter(UserPreference.user_id == "anonymous").delete()
     category = Category(name=f"Adopt {uuid.uuid4().hex[:6]}", keywords=["x"])
     session.add(category)
@@ -99,17 +107,34 @@ def test_first_admin_inherits_the_anonymous_preferences(factory, db_engine) -> N
     category_id = str(category.id)
     session.close()
 
-    name = f"cli-{uuid.uuid4().hex[:6]}"
-    user_id = create_admin(name, "a-long-enough-password", session_factory=factory)
+    try:
+        name = f"cli-{uuid.uuid4().hex[:6]}"
+        user_id = create_admin(name, "a-long-enough-password", session_factory=factory)
 
-    session = factory()
-    owners = set(
-        session.execute(
-            select(UserPreference.user_id).where(UserPreference.category_id == category_id),
-        ).scalars(),
-    )
-    assert owners == {user_id}
-    session.execute(UserPreference.__table__.delete().where(UserPreference.category_id == category_id))
-    session.execute(__import__("sqlalchemy").text("delete from categories where id = :i"), {"i": category_id})
-    session.commit()
-    session.close()
+        session = factory()
+        owners = {
+            str(owner)
+            for owner in session.query(UserPreference.user_id)
+            .filter(UserPreference.category_id == category_id)
+            .all()
+            for owner in owner
+        }
+        assert owners == {user_id}
+        session.close()
+    finally:
+        session = factory()
+        session.query(UserPreference).filter(UserPreference.category_id == category_id).delete()
+        session.execute(text("delete from categories where id = :i"), {"i": category_id})
+        for row_id, pref_category, weight, created in snapshot:
+            session.add(
+                UserPreference(
+                    id=row_id,
+                    user_id="anonymous",
+                    category_id=pref_category,
+                    weight=weight,
+                    created_at=created,
+                    updated_at=created,
+                ),
+            )
+        session.commit()
+        session.close()
