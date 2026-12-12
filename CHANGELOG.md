@@ -2,6 +2,54 @@
 
 
 
+## v0.1.1 (2026-12-12)
+
+### Chore
+
+* chore: ignore the local .opencode workspace
+
+The two files it holds (viz-skin.json, ocv-debug.log) are machine-local, so a
+git add -A would otherwise publish the debug log. git check-ignore now matches
+both paths and git status no longer lists them. ([`e243f9e`](https://github.com/DawidDykas/Agent_news/commit/e243f9e0b031de5daa40283dd5203cd0b578106c))
+
+### Documentation
+
+* docs: describe the loopback ports and the session-key refusal
+
+README no longer claims the placeholder key only logs a warning, and the
+settings table now points at POSTGRES_BIND_HOST / REDIS_BIND_HOST /
+MAILPIT_BIND_HOST. docs/backend.rst gains the same rule for the API docs. ([`651983d`](https://github.com/DawidDykas/Agent_news/commit/651983dc406d2d6ac895b4a8b8c750cf78c92a18))
+
+### Fix
+
+* fix(compose): publish database, redis and mailpit on loopback only
+
+docker-compose published 5432 (PostgreSQL, agent_news/agent_news), 6379 (Redis,
+no password) and 1025/8025 (Mailpit) on every interface, so a host with a
+public IP exposed the database and the broker.
+
+The four entries now take POSTGRES_BIND_HOST / REDIS_BIND_HOST /
+MAILPIT_BIND_HOST defaulting to 127.0.0.1 (the API keeps API_BIND_HOST=0.0.0.0
+because it authenticates). Measured after recreating the containers with
+ss -ltn: 127.0.0.1:5432, 127.0.0.1:6379, 127.0.0.1:1025, 127.0.0.1:8025, no
+0.0.0.0 rows; row counts unchanged (97 articles / 84 summaries / 2 sources /
+10 categories / 1 preference / 16 settings) and /health/ready still 200. ([`9804e2c`](https://github.com/DawidDykas/Agent_news/commit/9804e2ce1f0e7dabe722ea47109389743bf20412))
+
+* fix(security): refuse to start on a placeholder session key
+
+docker-compose falls back to SECURITY__SECRET_KEY=change-me-in-production, and
+that string was not the value SecuritySettings considered default, so the
+startup check only warned for one of the three shipped placeholders.
+
+PLACEHOLDER_SECRET_KEYS now covers all three (dev default, compose fallback,
+.env.example value) and ensure_usable_secret_key raises
+InsecureSessionKeyError when the key is a placeholder and DEBUG is off; debug
+mode still boots with a warning. Proved both ways: with change-me-in-production
+and DEBUG=false the app aborts in the lifespan with the generate-one hint,
+while the real 64-char key from .env logs in and answers /health/live 200.
+8 new tests. ([`ab809c5`](https://github.com/DawidDykas/Agent_news/commit/ab809c552961dec627eb8df7604038f4c873035a))
+
+
 ## v0.1.0 (2026-12-12)
 
 ### Build
