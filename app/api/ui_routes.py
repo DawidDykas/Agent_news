@@ -6,7 +6,7 @@ from datetime import UTC, datetime, timedelta
 from typing import Optional
 from uuid import UUID
 
-from fastapi import APIRouter, Depends, HTTPException, Query, Request
+from fastapi import APIRouter, Depends, HTTPException, Query, Request, Response
 from fastapi.responses import HTMLResponse, JSONResponse
 from sqlalchemy import func, select
 from sqlalchemy.orm import Session, selectinload
@@ -67,7 +67,7 @@ OPENCODE_BASE_URL = "https://opencode.ai/inference/go/openai/v1"
 
 
 @router.get("/dashboard", response_class=HTMLResponse)
-async def dashboard_page(request: Request, db: Session = Depends(get_db)):
+async def dashboard_page(request: Request, db: Session = Depends(get_db)) -> HTMLResponse:
     """Render the dashboard page.
 
     :param request: Incoming request.
@@ -89,7 +89,7 @@ async def dashboard_page(request: Request, db: Session = Depends(get_db)):
 
 
 @router.get("/summaries", response_class=HTMLResponse)
-async def summaries_page(request: Request, db: Session = Depends(get_db)):
+async def summaries_page(request: Request, db: Session = Depends(get_db)) -> HTMLResponse:
     """Render category summaries grouped by period.
 
     :param request: Incoming request.
@@ -115,7 +115,7 @@ async def summaries_page(request: Request, db: Session = Depends(get_db)):
 
 
 @router.post("/settings/form", response_class=JSONResponse)
-async def save_settings(request: Request, db: Session = Depends(get_db)):
+async def save_settings(request: Request, db: Session = Depends(get_db)) -> JSONResponse:
     """Persist settings submitted from the settings form.
 
     :param request: Form request.
@@ -278,7 +278,7 @@ async def save_settings(request: Request, db: Session = Depends(get_db)):
 
 
 @router.post("/settings/provider", response_class=JSONResponse)
-async def save_provider_settings(request: Request, db: Session = Depends(get_db)):
+async def save_provider_settings(request: Request, db: Session = Depends(get_db)) -> JSONResponse:
     """Persist provider, model and summary language.
 
     :param request: Form request.
@@ -352,7 +352,7 @@ async def save_provider_settings(request: Request, db: Session = Depends(get_db)
 
 
 @router.post("/settings/language", response_class=JSONResponse)
-async def save_language(request: Request, db: Session = Depends(get_db)):
+async def save_language(request: Request, db: Session = Depends(get_db)) -> JSONResponse:
     """Persist the UI language from the language cookie.
 
     :param request: Incoming request carrying the cookie.
@@ -374,7 +374,7 @@ async def save_language(request: Request, db: Session = Depends(get_db)):
 
 
 @router.get("/dashboard/partial", response_class=HTMLResponse)
-async def dashboard_partial(request: Request, db: Session = Depends(get_db)):
+async def dashboard_partial(request: Request, db: Session = Depends(get_db)) -> HTMLResponse:
     """Render the dashboard statistics partial.
 
     :param request: Incoming request.
@@ -429,7 +429,7 @@ async def alerts_page(
     limit: int = Query(20, ge=1, le=100),
     offset: int = Query(0, ge=0),
     db: Session = Depends(get_db),
-):
+) -> HTMLResponse:
     """Render the alerts management page.
 
     :param request: Incoming request.
@@ -463,7 +463,7 @@ async def alerts_partial(
     limit: int = Query(20, ge=1, le=100),
     offset: int = Query(0, ge=0),
     db: Session = Depends(get_db),
-):
+) -> HTMLResponse:
     """Render the alert table for HTMX swaps.
 
     :param request: Incoming request.
@@ -494,7 +494,7 @@ async def resolve_alert_ui(
     alert_id: UUID,
     request: Request,
     db: Session = Depends(get_db),
-):
+) -> HTMLResponse:
     """Resolve an alert and return the refreshed table.
 
     :param alert_id: Alert identifier.
@@ -593,7 +593,7 @@ async def _render_sources_list(
 
 
 @router.get("/sources", response_class=HTMLResponse)
-async def sources_page(request: Request, db: Session = Depends(get_db)):
+async def sources_page(request: Request, db: Session = Depends(get_db)) -> HTMLResponse:
     """Render the sources management page.
 
     :param request: Incoming request.
@@ -624,7 +624,7 @@ async def sources_partial(
     status: Optional[str] = None,
     action: Optional[str] = None,
     id: Optional[str] = None
-):
+) -> Response:
     """Render source table, modal or toggle actions for HTMX requests.
 
     :param request: Incoming request.
@@ -693,7 +693,7 @@ async def sources_partial_delete(
     source_type: Optional[str] = None,
     status: Optional[str] = None,
     id: Optional[str] = None,
-):
+) -> HTMLResponse:
     """Delete a source and re-render the sources table.
 
     :param request: Incoming request.
@@ -783,7 +783,7 @@ def _handle_form_error(event: str, db: Session, exc: Exception) -> HTMLResponse:
 
 
 @router.post("/sources/form", response_class=HTMLResponse)
-async def sources_form(request: Request, db: Session = Depends(get_db)):
+async def sources_form(request: Request, db: Session = Depends(get_db)) -> HTMLResponse:
     """Create or update a source from form data.
 
     :param request: Form request.
@@ -817,7 +817,7 @@ async def sources_form(request: Request, db: Session = Depends(get_db)):
 
 
 @router.post("/sources/test", response_class=HTMLResponse)
-async def sources_test(request: Request, db: Session = Depends(get_db)):
+async def sources_test(request: Request, db: Session = Depends(get_db)) -> HTMLResponse:
     """Probe a source URL submitted from the UI.
 
     :param request: Form request.
@@ -843,7 +843,7 @@ async def sources_test(request: Request, db: Session = Depends(get_db)):
 
 
 @router.post("/categories/form", response_class=HTMLResponse)
-async def categories_form(request: Request, db: Session = Depends(get_db)):
+async def categories_form(request: Request, db: Session = Depends(get_db)) -> HTMLResponse:
     """Create or update a category from form data.
 
     :param request: Form request.
@@ -883,7 +883,7 @@ async def preferences_form(
     request: Request,
     db: Session = Depends(get_db),
     user_id: str = Depends(get_current_user_id),
-):
+) -> HTMLResponse:
     """Create a category preference for the current user.
 
     :param request: Form request.
@@ -907,7 +907,7 @@ async def preferences_form(
 
 
 @router.get("/articles", response_class=HTMLResponse)
-async def articles_page(request: Request, db: Session = Depends(get_db)):
+async def articles_page(request: Request, db: Session = Depends(get_db)) -> HTMLResponse:
     """Render the articles management page.
 
     :param request: Incoming request.
@@ -934,7 +934,7 @@ async def articles_partial(
     category: Optional[str] = None,
     date_filter: Optional[str] = None,
     action: Optional[str] = None
-):
+) -> Response:
     """Render the articles table or queue batch AI processing.
 
     :param request: Incoming request.
@@ -973,7 +973,7 @@ async def articles_partial(
 async def articles_partial_delete(
     db: Session = Depends(get_db),
     id: UUID = Query(...),
-):
+) -> HTMLResponse:
     """Delete an article and return an empty fragment.
 
     :param db: Request-scoped session.
@@ -990,7 +990,7 @@ async def articles_partial_delete(
 @router.get("/articles/{article_id}", response_class=HTMLResponse)
 async def article_detail_page(
     article_id: UUID, request: Request, db: Session = Depends(get_db)
-):
+) -> HTMLResponse:
     """Render one article's detail page.
 
     :param article_id: Article identifier.
@@ -1012,7 +1012,7 @@ async def article_detail_page(
 async def categories_seed(
     request: Request,
     db: Session = Depends(get_db),
-):
+) -> HTMLResponse:
     """Seed the default taxonomy and re-render the categories grid.
 
     :param request: Incoming request.
@@ -1042,7 +1042,7 @@ async def article_process(
     article_id: UUID,
     request: Request,
     db: Session = Depends(get_db),
-):
+) -> HTMLResponse:
     """Queue AI processing for one article and return a polling fragment.
 
     :param article_id: Article identifier.
@@ -1070,7 +1070,7 @@ async def article_summary(
     article_id: UUID,
     request: Request,
     db: Session = Depends(get_db),
-):
+) -> HTMLResponse:
     """Render an article summary, or keep polling while it is generated.
 
     :param article_id: Article identifier.
@@ -1110,7 +1110,7 @@ def _render_categories_grid(request: Request, db: Session) -> HTMLResponse:
 
 
 @router.get("/categories", response_class=HTMLResponse)
-async def categories_page(request: Request, db: Session = Depends(get_db)):
+async def categories_page(request: Request, db: Session = Depends(get_db)) -> HTMLResponse:
     """Render the categories management page.
 
     :param request: Incoming request.
@@ -1130,7 +1130,7 @@ async def categories_partial(
     db: Session = Depends(get_db),
     action: Optional[str] = None,
     id: Optional[str] = None
-):
+) -> HTMLResponse:
     """Render category modals, toggle activity or the grid.
 
     :param request: Incoming request.
@@ -1167,7 +1167,7 @@ async def categories_partial_delete(
     request: Request,
     db: Session = Depends(get_db),
     id: Optional[str] = None,
-):
+) -> HTMLResponse:
     """Delete a category and re-render the categories grid.
 
     :param request: Incoming request.
@@ -1204,7 +1204,7 @@ async def preferences_partial_delete(
     db: Session = Depends(get_db),
     user_id: str = Depends(get_current_user_id),
     id: Optional[str] = None,
-):
+) -> HTMLResponse:
     """Delete a preference and re-render the preferences grid.
 
     :param request: Incoming request.
@@ -1224,7 +1224,7 @@ async def preferences_page(
     request: Request,
     db: Session = Depends(get_db),
     user_id: str = Depends(get_current_user_id)
-):
+) -> HTMLResponse:
     """Render the preferences management page.
 
     :param request: Incoming request.
@@ -1245,7 +1245,7 @@ async def preferences_partial(
     db: Session = Depends(get_db),
     user_id: str = Depends(get_current_user_id),
     action: Optional[str] = None
-):
+) -> HTMLResponse:
     """Render the preference creation modal or the preferences grid.
 
     :param request: Incoming request.
@@ -1270,7 +1270,7 @@ async def feed_page(
     request: Request,
     db: Session = Depends(get_db),
     user_id: str = Depends(get_current_user_id)
-):
+) -> HTMLResponse:
     """Render the personalized feed page.
 
     :param request: Incoming request.
@@ -1301,7 +1301,7 @@ async def feed_partial(
     offset: int = Query(0, ge=0),
     category: Optional[str] = None,
     refresh: bool = False
-):
+) -> HTMLResponse:
     """Render one page of feed articles.
 
     :param request: Incoming request.
@@ -1328,7 +1328,7 @@ async def feed_partial(
 
 
 @router.get("/settings", response_class=HTMLResponse)
-async def settings_page(request: Request, db: Session = Depends(get_db)):
+async def settings_page(request: Request, db: Session = Depends(get_db)) -> HTMLResponse:
     """Render the settings page with environment and database values.
 
     :param request: Incoming request.
@@ -1395,7 +1395,7 @@ async def get_sources_list(
     search: Optional[str] = None,
     source_type: Optional[SourceType] = None,
     status: Optional[SourceStatus] = None
-):
+) -> tuple[list[Source], int]:
     """Return one page of sources for the UI.
 
     :param db: Request-scoped session.
@@ -1424,7 +1424,7 @@ async def get_articles_list(
     search: Optional[str] = None,
     category: Optional[str] = None,
     date_filter: Optional[str] = None
-):
+) -> tuple[list[Article], int]:
     """Return one page of articles with UI filters.
 
     :param db: Request-scoped session.
@@ -1567,7 +1567,7 @@ def _serialize_preference(pref: UserPreference) -> dict:
     }
 
 
-async def get_user_preferences(db: Session, user_id: str):
+async def get_user_preferences(db: Session, user_id: str) -> list[dict]:
     """Return serialized preferences for one user.
 
     :param db: Request-scoped session.
