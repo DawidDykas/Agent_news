@@ -21,6 +21,9 @@ server.log
 .ruff_cache/
 .coverage
 
+# Local database backups
+backups/
+
 # Generated Sphinx API documentation
 docs/autoapi/
 
