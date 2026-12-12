@@ -80,7 +80,14 @@ class ArticleService:
             except ValueError:
                 category_id = None
 
-        stmt = self._build_feed_stmt(preferred_category_ids, category_id, apply_preferences=True)
+        # An explicit category selection wins over the preference filter: the
+        # feed dropdown offers every category, so intersecting it with the
+        # preferences made every non-preferred choice render an empty list.
+        stmt = self._build_feed_stmt(
+            preferred_category_ids,
+            category_id,
+            apply_preferences=category_id is None,
+        )
         total = self.session.execute(select(func.count()).select_from(stmt.subquery())).scalar_one()
 
         if total == 0 and preferred_category_ids and category_id is None:
