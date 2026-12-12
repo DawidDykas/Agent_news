@@ -15,7 +15,7 @@
         </a>
         {% endif %}
       </div>
-      <button hx-post="/api/v1/ai/test-process/{{ article.id }}" hx-target="#processing-result"
+      <button hx-post="/articles/{{ article.id }}/process" hx-target="#processing-result"
               class="h-fit px-4 py-2 bg-purple-600 text-white rounded-lg hover:bg-purple-700">
         {{ t('Przetwórz teraz') }}
       </button>

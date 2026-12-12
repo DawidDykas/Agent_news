@@ -3,8 +3,6 @@
 from uuid import UUID
 
 from fastapi import APIRouter, Depends, HTTPException, Query, status
-from fastapi.responses import HTMLResponse
-from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from app.api.deps import get_db
@@ -54,55 +52,6 @@ def trigger_article_processing(
         status="queued",
         message="Article processing queued",
     )
-
-
-@router.post("/test-process/{article_id}", response_class=HTMLResponse)
-def test_article_processing(article_id: UUID):
-    """Run article processing synchronously and return rendered summary HTML.
-
-    :param article_id: Article identifier.
-    :returns: HTML fragment with the summary and key points.
-    :rtype: HTMLResponse
-    :raises HTTPException: If the article is missing or processing fails.
-    """
-    from app.workers.tasks.ai import _process_article_async
-    from app.db.models import Article, Summary
-    from app.db.session import SessionLocal
-    from html import escape
-    import asyncio
-
-    try:
-        asyncio.run(_process_article_async(str(article_id), force=True))
-    except ValueError as exc:
-        raise HTTPException(
-            status_code=status.HTTP_422_UNPROCESSABLE_ENTITY,
-            detail=str(exc),
-        ) from exc
-
-    db = SessionLocal()
-    try:
-        article = db.get(Article, article_id)
-        summary = db.execute(
-            select(Summary)
-            .where(Summary.article_id == str(article_id))
-            .order_by(Summary.created_at.desc()),
-        ).scalars().first()
-        if article is None or summary is None:
-            raise HTTPException(status_code=404, detail="Nie znaleziono wygenerowanego streszczenia")
-
-        summary_text = escape(summary.summary_text).replace("\n", "<br>")
-        key_points = "".join(
-            f"<li>{escape(point)}</li>" for point in (summary.key_points or [])
-        )
-        return HTMLResponse(
-            content=(
-                '<h2 class="font-semibold text-lg">Podsumowanie</h2>'
-                f'<p class="mt-2 text-gray-700 whitespace-pre-wrap">{summary_text}</p>'
-                f'<ul class="mt-3 list-disc list-inside text-gray-600">{key_points}</ul>'
-            ),
-        )
-    finally:
-        db.close()
 
 
 @router.post("/category-summaries")

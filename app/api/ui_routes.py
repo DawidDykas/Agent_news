@@ -892,6 +892,64 @@ async def article_detail_page(
     })
 
 
+@router.post("/articles/{article_id}/process", response_class=HTMLResponse)
+async def article_process(
+    article_id: UUID,
+    request: Request,
+    db: Session = Depends(get_db),
+):
+    """Queue AI processing for one article and return a polling fragment.
+
+    :param article_id: Article identifier.
+    :param request: Incoming request.
+    :param db: Request-scoped session.
+    :returns: Polling fragment that reloads itself until the summary exists.
+    :rtype: HTMLResponse
+    :raises HTTPException: If the article does not exist.
+    """
+    article = db.execute(select(Article).where(Article.id == article_id)).scalar_one_or_none()
+    if not article:
+        raise HTTPException(status_code=404, detail="Article not found")
+
+    from app.workers.tasks.ai import process_article
+
+    process_article.delay(str(article.id), force=True)
+    return _render_template("partials/article_summary.html", request, {
+        "article": _serialize_article(article),
+        "key_points": [],
+    })
+
+
+@router.get("/articles/{article_id}/summary", response_class=HTMLResponse)
+async def article_summary(
+    article_id: UUID,
+    request: Request,
+    db: Session = Depends(get_db),
+):
+    """Render an article summary, or keep polling while it is generated.
+
+    :param article_id: Article identifier.
+    :param request: Incoming request.
+    :param db: Request-scoped session.
+    :returns: Summary fragment or a polling placeholder.
+    :rtype: HTMLResponse
+    :raises HTTPException: If the article does not exist.
+    """
+    article = db.execute(select(Article).where(Article.id == article_id)).scalar_one_or_none()
+    if not article:
+        raise HTTPException(status_code=404, detail="Article not found")
+
+    summary = db.execute(
+        select(Summary)
+        .where(Summary.article_id == str(article.id))
+        .order_by(Summary.created_at.desc()),
+    ).scalars().first()
+    return _render_template("partials/article_summary.html", request, {
+        "article": _serialize_article(article),
+        "key_points": (summary.key_points if summary else []) or [],
+    })
+
+
 def _render_categories_grid(request: Request, db: Session) -> HTMLResponse:
     """Render the categories grid partial.
 

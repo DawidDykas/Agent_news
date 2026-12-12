@@ -1,0 +1,14 @@
+{% if article.summary %}
+<h2 class="font-semibold text-lg">{{ t('Podsumowanie') }}</h2>
+<p class="mt-2 text-gray-700 whitespace-pre-wrap">{{ article.summary }}</p>
+{% if key_points %}
+<ul class="mt-3 list-disc list-inside text-gray-600">
+    {% for point in key_points %}<li>{{ point }}</li>{% endfor %}
+</ul>
+{% endif %}
+{% else %}
+<div hx-get="/articles/{{ article.id }}/summary" hx-trigger="load delay:2s" hx-swap="outerHTML"
+     class="text-gray-500">
+    {{ t('Przetwarzanie w kolejce…') }}
+</div>
+{% endif %}
