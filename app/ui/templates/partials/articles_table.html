@@ -136,7 +136,6 @@
             hx-get="/articles/partial?limit={{ pagination.limit }}&offset={{ [0, pagination.offset - pagination.limit]|max }}&search={{ search }}&category={{ category }}&date_filter={{ date_filter }}"
             hx-target="#articles-list"
             hx-swap="outerHTML"
-            hx-push-url="true"
             class="px-3 py-1.5 text-sm border border-gray-300 rounded-lg text-gray-700 hover:bg-gray-50 disabled:opacity-50 disabled:cursor-not-allowed"
             {% if pagination.offset == 0 %}disabled{% endif %}>
             {{ t('Poprzednie') }}
@@ -145,7 +144,6 @@
             hx-get="/articles/partial?limit={{ pagination.limit }}&offset={{ pagination.offset + pagination.limit }}&search={{ search }}&category={{ category }}&date_filter={{ date_filter }}"
             hx-target="#articles-list"
             hx-swap="outerHTML"
-            hx-push-url="true"
             class="px-3 py-1.5 text-sm border border-gray-300 rounded-lg text-gray-700 hover:bg-gray-50 disabled:opacity-50 disabled:cursor-not-allowed"
             {% if pagination.offset + pagination.limit >= pagination.total %}disabled{% endif %}>
             {{ t('Następne') }}

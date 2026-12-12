@@ -417,7 +417,9 @@ class TestAlertsEndpoints:
         assert source.status_code == 201
         alert_id = insert_alert(db_engine, source.json()["id"])
 
-        response = await async_client.get("/api/v1/alerts")
+        response = await async_client.get(
+            f"/api/v1/alerts?source_id={source.json()['id']}",
+        )
 
         assert response.status_code == 200
         item = next(a for a in response.json() if a["id"] == alert_id)
