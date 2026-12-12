@@ -68,6 +68,41 @@ def create_admin(
         session.close()
 
 
+def set_password(
+    username: str,
+    password: str,
+    *,
+    session_factory: SessionFactory = SessionLocal,
+) -> str:
+    """Replace the password hash of an existing account.
+
+    :param username: Login name, matched case-insensitively.
+    :param password: New plain-text password; validated against the policy.
+    :param session_factory: Session factory, overridable in tests.
+    :returns: Identifier of the updated account.
+    :rtype: str
+    :raises WeakPasswordError: If the password is shorter than the policy.
+    :raises ValueError: If the account does not exist.
+    """
+    validate_password_strength(password)
+
+    session = session_factory()
+    try:
+        repo = UserRepository(session)
+        user = repo.get_by_username(username)
+        if user is None:
+            raise ValueError(f"User {username!r} does not exist.")
+        repo.update(user, password_hash=hash_password(password))
+        session.commit()
+        logger.info("Password changed for %s", user.username)
+        return str(user.id)
+    except Exception:
+        session.rollback()
+        raise
+    finally:
+        session.close()
+
+
 def _read_password(password_stdin: bool) -> str:
     """Read the password from stdin or an interactive prompt.
 
@@ -95,27 +130,31 @@ def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(prog="python -m app.cli")
     commands = parser.add_subparsers(dest="command", required=True)
 
-    admin = commands.add_parser("create-admin", help="Create an operator account.")
-    admin.add_argument("--username", required=True, help="Login name.")
-    admin.add_argument(
-        "--password-stdin",
-        action="store_true",
-        help="Read the password from stdin instead of prompting.",
-    )
+    for name, help_text in (
+        ("create-admin", "Create an operator account."),
+        ("set-password", "Change the password of an existing account."),
+    ):
+        command = commands.add_parser(name, help=help_text)
+        command.add_argument("--username", required=True, help="Login name.")
+        command.add_argument(
+            "--password-stdin",
+            action="store_true",
+            help="Read the password from stdin instead of prompting.",
+        )
 
     args = parser.parse_args(argv)
-    if args.command == "create-admin":
-        try:
-            user_id = create_admin(args.username, _read_password(args.password_stdin))
-        except WeakPasswordError as exc:
-            print(f"error: {exc}", file=sys.stderr)
-            return 2
-        except ValueError as exc:
-            print(f"error: {exc}", file=sys.stderr)
-            return 1
-        print(f"Created admin {args.username.strip()!r} ({user_id})")
-        return 0
-    return 1
+    handler = create_admin if args.command == "create-admin" else set_password
+    try:
+        user_id = handler(args.username, _read_password(args.password_stdin))
+    except WeakPasswordError as exc:
+        print(f"error: {exc}", file=sys.stderr)
+        return 2
+    except ValueError as exc:
+        print(f"error: {exc}", file=sys.stderr)
+        return 1
+    verb = "Created admin" if args.command == "create-admin" else "Updated password for"
+    print(f"{verb} {args.username.strip()!r} ({user_id})")
+    return 0
 
 
 if __name__ == "__main__":
