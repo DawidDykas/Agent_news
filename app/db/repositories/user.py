@@ -2,9 +2,10 @@
 
 from datetime import UTC, datetime
 
-from sqlalchemy import func, select
+from sqlalchemy import func, select, update
 from sqlalchemy.orm import Session
 
+from app.db.models.summary import UserPreference
 from app.db.models.user import User
 from app.db.repositories.base import BaseRepository
 
@@ -66,3 +67,17 @@ class UserRepository(BaseRepository[User]):
         :rtype: User
         """
         return self.update(user, last_login_at=datetime.now(UTC))
+
+    def adopt_anonymous_preferences(self, user_id: str) -> int:
+        """Move preferences owned by the pre-auth ``anonymous`` id to an account.
+
+        :param user_id: Identifier of the account that should own them.
+        :returns: Number of rows reassigned.
+        :rtype: int
+        """
+        result = self.session.execute(
+            update(UserPreference)
+            .where(UserPreference.user_id == "anonymous")
+            .values(user_id=user_id),
+        )
+        return result.rowcount or 0

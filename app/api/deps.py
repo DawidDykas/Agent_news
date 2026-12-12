@@ -62,12 +62,19 @@ def get_alert_service(db: Session = Depends(get_db)) -> AlertService:
 
 
 def get_current_user_id(request: Request) -> str:
-    """Read the user identifier from the ``X-User-ID`` header.
+    """Resolve the acting user from the session, then the legacy header.
+
+    The session always wins so a header cannot impersonate another account;
+    the header only satisfies callers that run without the middleware, which
+    the application no longer exposes.
 
     :param request: Incoming request.
-    :returns: User identifier; ``anonymous`` when the header is absent.
+    :returns: Account identifier; ``anonymous`` when nothing is signed in.
     :rtype: str
     """
+    user = getattr(request.state, "user", None)
+    if user is not None:
+        return str(user.id)
     return request.headers.get("X-User-ID", "anonymous")
 
 

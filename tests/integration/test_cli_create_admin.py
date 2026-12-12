@@ -72,3 +72,44 @@ def test_main_reports_exit_codes(factory, monkeypatch, capsys) -> None:
 
     monkeypatch.setattr("sys.stdin", __import__("io").StringIO("short\n"))
     assert main(["create-admin", "--username", f"cli-{uuid.uuid4().hex[:6]}", "--password-stdin"]) == 2
+
+
+def test_first_admin_inherits_the_anonymous_preferences(factory, db_engine) -> None:
+    from datetime import UTC, datetime
+
+    from app.db.models import Category
+    from app.db.models.summary import UserPreference
+    from sqlalchemy import func, select
+
+    session = factory()
+    session.query(UserPreference).filter(UserPreference.user_id == "anonymous").delete()
+    category = Category(name=f"Adopt {uuid.uuid4().hex[:6]}", keywords=["x"])
+    session.add(category)
+    session.commit()
+    session.add(
+        UserPreference(
+            user_id="anonymous",
+            category_id=category.id,
+            weight=5,
+            created_at=datetime.now(UTC),
+            updated_at=datetime.now(UTC),
+        ),
+    )
+    session.commit()
+    category_id = str(category.id)
+    session.close()
+
+    name = f"cli-{uuid.uuid4().hex[:6]}"
+    user_id = create_admin(name, "a-long-enough-password", session_factory=factory)
+
+    session = factory()
+    owners = set(
+        session.execute(
+            select(UserPreference.user_id).where(UserPreference.category_id == category_id),
+        ).scalars(),
+    )
+    assert owners == {user_id}
+    session.execute(UserPreference.__table__.delete().where(UserPreference.category_id == category_id))
+    session.execute(__import__("sqlalchemy").text("delete from categories where id = :i"), {"i": category_id})
+    session.commit()
+    session.close()

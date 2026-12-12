@@ -53,8 +53,13 @@ def create_admin(
         if repo.get_by_username(username) is not None:
             raise ValueError(f"User {username!r} already exists.")
         user = repo.create_user(username=username, password_hash=hash_password(password))
+        # Rows owned by the pre-auth "anonymous" id can only exist from before
+        # the first account; move them so the personal feed survives.
+        adopted = repo.adopt_anonymous_preferences(str(user.id))
         session.commit()
         logger.info("Created admin account %s (%s)", user.username, user.id)
+        if adopted:
+            logger.info("Moved %s anonymous preference row(s) to %s", adopted, user.username)
         return str(user.id)
     except Exception:
         session.rollback()
