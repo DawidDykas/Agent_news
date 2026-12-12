@@ -125,7 +125,7 @@ class Summarizer:
         :rtype: dict
         """
         prompt = summarization_prompt | self.llm
-        for attempt, input_content in enumerate((content, content[:1800])):
+        for input_content in (content, content[:1800]):
             result = await prompt.ainvoke(
                 {
                     "title": title,
@@ -149,7 +149,7 @@ class Summarizer:
             parsed = self._parse_result(recovery.content, min_sentences)
             return await self._polish_result(parsed, min_sentences)
         except ValueError:
-            logger.error(
+            logger.warning(
                 "Summary model returned no usable JSON; using extractive fallback",
             )
             return self._extractive_fallback(title, content)

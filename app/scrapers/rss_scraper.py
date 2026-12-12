@@ -61,11 +61,11 @@ class RSSScraper(Scraper):
 
             logger.info(f"Fetched {len(articles)} articles from RSS: {url}")
 
-        except httpx.HTTPStatusError as e:
-            logger.exception(f"HTTP error fetching RSS {url}: {e}")
+        except httpx.HTTPStatusError:
+            logger.exception(f"HTTP error fetching RSS {url}")
             raise
-        except Exception as e:
-            logger.exception(f"Error fetching RSS {url}: {e}")
+        except Exception:
+            logger.exception(f"Error fetching RSS {url}")
             raise
 
         return articles
@@ -164,5 +164,3 @@ class RSSScraper(Scraper):
 @ScraperRegistry.register("atom")
 class AtomScraper(RSSScraper):
     """Atom feeds use the same parser as RSS."""
-
-    pass

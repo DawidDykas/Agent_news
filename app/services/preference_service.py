@@ -5,7 +5,7 @@ from uuid import UUID
 from sqlalchemy.orm import Session
 
 from app.core.exceptions import ConflictError, NotFoundError
-from app.core.pagination import Page, PageParams
+from app.core.pagination import Page
 from app.db.models.summary import UserPreference
 from app.db.repositories.preference import UserPreferenceRepository
 from app.schemas.preference import UserPreferenceCreate, UserPreferenceListItem, UserPreferenceRead

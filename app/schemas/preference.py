@@ -18,8 +18,6 @@ class UserPreferenceBase(BaseModel):
 class UserPreferenceCreate(UserPreferenceBase):
     """Payload for creating a preference."""
 
-    pass
-
 
 class UserPreferenceUpdate(BaseModel):
     """Payload for changing a preference weight."""

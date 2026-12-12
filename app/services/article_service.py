@@ -6,7 +6,7 @@ from sqlalchemy import Select, func, select
 from sqlalchemy.orm import Session
 
 from app.core.exceptions import NotFoundError
-from app.core.pagination import Page, PageParams
+from app.core.pagination import Page
 from app.db.models import Article, ArticleCategory, Summary
 from app.schemas.article import ArticleDetail, ArticleFeedItem
 

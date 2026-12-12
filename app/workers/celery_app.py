@@ -108,4 +108,3 @@ def debug_task(self) -> None:
     :returns: ``None``.
     :rtype: None
     """
-    pass

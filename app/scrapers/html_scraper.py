@@ -89,8 +89,8 @@ class HTMLScraper(Scraper):
 
             logger.info(f"Fetched article from HTML: {url}")
 
-        except Exception as e:
-            logger.exception(f"Error fetching HTML {url}: {e}")
+        except Exception:
+            logger.exception(f"Error fetching HTML {url}")
             raise
 
         return articles

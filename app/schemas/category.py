@@ -22,8 +22,6 @@ class CategoryBase(BaseSchema):
 class CategoryCreate(CategoryBase):
     """Payload for creating a category."""
 
-    pass
-
 
 class CategoryUpdate(BaseSchema):
     """Partial category update payload."""

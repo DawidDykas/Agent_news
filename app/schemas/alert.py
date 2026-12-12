@@ -19,8 +19,6 @@ class AlertBase(BaseSchema):
 class AlertCreate(AlertBase):
     """Payload for creating an alert."""
 
-    pass
-
 
 class AlertRead(AlertBase, TimestampMixin):
     """Persisted alert."""
@@ -46,5 +44,3 @@ class AlertListItem(BaseSchema):
 
 class AlertResolveRequest(BaseSchema):
     """Empty request body used when resolving an alert."""
-
-    pass

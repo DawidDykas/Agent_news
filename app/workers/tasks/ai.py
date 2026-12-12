@@ -226,7 +226,7 @@ async def _process_article_async(article_id: str, force: bool = False) -> dict[s
 
     except Exception as e:
         db.rollback()
-        logger.exception(f"AI processing failed for article {article_id}: {e}")
+        logger.exception(f"AI processing failed for article {article_id}")
 
         alert_repo = AlertRepository(db)
         alert_repo.create_alert(
@@ -311,12 +311,11 @@ async def _classify_pending_titles(limit: int) -> int:
                 article.ai_classified_at = datetime.now(UTC)
                 db.commit()
                 classified += 1
-            except Exception as exc:
+            except Exception:
                 db.rollback()
-                logger.error(
-                    "Title classification failed for article %s: %s",
+                logger.exception(
+                    "Title classification failed for article %s",
                     article.id,
-                    exc,
                 )
 
         return classified

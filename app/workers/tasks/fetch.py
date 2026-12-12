@@ -124,7 +124,7 @@ async def _fetch_source_async(source_id: str, force: bool = False) -> dict[str, 
 
     except Exception as e:
         db.rollback()
-        logger.exception(f"Fetch failed for source {source_id}: {e}")
+        logger.exception(f"Fetch failed for source {source_id}")
 
         source_repo = SourceRepository(db)
         source_repo.increment_failure(source_id, str(e))
