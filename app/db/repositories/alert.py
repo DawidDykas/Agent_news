@@ -4,6 +4,7 @@ from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
 from app.db.models.alert import Alert, AlertSeverity, AlertType
+from app.db.models.source import Source
 from app.db.repositories.base import BaseRepository
 
 
@@ -53,6 +54,19 @@ class AlertRepository(BaseRepository[Alert]):
             stmt = stmt.order_by(order_column.desc())
 
         return self.paginate(offset=offset, limit=limit, order_by=order_column)
+
+    def source_names(self, source_ids: list) -> dict:
+        """Resolve source identifiers to names for a page of alerts.
+
+        :param source_ids: Source identifiers to resolve.
+        :returns: Mapping of source id to name.
+        :rtype: dict
+        """
+        ids = [source_id for source_id in source_ids if source_id]
+        if not ids:
+            return {}
+        stmt = select(Source.id, Source.name).where(Source.id.in_(ids))
+        return dict(self.session.execute(stmt).all())
 
     def get_unresolved_count(self, source_id: str | None = None) -> int:
         """Count unresolved alerts, optionally for one source.

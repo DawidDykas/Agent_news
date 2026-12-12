@@ -52,6 +52,8 @@ class AlertService:
             order_by=order_by,
         )
 
+        source_names = self.repo.source_names([item.source_id for item in items])
+
         schema_items = [
             AlertListItem(
                 id=item.id,
@@ -59,7 +61,7 @@ class AlertService:
                 severity=item.severity,
                 message=item.message,
                 source_id=item.source_id,
-                source_name=None,  # TODO: join source name
+                source_name=source_names.get(item.source_id),
                 is_resolved=item.is_resolved,
                 created_at=item.created_at,
                 resolved_at=item.resolved_at,

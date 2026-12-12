@@ -76,6 +76,26 @@ def insert_article(db_engine, source_id: str, category_id: str | None = None) ->
         session.close()
 
 
+def insert_alert(db_engine, source_id: str) -> str:
+    from sqlalchemy.orm import sessionmaker
+
+    from app.db.models.alert import AlertSeverity, AlertType
+    from app.db.repositories.alert import AlertRepository
+
+    session = sessionmaker(bind=db_engine)()
+    try:
+        alert = AlertRepository(session).create_alert(
+            alert_type=AlertType.FETCH_FAILED,
+            severity=AlertSeverity.WARNING,
+            message="Test alert",
+            source_id=source_id,
+        )
+        session.commit()
+        return str(alert.id)
+    finally:
+        session.close()
+
+
 async def create_source_with_article(client: AsyncClient, db_engine) -> tuple[str, str]:
     create_resp = await client.post(
         "/api/v1/sources",
@@ -304,6 +324,29 @@ class TestCategoriesEndpoints:
         data = response.json()
         assert len(data) >= 2
 
+    async def test_article_count_reflects_assignments(
+        self, async_client, db_engine,
+    ) -> None:
+        category = await async_client.post(
+            "/api/v1/categories",
+            json={"name": f"Count Cat {uuid.uuid4().hex[:8]}"},
+        )
+        assert category.status_code == 201
+        category_id = category.json()["id"]
+
+        source = await async_client.post(
+            "/api/v1/sources",
+            json={"name": "Count Src", "url": unique_url("https://example.com/count")},
+        )
+        assert source.status_code == 201
+        insert_article(db_engine, source.json()["id"], category_id)
+
+        response = await async_client.get("/api/v1/categories")
+
+        assert response.status_code == 200
+        item = next(c for c in response.json() if c["id"] == category_id)
+        assert item["article_count"] == 1
+
     async def test_seed_categories(self, async_client) -> None:
         response = await async_client.post("/api/v1/categories/seed")
         assert response.status_code == 200
@@ -360,6 +403,25 @@ class TestAlertsEndpoints:
         assert response.status_code == 200
         data = response.json()
         assert isinstance(data, list)
+
+    async def test_list_alerts_resolves_source_name(
+        self, async_client, db_engine,
+    ) -> None:
+        source = await async_client.post(
+            "/api/v1/sources",
+            json={
+                "name": f"Alert Src {uuid.uuid4().hex[:8]}",
+                "url": unique_url("https://example.com/alert-src"),
+            },
+        )
+        assert source.status_code == 201
+        alert_id = insert_alert(db_engine, source.json()["id"])
+
+        response = await async_client.get("/api/v1/alerts")
+
+        assert response.status_code == 200
+        item = next(a for a in response.json() if a["id"] == alert_id)
+        assert item["source_name"] == source.json()["name"]
 
     async def test_unresolved_count(self, async_client) -> None:
         response = await async_client.get("/api/v1/alerts/stats/unresolved-count")

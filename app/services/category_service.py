@@ -46,6 +46,8 @@ class CategoryService:
             order_by=order_by,
         )
 
+        article_counts = self.repo.article_counts([item.id for item in items])
+
         schema_items = [
             CategoryListItem(
                 id=item.id,
@@ -55,7 +57,7 @@ class CategoryService:
                 color=item.color,
                 icon=item.icon,
                 is_active=item.is_active,
-                article_count=0,  # TODO: add count
+                article_count=article_counts.get(item.id, 0),
             )
             for item in items
         ]

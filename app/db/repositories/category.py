@@ -1,8 +1,9 @@
 """Category queries used by classification and the UI."""
 
-from sqlalchemy import select
+from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
+from app.db.models.article import ArticleCategory
 from app.db.models.category import Category
 from app.db.repositories.base import BaseRepository
 
@@ -47,6 +48,25 @@ class CategoryRepository(BaseRepository[Category]):
             stmt = stmt.order_by(order_column.asc())
 
         return self.paginate(offset=offset, limit=limit, order_by=order_column)
+
+    def article_counts(self, category_ids: list) -> dict:
+        """Count assigned articles for the given categories.
+
+        :param category_ids: Category identifiers to count.
+        :returns: Mapping of category id to article count.
+        :rtype: dict
+        """
+        if not category_ids:
+            return {}
+        stmt = (
+            select(
+                ArticleCategory.category_id,
+                func.count(ArticleCategory.article_id),
+            )
+            .where(ArticleCategory.category_id.in_(category_ids))
+            .group_by(ArticleCategory.category_id)
+        )
+        return dict(self.session.execute(stmt).all())
 
     def get_by_name(self, name: str) -> Category | None:
         """Fetch a category by exact name.
