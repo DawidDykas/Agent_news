@@ -1,6 +1,7 @@
 """Server-rendered pages and HTMX partials for the web UI."""
 
 import json
+from dataclasses import dataclass
 from datetime import UTC, datetime, timedelta
 from typing import Optional
 from uuid import UUID
@@ -33,6 +34,34 @@ from app.services.source_service import SourceService
 from app.ui.i18n import translate_text
 
 router = APIRouter(tags=["ui"])
+
+
+@dataclass(frozen=True)
+class Pagination:
+    """Template view model for one page of results.
+
+    :param total: Total number of matching rows.
+    :param limit: Page size.
+    :param offset: Number of rows skipped.
+    """
+
+    total: int
+    limit: int
+    offset: int
+
+
+@dataclass(frozen=True)
+class DashboardStats:
+    """Counters shown on the overview tiles.
+
+    :param active_sources: Number of active sources.
+    :param articles_24h: Articles fetched in the last day.
+    :param ai_tokens: Tokens spent on summaries.
+    """
+
+    active_sources: int
+    articles_24h: int
+    ai_tokens: int
 
 OPENCODE_BASE_URL = "https://opencode.ai/inference/go/openai/v1"
 
@@ -419,9 +448,7 @@ async def alerts_page(
         {
             "_db": db,
             "alerts": alerts,
-            "pagination": type('obj', (object,), {
-                'total': total, 'limit': limit, 'offset': offset,
-            })(),
+            "pagination": Pagination(total=total, limit=limit, offset=offset),
             "status": status or "",
             "severity": severity or "",
         },
@@ -455,9 +482,7 @@ async def alerts_partial(
         {
             "_db": db,
             "alerts": alerts,
-            "pagination": type('obj', (object,), {
-                'total': total, 'limit': limit, 'offset': offset,
-            })(),
+            "pagination": Pagination(total=total, limit=limit, offset=offset),
             "status": status or "",
             "severity": severity or "",
         },
@@ -486,9 +511,7 @@ async def resolve_alert_ui(
         {
             "_db": db,
             "alerts": alerts,
-            "pagination": type('obj', (object,), {
-                'total': total, 'limit': 20, 'offset': 0,
-            })(),
+            "pagination": Pagination(total=total, limit=20, offset=0),
             "status": "",
             "severity": "",
         },
@@ -562,7 +585,7 @@ async def _render_sources_list(
     )
     return _render_template("partials/sources_table.html", request, {
         "sources": [_serialize_source(s) for s in sources],
-        "pagination": type('obj', (object,), {'total': total, 'limit': limit, 'offset': offset})(),
+        "pagination": Pagination(total=total, limit=limit, offset=offset),
         "search": search or "",
         "source_type": source_type or "",
         "status": status or "",
@@ -583,7 +606,7 @@ async def sources_page(request: Request, db: Session = Depends(get_db)):
     return _render_template("sources.html", request, {
         "sources": [_serialize_source(s) for s in sources],
         "categories": [_serialize_category(c) for c in categories],
-        "pagination": type('obj', (object,), {'total': total, 'limit': 20, 'offset': 0})(),
+        "pagination": Pagination(total=total, limit=20, offset=0),
         "search": "",
         "source_type": "",
         "status": "",
@@ -897,7 +920,7 @@ async def articles_page(request: Request, db: Session = Depends(get_db)):
     return _render_template("articles.html", request, {
         "articles": [_serialize_article(a) for a in articles],
         "categories": [_serialize_category(c) for c in categories],
-        "pagination": type('obj', (object,), {'total': total, 'limit': 20, 'offset': 0})()
+        "pagination": Pagination(total=total, limit=20, offset=0)
     })
 
 
@@ -934,7 +957,7 @@ async def articles_partial(
     articles, total = await get_articles_list(db, limit, offset, search, category, date_filter)
     categories = db.execute(select(Category).where(Category.is_active)).scalars().all()
 
-    pagination = type('obj', (object,), {'total': total, 'limit': limit, 'offset': offset})()
+    pagination = Pagination(total=total, limit=limit, offset=offset)
 
     return _render_template("partials/articles_table.html", request, {
         "articles": [_serialize_article(a) for a in articles],
@@ -1265,7 +1288,7 @@ async def feed_page(
     return _render_template("feed.html", request, {
         "articles": [_serialize_article(a) for a in items],
         "categories": [_serialize_category(c) for c in categories],
-        "pagination": type('obj', (object,), {'total': total, 'limit': 20, 'offset': 0})()
+        "pagination": Pagination(total=total, limit=20, offset=0)
     })
 
 
@@ -1300,7 +1323,7 @@ async def feed_partial(
     return _render_template("partials/feed_articles.html", request, {
         "articles": [_serialize_article(a) for a in items],
         "categories": [_serialize_category(c) for c in categories],
-        "pagination": type('obj', (object,), {'total': total, 'limit': limit, 'offset': offset})()
+        "pagination": Pagination(total=total, limit=limit, offset=offset)
     })
 
 
@@ -1343,12 +1366,12 @@ async def settings_page(request: Request, db: Session = Depends(get_db)):
     return HTMLResponse(content=html)
 
 
-async def get_dashboard_stats(db: Session):
+async def get_dashboard_stats(db: Session) -> DashboardStats:
     """Collect dashboard counters for the last 24 hours.
 
     :param db: Request-scoped session.
-    :returns: Object with active source, article and token counters.
-    :rtype: object
+    :returns: Counters for the overview tiles.
+    :rtype: DashboardStats
     """
     sources_count = db.execute(
         select(func.count(Source.id)).where(Source.status == SourceStatus.ACTIVE),
@@ -1358,11 +1381,11 @@ async def get_dashboard_stats(db: Session):
             Article.fetched_at >= datetime.now(UTC) - timedelta(days=1),
         ),
     ).scalar()
-    return type('obj', (object,), {
-        'active_sources': sources_count,
-        'articles_24h': articles_24h,
-        'ai_tokens': 0
-    })()
+    return DashboardStats(
+        active_sources=sources_count,
+        articles_24h=articles_24h,
+        ai_tokens=0,
+    )
 
 
 async def get_sources_list(
