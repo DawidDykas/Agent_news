@@ -9,6 +9,7 @@ from app.db.models.processing_log import ProcessingLog
 from app.db.models.report_schedule import ReportSchedule
 from app.db.models.source import Source, SourceStatus, SourceType
 from app.db.models.summary import Summary, UserPreference
+from app.db.models.user import User
 
 __all__ = [
     "Source",
@@ -24,6 +25,7 @@ __all__ = [
     "ProcessingLog",
     "Summary",
     "UserPreference",
+    "User",
     "AppSetting",
     "ReportSchedule",
 ]
