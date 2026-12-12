@@ -56,6 +56,7 @@ class UserPreference(Base, UUIDMixin, TimestampMixin):
     __table_args__ = (
         UniqueConstraint("user_id", "category_id", name="uq_user_preference"),
         Index("ix_user_preferences_user_weight", "user_id", "weight"),
+        Index("ix_user_preferences_category_id", "category_id"),
     )
 
     def __repr__(self) -> str:

@@ -77,6 +77,10 @@ class ArticleCategory(Base):
         ForeignKey("categories.id", ondelete="CASCADE"),
         primary_key=True,
     )
+
+    __table_args__ = (
+        Index("ix_article_categories_category_id", "category_id"),
+    )
     confidence: Mapped[float] = mapped_column(default=1.0, nullable=False)
     assigned_by: Mapped[str] = mapped_column(String(20), default="ai", nullable=False)
     assigned_at: Mapped[Any] = mapped_column(
