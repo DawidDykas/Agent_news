@@ -9,6 +9,8 @@ from pydantic_settings import BaseSettings, SettingsConfigDict
 class DatabaseSettings(BaseSettings):
     """PostgreSQL connection and connection-pool settings."""
 
+    model_config = SettingsConfigDict(env_prefix="DATABASE__")
+
     host: str = "localhost"
     port: int = 5432
     user: str = "agent_news"
@@ -55,6 +57,8 @@ class DatabaseSettings(BaseSettings):
 class RedisSettings(BaseSettings):
     """Redis connection settings."""
 
+    model_config = SettingsConfigDict(env_prefix="REDIS__")
+
     host: str = "localhost"
     port: int = 6379
     password: SecretStr | None = None
@@ -81,6 +85,8 @@ class RedisSettings(BaseSettings):
 class CelerySettings(BaseSettings):
     """Celery broker, result backend and worker tuning."""
 
+    model_config = SettingsConfigDict(env_prefix="CELERY__")
+
     broker_url: RedisDsn | None = None
     result_backend: RedisDsn | None = None
     task_serializer: str = "json"
@@ -98,13 +104,24 @@ class CelerySettings(BaseSettings):
 class AISettings(BaseSettings):
     """Language-model provider, credentials and generation defaults."""
 
+    model_config = SettingsConfigDict(env_prefix="AI__")
+
     default_provider: str = "openai"
     default_model: str = "gpt-4o"
-    openai_api_key: SecretStr | None = None
-    anthropic_api_key: SecretStr | None = None
+    openai_api_key: SecretStr | None = Field(
+        default=None,
+        validation_alias=AliasChoices("AI__OPENAI_API_KEY", "OPENAI_API_KEY"),
+    )
+    anthropic_api_key: SecretStr | None = Field(
+        default=None,
+        validation_alias=AliasChoices("AI__ANTHROPIC_API_KEY", "ANTHROPIC_API_KEY"),
+    )
     summary_language: str = "en"
     opencode_base_url: str = ""
-    opencode_api_key: SecretStr | None = None
+    opencode_api_key: SecretStr | None = Field(
+        default=None,
+        validation_alias=AliasChoices("AI__OPENCODE_API_KEY", "OPENCODE_API_KEY"),
+    )
     opencode_reasoning_effort: str = "low"
     request_timeout: int = 120
     max_tokens: int = 4000
@@ -113,6 +130,8 @@ class AISettings(BaseSettings):
 
 class ScraperSettings(BaseSettings):
     """HTTP fetch defaults for RSS and HTML scrapers."""
+
+    model_config = SettingsConfigDict(env_prefix="SCRAPER__")
 
     default_fetch_interval_minutes: int = 60
     request_timeout: int = 30
@@ -123,19 +142,15 @@ class ScraperSettings(BaseSettings):
 class EmailSettings(BaseSettings):
     """SMTP settings used for scheduled reports."""
 
+    model_config = SettingsConfigDict(env_prefix="EMAIL__")
+
     host: str = "localhost"
     port: int = 587
     username: str = ""
     password: SecretStr | None = None
-    sender: str = Field(
-        "agent-news@localhost",
-        validation_alias=AliasChoices("sender", "from"),
-    )
+    sender: str = "agent-news@localhost"
     use_tls: bool = True
-    recipient: str = Field(
-        "",
-        validation_alias=AliasChoices("recipient", "to"),
-    )
+    recipient: str = ""
 
 
 class Settings(BaseSettings):
