@@ -154,6 +154,13 @@ class EmailSettings(BaseSettings):
 
 
 DEFAULT_SECRET_KEY = "dev-secret-change-in-production"
+PLACEHOLDER_SECRET_KEYS = frozenset(
+    {
+        DEFAULT_SECRET_KEY,
+        "change-me-in-production",
+        "change-me-session-signing-key",
+    }
+)
 
 
 class SecuritySettings(BaseSettings):
@@ -177,10 +184,11 @@ class SecuritySettings(BaseSettings):
     def uses_default_secret(self) -> bool:
         """Report whether the signing key is still the shipped dev default.
 
-        :returns: ``True`` when the key must be replaced before deployment.
+        :returns: ``True`` when the configured key is one of the placeholders
+            shipped in ``.env.example`` or ``docker-compose.yml``.
         :rtype: bool
         """
-        return self.secret_key.get_secret_value() == DEFAULT_SECRET_KEY
+        return self.secret_key.get_secret_value() in PLACEHOLDER_SECRET_KEYS
 
 
 class Settings(BaseSettings):

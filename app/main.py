@@ -24,6 +24,7 @@ from app.api.v1.routes import (
     tasks,
 )
 from app.auth.middleware import AuthMiddleware
+from app.auth.session import ensure_usable_secret_key
 from app.config import get_settings
 from app.logging import setup_logging
 from app.ui.csrf import CSRFMiddleware
@@ -68,10 +69,15 @@ async def lifespan(app: FastAPI):
     """
     setup_logging()
     settings = get_settings()
+    ensure_usable_secret_key(
+        settings.security.secret_key.get_secret_value(),
+        debug=settings.debug,
+    )
     if settings.security.uses_default_secret:
         logger.warning(
-            "SECURITY__SECRET_KEY is the development default; every session "
-            "cookie it signs can be forged. Set it before exposing the app.",
+            "SECURITY__SECRET_KEY is a shipped placeholder; every session "
+            "cookie it signs can be forged. Debug mode tolerates it, a "
+            "deployment refuses to start until the key is replaced.",
         )
     yield
 

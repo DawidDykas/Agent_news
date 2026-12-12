@@ -6,9 +6,35 @@ from functools import lru_cache
 from itsdangerous import BadSignature, SignatureExpired, URLSafeTimedSerializer
 from starlette.responses import Response
 
-from app.config import SecuritySettings, get_settings
+from app.config import PLACEHOLDER_SECRET_KEYS, SecuritySettings, get_settings
 
 SALT = "agent-news-session"
+
+
+class InsecureSessionKeyError(RuntimeError):
+    """Raised when the app would sign sessions with a shipped placeholder key."""
+
+
+def ensure_usable_secret_key(secret_key: str, *, debug: bool) -> None:
+    """Refuse to start with a placeholder session key outside debug mode.
+
+    Anyone who knows the placeholder can forge a session cookie, so a
+    deployment must replace ``SECURITY__SECRET_KEY`` before it starts.
+
+    :param secret_key: Value configured through ``SECURITY__SECRET_KEY``.
+    :param debug: Active debug flag; debug mode is allowed to run the default.
+    :returns: None
+    :rtype: None
+    :raises InsecureSessionKeyError: when the key is a placeholder and ``debug``
+        is disabled.
+    """
+    if debug:
+        return
+    if secret_key in PLACEHOLDER_SECRET_KEYS:
+        raise InsecureSessionKeyError(
+            "SECURITY__SECRET_KEY is still a shipped placeholder; generate one "
+            'with: python -c "import secrets; print(secrets.token_urlsafe(48))"',
+        )
 
 
 @dataclass(frozen=True)
