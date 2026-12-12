@@ -2,9 +2,10 @@
 
 from __future__ import annotations
 
-from typing import TYPE_CHECKING, Any, TypeVar
+from typing import TYPE_CHECKING, TypeVar
 
 from sqlalchemy import Select, func, select
+from sqlalchemy.sql.elements import ColumnElement
 
 if TYPE_CHECKING:
     from sqlalchemy.orm import Session
@@ -24,23 +25,23 @@ class BaseRepository[ModelType]:
         self.session = session
         self.model = model
 
-    def get(self, id: Any) -> ModelType | None:
+    def get(self, identifier: object) -> ModelType | None:
         """Fetch a row by primary key.
 
-        :param id: Primary-key value.
+        :param identifier: Primary-key value.
         :returns: Model instance or ``None``.
         :rtype: ModelType | None
         """
-        return self.session.get(self.model, id)
+        return self.session.get(self.model, identifier)
 
-    def get_by(self, **kwargs) -> ModelType | None:
+    def get_by(self, **values: object) -> ModelType | None:
         """Fetch the first row matching equality filters.
 
-        :param kwargs: Column equality filters.
+        :param values: Column equality filters.
         :returns: Model instance or ``None``.
         :rtype: ModelType | None
         """
-        stmt = select(self.model).filter_by(**kwargs)
+        stmt = select(self.model).filter_by(**values)
         return self.session.execute(stmt).scalar_one_or_none()
 
     def list(
@@ -48,8 +49,8 @@ class BaseRepository[ModelType]:
         *,
         offset: int = 0,
         limit: int = 100,
-        order_by: Any = None,
-        **filters,
+        order_by: ColumnElement | None = None,
+        **filters: object,
     ) -> list[ModelType]:
         """List rows with optional equality filters and pagination.
 
@@ -73,8 +74,8 @@ class BaseRepository[ModelType]:
         *,
         offset: int = 0,
         limit: int = 100,
-        order_by: Any = None,
-        **filters,
+        order_by: ColumnElement | None = None,
+        **filters: object,
     ) -> tuple[list[ModelType], int]:
         """Return one page of rows and the total count.
 
@@ -124,27 +125,27 @@ class BaseRepository[ModelType]:
         )
         return items, total
 
-    def create(self, **kwargs) -> ModelType:
+    def create(self, **values: object) -> ModelType:
         """Insert a row from keyword arguments and flush it.
 
-        :param kwargs: Column values.
+        :param values: Column values.
         :returns: Persisted model instance.
         :rtype: ModelType
         """
-        instance = self.model(**kwargs)
+        instance = self.model(**values)
         self.session.add(instance)
         self.session.flush()
         return instance
 
-    def update(self, instance: ModelType, **kwargs) -> ModelType:
+    def update(self, instance: ModelType, **values: object) -> ModelType:
         """Apply keyword values to an instance and flush.
 
         :param instance: Model instance to update.
-        :param kwargs: Column values.
+        :param values: Column values.
         :returns: The updated instance.
         :rtype: ModelType
         """
-        for key, value in kwargs.items():
+        for key, value in values.items():
             setattr(instance, key, value)
         self.session.flush()
         return instance
@@ -157,7 +158,7 @@ class BaseRepository[ModelType]:
         self.session.delete(instance)
         self.session.flush()
 
-    def count(self, **filters) -> int:
+    def count(self, **filters: object) -> int:
         """Count rows matching equality filters.
 
         :param filters: Column equality filters.
@@ -169,7 +170,7 @@ class BaseRepository[ModelType]:
             stmt = stmt.where(getattr(self.model, key) == value)
         return self.session.execute(stmt).scalar_one()
 
-    def exists(self, **filters) -> bool:
+    def exists(self, **filters: object) -> bool:
         """Report whether any row matches the filters.
 
         :param filters: Column equality filters.

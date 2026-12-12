@@ -183,7 +183,7 @@ class LLMProviderFactory:
         model: str,
         temperature: float = 0.3,
         max_tokens: int = 4000,
-        **kwargs,
+        **kwargs: object,
     ) -> BaseChatModel:
         """Create or reuse a chat model for the requested provider.
 
