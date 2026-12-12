@@ -456,6 +456,14 @@ async def alerts_page(
     :rtype: HTMLResponse
     """
     alerts, total = _load_alerts(db, status, severity, limit=limit, offset=offset)
+    logger.debug(
+        "Rendered alerts page (status=%r, severity=%r, limit=%s, offset=%s, total=%s)",
+        status,
+        severity,
+        limit,
+        offset,
+        total,
+    )
     return _render_template(
         "alerts.html",
         request,
@@ -490,6 +498,14 @@ async def alerts_partial(
     :rtype: HTMLResponse
     """
     alerts, total = _load_alerts(db, status, severity, limit=limit, offset=offset)
+    logger.debug(
+        "Rendered alerts table (status=%r, severity=%r, limit=%s, offset=%s, total=%s)",
+        status,
+        severity,
+        limit,
+        offset,
+        total,
+    )
     return _render_template(
         "partials/alerts_table.html",
         request,
@@ -1105,6 +1121,11 @@ async def article_summary(
         .where(Summary.article_id == str(article.id))
         .order_by(Summary.created_at.desc()),
     ).scalars().first()
+    logger.debug(
+        "Summary poll for article %s: %s",
+        article.id,
+        "ready" if summary else "pending",
+    )
     return _render_template("partials/article_summary.html", request, {
         "article": _serialize_article(article),
         "key_points": (summary.key_points if summary else []) or [],
