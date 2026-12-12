@@ -14,9 +14,11 @@ from sqlalchemy.orm import Session, selectinload
 
 from app.api.deps import get_current_user_id, get_db
 from app.auth.passwords import (
+    WeakPasswordError,
     burn_verification_time,
     hash_password,
     needs_rehash,
+    validate_password_strength,
     verify_password,
 )
 from app.auth.session import get_codec
@@ -36,6 +38,7 @@ from app.db.models import (
 )
 from app.db.models.alert import Alert, AlertSeverity
 from app.db.repositories.source import SourceRepository
+from app.db.models.user import User
 from app.db.repositories.user import UserRepository
 from app.services.alert_service import AlertService
 from app.services.category_service import CategoryService
@@ -1545,11 +1548,73 @@ async def feed_partial(
     })
 
 
+def _password_status(pwd: str | None, language: str) -> dict | None:
+    """Map the ``pwd`` query value to an alert for the password form.
+
+    :param pwd: Outcome code from the redirect.
+    :param language: UI language for the message.
+    :returns: ``{"ok": bool, "message": str}`` or ``None``.
+    :rtype: dict | None
+    """
+    messages = {
+        "changed": (True, "Hasło zostało zmienione"),
+        "wrong": (False, "Obecne hasło jest nieprawidłowe"),
+        "mismatch": (False, "Nowe hasła nie są identyczne"),
+        "weak": (False, "Nowe hasło musi mieć co najmniej 12 znaków"),
+    }
+    if pwd not in messages:
+        return None
+    ok, source = messages[pwd]
+    return {"ok": ok, "message": translate_text(source, language)}
+
+
+@router.post("/settings/password", response_class=HTMLResponse)
+async def change_password(
+    request: Request,
+    db: Session = Depends(get_db),
+) -> Response:
+    """Change the password of the signed-in operator.
+
+    The outcome is reported through the ``pwd`` query parameter so the form
+    can be re-rendered without keeping the submitted secrets in the page.
+
+    :param request: Form request with the current and new password.
+    :param db: Request-scoped session.
+    :returns: Redirect back to the settings page with the outcome.
+    :rtype: Response
+    """
+    form = await request.form()
+    current = str(form.get("current_password", ""))
+    new = str(form.get("new_password", ""))
+    repeated = str(form.get("repeat_password", ""))
+    user = db.get(User, request.state.user.id)
+
+    if user is None or not verify_password(current, user.password_hash):
+        logger.warning("Rejected password change: current password mismatch")
+        return RedirectResponse("/settings?pwd=wrong", status_code=303)
+    if new != repeated:
+        return RedirectResponse("/settings?pwd=mismatch", status_code=303)
+    try:
+        validate_password_strength(new)
+    except WeakPasswordError:
+        return RedirectResponse("/settings?pwd=weak", status_code=303)
+
+    user.password_hash = hash_password(new)
+    db.commit()
+    logger.info("User %s changed the password", user.username)
+    return RedirectResponse("/settings?pwd=changed", status_code=303)
+
+
 @router.get("/settings", response_class=HTMLResponse)
-async def settings_page(request: Request, db: Session = Depends(get_db)) -> HTMLResponse:
+async def settings_page(
+    request: Request,
+    pwd: str | None = None,
+    db: Session = Depends(get_db),
+) -> HTMLResponse:
     """Render the settings page with environment and database values.
 
     :param request: Incoming request.
+    :param pwd: Outcome of the last password change, when present.
     :param db: Request-scoped session.
     :returns: HTML page.
     :rtype: HTMLResponse
@@ -1579,6 +1644,7 @@ async def settings_page(request: Request, db: Session = Depends(get_db)) -> HTML
         schedule=schedule,
         opencode_base_url=OPENCODE_BASE_URL,
         scraper_defaults=scraper_defaults,
+        password_status=_password_status(pwd, _get_ui_language(request, db)),
         lang=_get_ui_language(request, db),
         current_user=getattr(request.state, "user", None),
     )
