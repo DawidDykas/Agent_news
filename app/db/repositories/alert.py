@@ -102,15 +102,31 @@ class AlertRepository(BaseRepository[Alert]):
         message: str,
         source_id: str | None = None,
     ) -> Alert:
-        """Insert an alert.
+        """Insert an alert unless an identical one is already unresolved.
 
         :param alert_type: Alert category.
         :param severity: Alert severity.
         :param message: Human-readable description.
+        An identical unresolved alert (same type, severity, message and source)
+        is returned instead of inserting a duplicate: a recurring failure must
+        not pile up one row per article.
+
         :param source_id: Optional related source.
-        :returns: Persisted alert.
+        :returns: Persisted or already-open alert.
         :rtype: Alert
         """
+        existing = self.session.execute(
+            select(Alert).where(
+                Alert.alert_type == alert_type,
+                Alert.severity == severity,
+                Alert.message == message,
+                Alert.is_resolved.is_(False),
+                Alert.source_id.is_(None) if source_id is None else Alert.source_id == source_id,
+            ).limit(1),
+        ).scalars().first()
+        if existing is not None:
+            return existing
+
         return self.create(
             alert_type=alert_type,
             severity=severity,
