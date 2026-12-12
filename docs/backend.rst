@@ -28,6 +28,11 @@ Application factory and middleware
    JSON responses.
 5. Copies every router under ``/api/v1`` and mounts the UI router at the root.
 
+The session signing key must not stay on one of the shipped placeholders
+(``.env.example``, ``docker-compose.yml``): with ``DEBUG=false`` the lifespan
+raises ``InsecureSessionKeyError`` instead of starting, and ``DEBUG=true`` only
+logs a warning.
+
 CSRF protection applies to unsafe requests outside ``/api/v1``. The token is
 issued as an ``agent-news-csrf`` cookie, rendered into a ``meta`` tag and echoed
 back through the ``X-CSRF-Token`` header by HTMX and ``fetch`` calls.

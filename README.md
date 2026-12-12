@@ -288,7 +288,9 @@ Common settings:
 Database and Redis connection settings are also environment-driven; see
 `.env.example` for the complete list. The Compose defaults are intended for
 local development only and must be replaced for any shared or production
-deployment.
+deployment; the PostgreSQL, Redis and Mailpit ports are published on
+`127.0.0.1` only (`POSTGRES_BIND_HOST`, `REDIS_BIND_HOST`,
+`MAILPIT_BIND_HOST`).
 
 ## Authentication
 
@@ -300,8 +302,10 @@ throttled per username and client IP, and the response never reveals whether an
 account exists.
 
 Rotate `SECURITY__SECRET_KEY` to invalidate every session at once (for example
-after a suspected leak). The shipped default is only meant for local
-experiments: the API logs a warning while it is in use.
+after a suspected leak). The three placeholders shipped in `.env.example` and
+`docker-compose.yml` are rejected: with `DEBUG=false` the process refuses to
+start (`InsecureSessionKeyError`) until the key is replaced, so a Compose
+deployment can never sign sessions with a key everyone can read.
 
 ## Web UI
 
