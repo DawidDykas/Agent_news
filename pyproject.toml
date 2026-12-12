@@ -27,6 +27,8 @@ dependencies = [
     "tenacity>=8.5.0",
     "structlog>=25.1.0",
     "langchain-text-splitters>=1.1.3",
+    "argon2-cffi>=23.1.0",
+    "itsdangerous>=2.2.0",
 ]
 
 [project.optional-dependencies]

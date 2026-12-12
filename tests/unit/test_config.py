@@ -7,7 +7,14 @@ asserts on to stay independent of ambient state.
 
 import pytest
 
-from app.config import AISettings, DatabaseSettings, EmailSettings, RedisSettings
+from app.config import (
+    DEFAULT_SECRET_KEY,
+    AISettings,
+    DatabaseSettings,
+    EmailSettings,
+    RedisSettings,
+    SecuritySettings,
+)
 
 DATABASE_KEYS = (
     "DATABASE__HOST",
@@ -27,11 +34,19 @@ EMAIL_KEYS = (
     "EMAIL__RECIPIENT",
 )
 AI_KEY_KEYS = ("AI__OPENAI_API_KEY", "OPENAI_API_KEY")
+SECURITY_KEYS = (
+    "SECURITY__SECRET_KEY",
+    "SECURITY__SESSION_TTL_DAYS",
+    "SECURITY__COOKIE_NAME",
+    "SECURITY__COOKIE_SECURE",
+    "SECURITY__MAX_FAILED_LOGINS",
+    "SECURITY__LOGIN_LOCKOUT_MINUTES",
+)
 
 
 @pytest.fixture
 def clean_env(monkeypatch):
-    for key in DATABASE_KEYS + REDIS_KEYS + EMAIL_KEYS + AI_KEY_KEYS:
+    for key in DATABASE_KEYS + REDIS_KEYS + EMAIL_KEYS + AI_KEY_KEYS + SECURITY_KEYS:
         monkeypatch.delenv(key, raising=False)
     return monkeypatch
 
@@ -92,3 +107,25 @@ def test_ai_settings_accept_flat_api_key_fallback(clean_env) -> None:
     clean_env.setenv("OPENAI_API_KEY", "sk-flat")
 
     assert AISettings().openai_api_key.get_secret_value() == "sk-flat"
+
+
+def test_security_settings_ignore_the_ambient_secret_key(clean_env) -> None:
+    clean_env.setenv("SECRET_KEY", "shell-value")
+    clean_env.setenv("COOKIE_NAME", "someone-else")
+
+    settings = SecuritySettings()
+
+    assert settings.secret_key.get_secret_value() == DEFAULT_SECRET_KEY
+    assert settings.cookie_name == "agent-news-session"
+    assert settings.uses_default_secret is True
+
+
+def test_security_settings_read_the_prefixed_key(clean_env) -> None:
+    clean_env.setenv("SECURITY__SECRET_KEY", "a" * 64)
+    clean_env.setenv("SECURITY__SESSION_TTL_DAYS", "2")
+
+    settings = SecuritySettings()
+
+    assert settings.secret_key.get_secret_value() == "a" * 64
+    assert settings.session_ttl_days == 2
+    assert settings.uses_default_secret is False

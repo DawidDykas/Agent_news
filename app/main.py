@@ -1,5 +1,6 @@
 """FastAPI application factory and route registration for Agent News."""
 
+import logging
 from contextlib import asynccontextmanager
 from pathlib import Path
 
@@ -26,6 +27,8 @@ from app.config import get_settings
 from app.logging import setup_logging
 from app.ui.csrf import CSRFMiddleware
 from app.ui.static_cache import StaticCacheMiddleware
+
+logger = logging.getLogger(__name__)
 
 
 def add_routes_with_prefix(app: FastAPI, router, prefix: str) -> None:
@@ -58,11 +61,17 @@ def add_routes_with_prefix(app: FastAPI, router, prefix: str) -> None:
 
 @asynccontextmanager
 async def lifespan(app: FastAPI):
-    """Configure application logging for the lifetime of the process.
+    """Configure logging and warn about insecure defaults at startup.
 
     :param app: FastAPI application instance.
     """
     setup_logging()
+    settings = get_settings()
+    if settings.security.uses_default_secret:
+        logger.warning(
+            "SECURITY__SECRET_KEY is the development default; every session "
+            "cookie it signs can be forged. Set it before exposing the app.",
+        )
     yield
 
 

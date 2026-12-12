@@ -153,6 +153,36 @@ class EmailSettings(BaseSettings):
     recipient: str = ""
 
 
+DEFAULT_SECRET_KEY = "dev-secret-change-in-production"
+
+
+class SecuritySettings(BaseSettings):
+    """Session cookie, password hashing and login-throttling settings.
+
+    The group declares its own ``SECURITY__`` prefix so an ambient
+    ``SECRET_KEY`` in the developer shell can never become the session
+    signing key.
+    """
+
+    model_config = SettingsConfigDict(env_prefix="SECURITY__")
+
+    secret_key: SecretStr = DEFAULT_SECRET_KEY
+    session_ttl_days: int = 7
+    cookie_name: str = "agent-news-session"
+    cookie_secure: bool = False
+    max_failed_logins: int = 5
+    login_lockout_minutes: int = 5
+
+    @property
+    def uses_default_secret(self) -> bool:
+        """Report whether the signing key is still the shipped dev default.
+
+        :returns: ``True`` when the key must be replaced before deployment.
+        :rtype: bool
+        """
+        return self.secret_key.get_secret_value() == DEFAULT_SECRET_KEY
+
+
 class Settings(BaseSettings):
     """Root application settings with nested configuration groups."""
 
@@ -171,6 +201,7 @@ class Settings(BaseSettings):
     log_level: str = "INFO"
     log_format: str = "json"
 
+    security: SecuritySettings = SecuritySettings()
     database: DatabaseSettings = DatabaseSettings()
     redis: RedisSettings = RedisSettings()
     celery: CelerySettings = CelerySettings()
