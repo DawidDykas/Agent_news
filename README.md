@@ -264,7 +264,8 @@ Common settings:
 | `EMAIL__HOST` / `EMAIL__PORT` | SMTP server and port |
 | `EMAIL__USERNAME` / `EMAIL__PASSWORD` | SMTP credentials |
 | `EMAIL__SENDER` / `EMAIL__RECIPIENT` | Report sender and recipient |
-| `CELERY_CONCURRENCY` | Worker concurrency |
+| `CELERY_AUTOSCALE_MIN` / `CELERY_AUTOSCALE_MAX` | Worker process range (autoscale) |
+| `CELERY_WORKER_PREFETCH_MULTIPLIER` | Tasks reserved per process (1 for autoscale) |
 
 Database and Redis connection settings are also environment-driven; see
 `.env.example` for the complete list. The Compose defaults are intended for
