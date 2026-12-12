@@ -46,6 +46,31 @@
             {% endfor %}
         </tbody>
     </table>
+    {% if pagination.total > pagination.limit %}
+    <div class="flex items-center justify-between border-t border-gray-200 px-6 py-4">
+        <p class="text-sm text-gray-700">
+            Pokazano {{ pagination.offset + 1 }} - {{ [pagination.offset + pagination.limit, pagination.total]|min }} z {{ pagination.total }}
+        </p>
+        <div class="flex gap-2">
+            <button
+                hx-get="/alerts/partial?limit={{ pagination.limit }}&offset={{ [0, pagination.offset - pagination.limit]|max }}&status={{ status }}&severity={{ severity }}"
+                hx-target="#alerts-list"
+                hx-swap="outerHTML"
+                class="px-3 py-1.5 text-sm border border-gray-300 rounded-lg text-gray-700 hover:bg-gray-50 disabled:opacity-50"
+                {% if pagination.offset == 0 %}disabled{% endif %}>
+                {{ t('Poprzednie') }}
+            </button>
+            <button
+                hx-get="/alerts/partial?limit={{ pagination.limit }}&offset={{ pagination.offset + pagination.limit }}&status={{ status }}&severity={{ severity }}"
+                hx-target="#alerts-list"
+                hx-swap="outerHTML"
+                class="px-3 py-1.5 text-sm border border-gray-300 rounded-lg text-gray-700 hover:bg-gray-50 disabled:opacity-50"
+                {% if pagination.offset + pagination.limit >= pagination.total %}disabled{% endif %}>
+                {{ t('Następne') }}
+            </button>
+        </div>
+    </div>
+    {% endif %}
 </div>
 {% else %}
 <div id="alerts-list" class="bg-white rounded-xl border border-gray-200 shadow-sm p-12 text-center">

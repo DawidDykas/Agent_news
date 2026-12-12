@@ -303,20 +303,23 @@ def _load_alerts(
     db: Session,
     status: str | None = None,
     severity: str | None = None,
-) -> list[Alert]:
-    """Return alerts for the UI, newest unresolved first.
+    limit: int = 20,
+    offset: int = 0,
+) -> tuple[list[Alert], int]:
+    """Return one page of alerts for the UI, newest unresolved first.
 
     :param db: Request-scoped session.
     :param status: Optional ``unresolved`` or ``resolved`` filter.
     :param severity: Optional severity filter.
-    :returns: Alerts with their source eagerly loaded.
-    :rtype: list[Alert]
+    :param limit: Maximum rows to render.
+    :param offset: Number of rows to skip.
+    :returns: Page items and the total count.
+    :rtype: tuple[list[Alert], int]
     """
     stmt = (
         select(Alert)
         .options(selectinload(Alert.source))
         .order_by(Alert.is_resolved.asc(), Alert.created_at.desc())
-        .limit(100)
     )
     if status == "unresolved":
         stmt = stmt.where(Alert.is_resolved.is_(False))
@@ -324,7 +327,10 @@ def _load_alerts(
         stmt = stmt.where(Alert.is_resolved.is_(True))
     if severity in {item.value for item in AlertSeverity}:
         stmt = stmt.where(Alert.severity == severity)
-    return list(db.execute(stmt).scalars().all())
+
+    total = db.execute(select(func.count()).select_from(stmt.subquery())).scalar_one()
+    items = list(db.execute(stmt.offset(offset).limit(limit)).scalars().all())
+    return items, total
 
 
 @router.get("/alerts", response_class=HTMLResponse)
@@ -332,6 +338,8 @@ async def alerts_page(
     request: Request,
     status: Optional[str] = None,
     severity: Optional[str] = None,
+    limit: int = 20,
+    offset: int = 0,
     db: Session = Depends(get_db),
 ):
     """Render the alerts management page.
@@ -339,16 +347,22 @@ async def alerts_page(
     :param request: Incoming request.
     :param status: Optional resolved-state filter.
     :param severity: Optional severity filter.
+    :param limit: Maximum rows to render.
+    :param offset: Number of rows to skip.
     :param db: Request-scoped session.
     :returns: HTML page.
     :rtype: HTMLResponse
     """
+    alerts, total = _load_alerts(db, status, severity, limit=limit, offset=offset)
     return _render_template(
         "alerts.html",
         request,
         {
             "_db": db,
-            "alerts": _load_alerts(db, status, severity),
+            "alerts": alerts,
+            "pagination": type('obj', (object,), {
+                'total': total, 'limit': limit, 'offset': offset,
+            })(),
             "status": status or "",
             "severity": severity or "",
         },
@@ -360,6 +374,8 @@ async def alerts_partial(
     request: Request,
     status: Optional[str] = None,
     severity: Optional[str] = None,
+    limit: int = 20,
+    offset: int = 0,
     db: Session = Depends(get_db),
 ):
     """Render the alert table for HTMX swaps.
@@ -367,16 +383,22 @@ async def alerts_partial(
     :param request: Incoming request.
     :param status: Optional resolved-state filter.
     :param severity: Optional severity filter.
+    :param limit: Maximum rows to render.
+    :param offset: Number of rows to skip.
     :param db: Request-scoped session.
     :returns: HTML fragment.
     :rtype: HTMLResponse
     """
+    alerts, total = _load_alerts(db, status, severity, limit=limit, offset=offset)
     return _render_template(
         "partials/alerts_table.html",
         request,
         {
             "_db": db,
-            "alerts": _load_alerts(db, status, severity),
+            "alerts": alerts,
+            "pagination": type('obj', (object,), {
+                'total': total, 'limit': limit, 'offset': offset,
+            })(),
             "status": status or "",
             "severity": severity or "",
         },
@@ -398,10 +420,19 @@ async def resolve_alert_ui(
     :rtype: HTMLResponse
     """
     AlertService(db).resolve_alert(alert_id)
+    alerts, total = _load_alerts(db)
     response = _render_template(
         "partials/alerts_table.html",
         request,
-        {"_db": db, "alerts": _load_alerts(db), "status": "", "severity": ""},
+        {
+            "_db": db,
+            "alerts": alerts,
+            "pagination": type('obj', (object,), {
+                'total': total, 'limit': 20, 'offset': 0,
+            })(),
+            "status": "",
+            "severity": "",
+        },
     )
     message = translate_text("Alert rozwiązany", _get_ui_language(request, db))
     response.headers["HX-Trigger"] = json.dumps(
