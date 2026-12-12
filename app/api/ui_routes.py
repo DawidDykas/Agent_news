@@ -8,11 +8,19 @@ from typing import Optional
 from uuid import UUID
 
 from fastapi import APIRouter, Depends, HTTPException, Query, Request, Response
-from fastapi.responses import HTMLResponse, JSONResponse
+from fastapi.responses import HTMLResponse, JSONResponse, RedirectResponse
 from sqlalchemy import func, select
 from sqlalchemy.orm import Session, selectinload
 
 from app.api.deps import get_current_user_id, get_db
+from app.auth.passwords import (
+    burn_verification_time,
+    hash_password,
+    needs_rehash,
+    verify_password,
+)
+from app.auth.session import get_codec
+from app.auth.throttle import LoginThrottle
 from app.config import get_settings
 from app.db.models import (
     Article,
@@ -28,6 +36,7 @@ from app.db.models import (
 )
 from app.db.models.alert import Alert, AlertSeverity
 from app.db.repositories.source import SourceRepository
+from app.db.repositories.user import UserRepository
 from app.services.alert_service import AlertService
 from app.services.category_service import CategoryService
 from app.services.preference_service import UserPreferenceService
@@ -69,6 +78,170 @@ class DashboardStats:
 OPENCODE_BASE_URL = "https://opencode.ai/inference/go/openai/v1"
 
 
+_throttle: LoginThrottle | None = None
+
+
+def _login_throttle() -> LoginThrottle:
+    """Return the process-wide login throttle configured from the settings.
+
+    :returns: Cached throttle instance.
+    :rtype: LoginThrottle
+    """
+    global _throttle
+    if _throttle is None:
+        security = get_settings().security
+        _throttle = LoginThrottle(
+            max_attempts=security.max_failed_logins,
+            window_seconds=security.login_lockout_minutes * 60,
+        )
+    return _throttle
+
+
+def _safe_next(value: str) -> str:
+    """Restrict the post-login redirect to local paths.
+
+    :param value: Requested destination from the form or query string.
+    :returns: Destination when it is a local path, otherwise ``/dashboard``.
+    :rtype: str
+    """
+    if not value.startswith("/") or value.startswith("//") or value.startswith("/\\"):
+        return "/dashboard"
+    return value
+
+
+def _render_login(
+    request: Request,
+    *,
+    error: str | None = None,
+    next_path: str = "/dashboard",
+    submitted_username: str = "",
+    status_code: int = 200,
+) -> HTMLResponse:
+    """Render the login form with an optional error message.
+
+    :param request: Incoming request.
+    :param error: Localised failure message.
+    :param next_path: Destination to resume after a successful sign-in.
+    :param submitted_username: Value to keep in the username field.
+    :param status_code: HTTP status for the rendered page.
+    :returns: Rendered login page.
+    :rtype: HTMLResponse
+    """
+    page = _render_template(
+        "login.html",
+        request,
+        {
+            "error": error,
+            "next_path": next_path,
+            "submitted_username": submitted_username,
+        },
+    )
+    page.status_code = status_code
+    return page
+
+
+@router.get("/login", response_class=HTMLResponse)
+async def login_page(
+    request: Request,
+    next_path: str = Query("/dashboard", alias="next"),
+) -> Response:
+    """Render the login form, or bounce a signed-in operator to the app.
+
+    :param request: Incoming request.
+    :param next_path: Destination to resume after signing in.
+    :returns: Login page or a redirect into the dashboard.
+    :rtype: Response
+    """
+    codec = get_codec()
+    if codec.loads(request.cookies.get(codec.cookie_name)) is not None:
+        return RedirectResponse("/dashboard", status_code=303)
+    return _render_login(request, next_path=_safe_next(next_path))
+
+
+@router.post("/login", response_class=HTMLResponse)
+async def login_submit(
+    request: Request,
+    db: Session = Depends(get_db),
+) -> Response:
+    """Verify the submitted credentials and start a session.
+
+    :param request: Form request with ``username``, ``password`` and ``next``.
+    :param db: Request-scoped session.
+    :returns: Redirect on success, re-rendered form on failure, ``429`` when throttled.
+    :rtype: Response
+    """
+    form = await request.form()
+    username = str(form.get("username", "")).strip()
+    password = str(form.get("password", ""))
+    next_path = _safe_next(str(form.get("next", "/dashboard")))
+    client_host = request.client.host if request.client else "unknown"
+    throttle_key = f"{username.lower()}|{client_host}"
+    throttle = _login_throttle()
+
+    if throttle.is_locked(throttle_key):
+        logger.warning("Login throttled for %r from %s", username, client_host)
+        page = _render_login(
+            request,
+            error=translate_text("Zbyt wiele prób logowania", _get_ui_language(request, db)),
+            next_path=next_path,
+            submitted_username=username,
+            status_code=429,
+        )
+        page.headers["Retry-After"] = str(throttle.retry_after(throttle_key))
+        return page
+
+    user = UserRepository(db).get_by_username(username) if username else None
+    if user is None or not user.is_active:
+        burn_verification_time(password)
+        valid = False
+    else:
+        valid = verify_password(password, user.password_hash)
+
+    if not valid or user is None:
+        attempts = throttle.record_failure(throttle_key)
+        logger.warning(
+            "Failed login for %r from %s (attempt %s)",
+            username,
+            client_host,
+            attempts,
+        )
+        return _render_login(
+            request,
+            error=translate_text(
+                "Nieprawidłowa nazwa użytkownika lub hasło",
+                _get_ui_language(request, db),
+            ),
+            next_path=next_path,
+            submitted_username=username,
+            status_code=401,
+        )
+
+    throttle.reset(throttle_key)
+    if needs_rehash(user.password_hash):
+        user.password_hash = hash_password(password)
+        logger.info("Upgraded the password hash of %s", user.username)
+    UserRepository(db).touch_last_login(user)
+    db.commit()
+
+    response = RedirectResponse(next_path, status_code=303)
+    get_codec().set_cookie(response, str(user.id))
+    logger.info("User %s signed in from %s", user.username, client_host)
+    return response
+
+
+@router.post("/logout", response_class=HTMLResponse)
+async def logout(request: Request) -> Response:
+    """Clear the session cookie and return to the login form.
+
+    :param request: Incoming form request.
+    :returns: Redirect to the login page with the cookie expired.
+    :rtype: Response
+    """
+    response = RedirectResponse("/login", status_code=303)
+    get_codec().clear_cookie(response)
+    return response
+
+
 @router.get("/dashboard", response_class=HTMLResponse)
 async def dashboard_page(request: Request, db: Session = Depends(get_db)) -> HTMLResponse:
     """Render the dashboard page.
@@ -87,7 +260,12 @@ async def dashboard_page(request: Request, db: Session = Depends(get_db)) -> HTM
     }
     # Render template manually to avoid Jinja2 cache issues with unhashable context
     template = templates.get_template("dashboard.html")
-    html = template.render(request=request, stats=stats_dict, lang=_get_ui_language(request, db))
+    html = template.render(
+        request=request,
+        stats=stats_dict,
+        lang=_get_ui_language(request, db),
+        current_user=getattr(request.state, "user", None),
+    )
     return HTMLResponse(content=html)
 
 
@@ -564,6 +742,7 @@ def _render_template(template_name: str, request: Request, context: dict) -> HTM
     """
     from app.ui.templates import templates
     template = templates.get_template(template_name)
+    context.setdefault("current_user", getattr(request.state, "user", None))
     html = template.render(request=request, lang=_get_ui_language(request, context.pop("_db", None)), **context)
     return HTMLResponse(content=html)
 
@@ -1401,6 +1580,7 @@ async def settings_page(request: Request, db: Session = Depends(get_db)) -> HTML
         opencode_base_url=OPENCODE_BASE_URL,
         scraper_defaults=scraper_defaults,
         lang=_get_ui_language(request, db),
+        current_user=getattr(request.state, "user", None),
     )
     return HTMLResponse(content=html)
 

@@ -23,6 +23,7 @@ from app.api.v1.routes import (
     sources,
     tasks,
 )
+from app.auth.middleware import AuthMiddleware
 from app.config import get_settings
 from app.logging import setup_logging
 from app.ui.csrf import CSRFMiddleware
@@ -97,6 +98,7 @@ def create_app() -> FastAPI:
         name="static",
     )
     app.add_middleware(StaticCacheMiddleware)
+    app.add_middleware(AuthMiddleware)
     app.add_middleware(CSRFMiddleware)
     app.add_middleware(
         CORSMiddleware,

@@ -7,9 +7,10 @@ from app.main import app
 
 
 @pytest.fixture
-async def async_client():
+async def async_client(auth_cookies):
     transport = ASGITransport(app=app)
     async with AsyncClient(transport=transport, base_url="http://test") as client:
+        client.cookies.update(auth_cookies)
         yield client
 
 

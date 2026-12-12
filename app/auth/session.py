@@ -1,11 +1,12 @@
 """Signed session cookies shared by the login routes and the dependencies."""
 
 from dataclasses import dataclass
+from functools import lru_cache
 
 from itsdangerous import BadSignature, SignatureExpired, URLSafeTimedSerializer
 from starlette.responses import Response
 
-from app.config import SecuritySettings
+from app.config import SecuritySettings, get_settings
 
 SALT = "agent-news-session"
 
@@ -108,3 +109,13 @@ class SessionCodec:
             secure=self._settings.cookie_secure,
             path="/",
         )
+
+
+@lru_cache(maxsize=1)
+def get_codec() -> SessionCodec:
+    """Return the process-wide session codec built from the settings.
+
+    :returns: Cached codec.
+    :rtype: SessionCodec
+    """
+    return SessionCodec(get_settings().security)

@@ -13,10 +13,11 @@ HTTP_FORBIDDEN = 403
 
 
 @pytest.fixture
-async def client() -> AsyncIterator[AsyncClient]:
+async def client(auth_cookies) -> AsyncIterator[AsyncClient]:
     """Provide an HTTP client bound to the ASGI application."""
     transport = ASGITransport(app=app)
     async with AsyncClient(transport=transport, base_url="http://test") as async_client:
+        async_client.cookies.update(auth_cookies)
         yield async_client
 
 

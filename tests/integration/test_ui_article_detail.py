@@ -17,9 +17,10 @@ MICROSECONDS = re.compile(r"\d{2}:\d{2}:\d{2}\.\d+")
 
 
 @pytest.fixture
-async def client():
+async def client(auth_cookies):
     transport = ASGITransport(app=app)
     async with AsyncClient(transport=transport, base_url="http://test") as http_client:
+        http_client.cookies.update(auth_cookies)
         yield http_client
 
 

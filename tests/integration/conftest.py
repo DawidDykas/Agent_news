@@ -7,8 +7,12 @@ import pytest
 from sqlalchemy import delete
 from sqlalchemy.orm import sessionmaker
 
+from app.auth.passwords import hash_password
+from app.auth.session import get_codec
 from app.db.models import Category, Source, SourceStatus, SourceType, UserPreference
+from app.db.models.user import User
 from app.db.repositories.source import SourceRepository
+from app.db.repositories.user import UserRepository
 from app.workers.tasks import ai as ai_tasks
 from tests.integration.worker_test_support import MARKER
 
@@ -65,3 +69,37 @@ def cleanup_rows(db_engine):
         session.commit()
     finally:
         session.close()
+
+
+TEST_ADMIN_USERNAME = "pytest-admin"
+
+
+@pytest.fixture(scope="session")
+def admin_user_id(db_engine):
+    """Create one operator account for the whole suite."""
+    factory = sessionmaker(bind=db_engine)
+    session = factory()
+    repo = UserRepository(session)
+    user = repo.get_by_username(TEST_ADMIN_USERNAME)
+    if user is None:
+        user = repo.create_user(
+            username=TEST_ADMIN_USERNAME,
+            password_hash=hash_password("pytest-password-123"),
+        )
+    session.commit()
+    identifier = str(user.id)
+    session.close()
+    try:
+        yield identifier
+    finally:
+        session = factory()
+        session.execute(delete(User).where(User.id == identifier))
+        session.commit()
+        session.close()
+
+
+@pytest.fixture
+def auth_cookies(admin_user_id):
+    """Return a valid session cookie for the suite account."""
+    codec = get_codec()
+    return {codec.cookie_name: codec.dumps(admin_user_id)}
