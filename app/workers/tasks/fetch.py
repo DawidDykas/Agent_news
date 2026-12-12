@@ -39,7 +39,7 @@ def fetch_source(self, source_id: str, force: bool = False) -> dict[str, Any]:
 
 
 async def _fetch_source_async(source_id: str, force: bool = False) -> dict[str, Any]:
-    """Fetch a source, persist new articles and update its health.
+    """Fetch a source, persist new articles, queue their AI processing and update health.
 
     :param source_id: Source identifier.
     :param force: Ignore status and failure thresholds.
@@ -82,24 +82,44 @@ async def _fetch_source_async(source_id: str, force: bool = False) -> dict[str, 
 
         articles = await scraper.fetch(source_id, source.url)
 
-        new_articles = 0
+        new_article_ids: list[str] = []
 
         for scraped in articles:
-            article = _store_article(db, source_id, scraped)
-            if article:
-                new_articles += 1
+            article, created = _store_article(db, source_id, scraped)
+            if created:
+                new_article_ids.append(str(article.id))
 
         source_repo.record_success(source_id)
         source_repo.update_last_fetched(source_id)
         db.commit()
 
-        logger.info(f"Fetched {len(articles)} articles from {source.name}, new: {new_articles}")
+        if new_article_ids:
+            from app.workers.tasks.ai import process_article
+
+            try:
+                for article_id in new_article_ids:
+                    process_article.delay(article_id)
+            except Exception:  # noqa: BLE001
+                logger.warning(
+                    "Could not queue AI processing for %s new articles from %s",
+                    len(new_article_ids),
+                    source.name,
+                    exc_info=True,
+                )
+
+        logger.info(
+            "Fetched %s articles from %s, new: %s",
+            len(articles),
+            source.name,
+            len(new_article_ids),
+        )
 
         return {
             "status": "success",
             "source_id": source_id,
             "articles_fetched": len(articles),
-            "articles_new": new_articles,
+            "articles_new": len(new_article_ids),
+            "articles_queued": len(new_article_ids),
         }
 
     except Exception as e:
@@ -126,14 +146,16 @@ async def _fetch_source_async(source_id: str, force: bool = False) -> dict[str, 
         db.close()
 
 
-def _store_article(db: Session, source_id: str, scraped: ScrapedArticle) -> Article | None:
+def _store_article(
+    db: Session, source_id: str, scraped: ScrapedArticle,
+) -> tuple[Article, bool]:
     """Insert a new article or refresh an existing one by URL.
 
     :param db: Active session.
     :param source_id: Source identifier.
     :param scraped: Scraped article payload.
-    :returns: Persisted article or ``None``.
-    :rtype: Article | None
+    :returns: Tuple ``(article, created)`` where ``created`` is ``True`` for new rows.
+    :rtype: tuple[Article, bool]
     """
     existing = db.execute(
         select(Article).where(Article.url == scraped.url),
@@ -148,7 +170,7 @@ def _store_article(db: Session, source_id: str, scraped: ScrapedArticle) -> Arti
         existing.word_count = (
             len(scraped.content.split()) if scraped.content else existing.word_count
         )
-        return existing
+        return existing, False
 
     article = Article(
         source_id=source_id,
@@ -165,7 +187,7 @@ def _store_article(db: Session, source_id: str, scraped: ScrapedArticle) -> Arti
     )
     db.add(article)
     db.flush()
-    return article
+    return article, True
 
 
 @celery_app.task(name="app.workers.tasks.fetch.fetch_due_sources")
