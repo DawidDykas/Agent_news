@@ -103,6 +103,23 @@ async def create_source_with_article(client: AsyncClient, db_engine) -> tuple[st
     )
     assert create_resp.status_code == 201
     source_id = create_resp.json()["id"]
+    # The deployed beat polls this database: stamp the fake source so it is not
+    # due immediately and cannot emit DNS alerts during the suite.
+    from datetime import UTC, datetime
+
+    from sqlalchemy import update
+    from sqlalchemy.orm import sessionmaker
+
+    from app.db.models import Source
+
+    session = sessionmaker(bind=db_engine)()
+    session.execute(
+        update(Source)
+        .where(Source.id == source_id)
+        .values(last_fetched_at=datetime.now(UTC)),
+    )
+    session.commit()
+    session.close()
     return source_id, insert_article(db_engine, source_id)
 
 

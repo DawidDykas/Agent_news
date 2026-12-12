@@ -63,10 +63,10 @@ async def test_provider_save_message_uses_ui_language(
 ) -> None:
     """Return the save confirmation in the language selected by the cookie."""
     from sqlalchemy import select
+    from sqlalchemy.orm import sessionmaker
 
     from app.api import ui_routes
     from app.db.models import AppSetting
-    from sqlalchemy.orm import sessionmaker
 
     keys = ("ai.default_provider", "ai.default_model")
     session = sessionmaker(bind=db_engine)()

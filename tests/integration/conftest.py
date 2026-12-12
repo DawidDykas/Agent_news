@@ -1,6 +1,7 @@
 """Shared fixtures for worker-pipeline integration tests."""
 
 import uuid
+from datetime import UTC, datetime
 
 import pytest
 from sqlalchemy import delete
@@ -34,6 +35,8 @@ def source(session):
         url=f"{MARKER}/rss/{marker}",
         source_type=SourceType.RSS,
         status=SourceStatus.ACTIVE,
+        # keep the deployed beat from fetching fake hosts during a test run
+        last_fetched_at=datetime.now(UTC),
     )
     session.commit()
     return created

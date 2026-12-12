@@ -31,6 +31,8 @@ def detail_article(db_engine):
         url=f"https://detail-page.test/{uuid.uuid4().hex[:8]}",
         source_type=SourceType.RSS,
         status=SourceStatus.ACTIVE,
+        # keep the deployed beat from fetching fake hosts during a test run
+        last_fetched_at=datetime.now(UTC),
     )
     source_id = str(source.id)
     article = Article(

@@ -30,6 +30,8 @@ def paged_articles(db_engine):
         url=f"{MARKER}/{uuid.uuid4().hex[:8]}",
         source_type=SourceType.RSS,
         status=SourceStatus.ACTIVE,
+        # keep the deployed beat from fetching fake hosts during a test run
+        last_fetched_at=datetime.now(UTC),
     )
     now = datetime.now(UTC)
     for index in range(25):
