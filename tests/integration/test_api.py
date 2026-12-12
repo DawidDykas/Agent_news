@@ -250,6 +250,20 @@ class TestArticlesEndpoints:
         assert data["title"] == "Test article for API"
         assert data["content"] == "<p>Test content</p>"
 
+    async def test_list_articles_resolves_source_name(
+        self, async_client, db_engine,
+    ) -> None:
+        source, article_id = await create_source_with_article(async_client, db_engine)
+        source_name = (
+            await async_client.get(f"/api/v1/sources/{source}")
+        ).json()["name"]
+
+        response = await async_client.get("/api/v1/articles?limit=100")
+
+        assert response.status_code == 200
+        item = next(a for a in response.json() if a["id"] == article_id)
+        assert item["source_name"] == source_name
+
     async def test_delete_article(self, async_client, db_engine) -> None:
         _, article_id = await create_source_with_article(async_client, db_engine)
 

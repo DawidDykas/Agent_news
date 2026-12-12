@@ -3,7 +3,7 @@
 from uuid import UUID
 
 from sqlalchemy import Select, func, select
-from sqlalchemy.orm import Session
+from sqlalchemy.orm import Session, joinedload
 
 from app.core.exceptions import NotFoundError
 from app.core.pagination import Page
@@ -33,7 +33,7 @@ class ArticleService:
         :returns: Ordered select statement.
         :rtype: Select
         """
-        stmt = select(Article)
+        stmt = select(Article).options(joinedload(Article.source))
 
         if apply_preferences and preferred_category_ids:
             subquery = select(ArticleCategory.article_id).where(
@@ -106,6 +106,7 @@ class ArticleService:
             title=item.title,
             url=item.url,
             source_id=item.source_id,
+            source_name=item.source.name if item.source else None,
             summary=item.summary,
             key_points=(latest_summary.key_points if latest_summary else []) or [],
             sentiment=latest_summary.sentiment if latest_summary else None,

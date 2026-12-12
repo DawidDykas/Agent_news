@@ -16,6 +16,7 @@ class ArticleFeedItem(BaseModel):
     title: str
     url: str
     source_id: UUID
+    source_name: str | None = None
     summary: str | None = None
     key_points: Sequence[str] = []
     sentiment: str | None = None
