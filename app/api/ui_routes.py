@@ -397,8 +397,8 @@ async def alerts_page(
     request: Request,
     status: Optional[str] = None,
     severity: Optional[str] = None,
-    limit: int = 20,
-    offset: int = 0,
+    limit: int = Query(20, ge=1, le=100),
+    offset: int = Query(0, ge=0),
     db: Session = Depends(get_db),
 ):
     """Render the alerts management page.
@@ -433,8 +433,8 @@ async def alerts_partial(
     request: Request,
     status: Optional[str] = None,
     severity: Optional[str] = None,
-    limit: int = 20,
-    offset: int = 0,
+    limit: int = Query(20, ge=1, le=100),
+    offset: int = Query(0, ge=0),
     db: Session = Depends(get_db),
 ):
     """Render the alert table for HTMX swaps.
@@ -594,8 +594,8 @@ async def sources_page(request: Request, db: Session = Depends(get_db)):
 async def sources_partial(
     request: Request,
     db: Session = Depends(get_db),
-    limit: int = 20,
-    offset: int = 0,
+    limit: int = Query(20, ge=1, le=100),
+    offset: int = Query(0, ge=0),
     search: Optional[str] = None,
     source_type: Optional[str] = None,
     status: Optional[str] = None,
@@ -664,8 +664,8 @@ async def sources_partial(
 async def sources_partial_delete(
     request: Request,
     db: Session = Depends(get_db),
-    limit: int = 20,
-    offset: int = 0,
+    limit: int = Query(20, ge=1, le=100),
+    offset: int = Query(0, ge=0),
     search: Optional[str] = None,
     source_type: Optional[str] = None,
     status: Optional[str] = None,
@@ -905,8 +905,8 @@ async def articles_page(request: Request, db: Session = Depends(get_db)):
 async def articles_partial(
     request: Request,
     db: Session = Depends(get_db),
-    limit: int = 20,
-    offset: int = 0,
+    limit: int = Query(20, ge=1, le=100),
+    offset: int = Query(0, ge=0),
     search: Optional[str] = None,
     category: Optional[str] = None,
     date_filter: Optional[str] = None,
@@ -1274,8 +1274,8 @@ async def feed_partial(
     request: Request,
     db: Session = Depends(get_db),
     user_id: str = Depends(get_current_user_id),
-    limit: int = 20,
-    offset: int = 0,
+    limit: int = Query(20, ge=1, le=100),
+    offset: int = Query(0, ge=0),
     category: Optional[str] = None,
     refresh: bool = False
 ):
