@@ -34,6 +34,7 @@ def provider_is_configured(provider: LLMProvider | str, settings: Settings) -> b
     :param settings: Application settings holding the credentials.
     :returns: ``True`` when a request could be attempted.
     :rtype: bool
+    :raises ValueError: If the provider identifier is not supported.
     """
     resolved = LLMProvider(str(provider))
     credentials = {

@@ -294,7 +294,8 @@ async def save_provider_settings(request: Request, db: Session = Depends(get_db)
     :param db: Request-scoped session.
     :returns: JSON status payload.
     :rtype: JSONResponse
-    :raises HTTPException: If the provider, model or language is invalid.
+    :raises HTTPException: If the provider is unsupported, the model is empty,
+        the language is unsupported or the provider has no API key.
     """
     form = await request.form()
     provider = str(form.get("provider") or "").strip()
@@ -1034,7 +1035,7 @@ async def categories_seed(
     :rtype: HTMLResponse
     """
     seeded = CategoryService(db).seed_default_categories()
-    logger.info("Default categories seeded; %s categories available", len(seeded))
+    logger.info("Default categories seeded (%s defaults ensured)", len(seeded))
     response = _render_categories_grid(request, db)
     # The grid is replaced in place, so only the toast event is needed; also
     # raising categoriesUpdated would make the grid fetch itself again.

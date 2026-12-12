@@ -4,7 +4,7 @@ from __future__ import annotations
 
 from typing import TYPE_CHECKING, Any, TypeVar
 
-from sqlalchemy import func, select
+from sqlalchemy import Select, func, select
 
 if TYPE_CHECKING:
     from sqlalchemy.orm import Session
@@ -103,7 +103,7 @@ class BaseRepository[ModelType]:
 
     def paginate_statement(
         self,
-        stmt: Any,
+        stmt: Select,
         *,
         offset: int = 0,
         limit: int = 100,
