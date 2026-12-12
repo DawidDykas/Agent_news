@@ -271,7 +271,7 @@
                     name="description" 
                     rows="3"
                     class="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500"
-                    placeholder="{{ t('Opis kategorii...') }}">{{ category.description if action == 'category_edit' else '' }}</textarea>
+                    placeholder="{{ t('Opis kategorii...') }}">{{ (category.description or '') if action == 'category_edit' else '' }}</textarea>
             </div>
 
             <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
@@ -281,7 +281,7 @@
                         type="color" 
                         id="color" 
                         name="color" 
-                        value="{{ category.color if action == 'category_edit' else '#3b82f6' }}"
+                        value="{{ (category.color or '#3b82f6') if action == 'category_edit' else '#3b82f6' }}"
                         class="w-full h-10 px-3 py-2 border border-gray-300 rounded-lg cursor-pointer">
                 </div>
                 <div>
@@ -291,7 +291,7 @@
                         id="icon" 
                         name="icon" 
                         maxlength="2"
-                        value="{{ category.icon if action == 'category_edit' else '' }}"
+                        value="{{ (category.icon or '') if action == 'category_edit' else '' }}"
                         class="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500"
                         placeholder="📰">
                 </div>
