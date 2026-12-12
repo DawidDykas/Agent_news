@@ -118,6 +118,8 @@ class CategoryService:
             keywords=data.keywords,
             color=data.color,
             icon=data.icon,
+            processing_priority=data.processing_priority,
+            processing_interval_minutes=data.processing_interval_minutes,
         )
         self.session.commit()
         return CategoryRead.model_validate(category)

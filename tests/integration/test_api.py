@@ -327,6 +327,21 @@ class TestCategoriesEndpoints:
         assert data["color"] == "#FF0000"
         assert data["icon"] == "star"
 
+    async def test_create_category_keeps_processing_settings(
+        self, async_client,
+    ) -> None:
+        payload = {
+            "name": f"Priority Cat {uuid.uuid4().hex[:8]}",
+            "processing_priority": 9,
+            "processing_interval_minutes": 120,
+        }
+
+        created = await async_client.post("/api/v1/categories", json=payload)
+        assert created.status_code == 201
+        data = created.json()
+        assert data["processing_priority"] == 9
+        assert data["processing_interval_minutes"] == 120
+
     async def test_list_categories(self, async_client) -> None:
         name1 = f"Cat 1 {uuid.uuid4().hex[:8]}"
         name2 = f"Cat 2 {uuid.uuid4().hex[:8]}"
