@@ -1,6 +1,7 @@
 """Server-rendered pages and HTMX partials for the web UI."""
 
 import json
+from datetime import UTC, datetime, timedelta
 from typing import Optional
 from uuid import UUID
 
@@ -1165,10 +1166,13 @@ async def get_dashboard_stats(db: Session):
     :returns: Object with active source, article and token counters.
     :rtype: object
     """
-    from datetime import datetime, timedelta
-    sources_count = db.execute(select(func.count(Source.id)).where(Source.status == SourceStatus.ACTIVE)).scalar()
+    sources_count = db.execute(
+        select(func.count(Source.id)).where(Source.status == SourceStatus.ACTIVE),
+    ).scalar()
     articles_24h = db.execute(
-        select(func.count(Article.id)).where(Article.fetched_at >= datetime.now() - timedelta(days=1))
+        select(func.count(Article.id)).where(
+            Article.fetched_at >= datetime.now(UTC) - timedelta(days=1),
+        ),
     ).scalar()
     return type('obj', (object,), {
         'active_sources': sources_count,
