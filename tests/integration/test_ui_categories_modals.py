@@ -56,4 +56,6 @@ async def test_seed_returns_the_grid_and_a_toast(client, db_engine) -> None:
     assert response.status_code == 200
     assert 'id="categories-grid"' in response.text
     assert "[{" not in response.text
-    assert "categoriesUpdated" in response.headers["HX-Trigger"]
+    trigger = response.headers["HX-Trigger"]
+    assert "showToast" in trigger
+    assert "categoriesUpdated" not in trigger

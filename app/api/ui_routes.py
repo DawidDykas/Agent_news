@@ -997,11 +997,13 @@ async def categories_seed(
     :returns: Refreshed grid with a toast trigger.
     :rtype: HTMLResponse
     """
-    created = CategoryService(db).seed_default_categories()
+    CategoryService(db).seed_default_categories()
     response = _render_categories_grid(request, db)
+    # The grid is replaced in place, so only the toast event is needed; also
+    # raising categoriesUpdated would make the grid fetch itself again.
     response.headers["HX-Trigger"] = json.dumps(
         {
-            "categoriesUpdated": {
+            "showToast": {
                 "message": translate_text(
                     "Domyślne kategorie zainicjowane", _get_ui_language(request, db),
                 ),
