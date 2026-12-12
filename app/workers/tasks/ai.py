@@ -98,8 +98,11 @@ def process_article(self, article_id: str, force: bool = False) -> dict[str, Any
 async def _process_article_async(article_id: str, force: bool = False) -> dict[str, Any]:
     """Classify, filter by preferences and summarize one article.
 
+    When no preferences are configured every article is summarized; otherwise
+    only articles in the user's preferred categories are processed.
+
     :param article_id: Article identifier.
-    :param force: Reprocess even when a summary already exists.
+    :param force: Reprocess even when a summary exists and bypass the preference filter.
     :returns: Processing result payload.
     :rtype: dict
     :raises ValueError: If the article does not exist.
@@ -178,7 +181,8 @@ async def _process_article_async(article_id: str, force: bool = False) -> dict[s
             db.execute(select(UserPreference.category_id).distinct()).scalars().all(),
         )
         article_category_ids = {category.id for category in article_categories}
-        if not preferred_category_ids or not (article_category_ids & preferred_category_ids):
+        matches_preferences = bool(article_category_ids & preferred_category_ids)
+        if not force and preferred_category_ids and not matches_preferences:
             return {
                 "status": "skipped",
                 "reason": "not_in_preferences",
@@ -322,7 +326,10 @@ async def _classify_pending_titles(limit: int) -> int:
 
 @celery_app.task(name="app.workers.tasks.ai.process_unprocessed")
 def process_unprocessed_articles(limit: int = 50) -> dict[str, Any]:
-    """Classify pending titles and queue summarization for preferred articles.
+    """Classify pending titles and queue summarization for unprocessed articles.
+
+    Articles in the user's preferred categories are queued; when no preferences
+    are configured, every classified article is queued.
 
     :param limit: Maximum articles to classify and queue.
     :returns: Batch result payload.
@@ -340,24 +347,16 @@ def process_unprocessed_articles(limit: int = 50) -> dict[str, Any]:
         preferred_category_ids = set(
             db.execute(select(UserPreference.category_id).distinct()).scalars().all(),
         )
-        if not preferred_category_ids:
-            return {
-                "status": "completed",
-                "classified": classified,
-                "articles_found": 0,
-                "articles_queued": 0,
-                "reason": "no preferences",
-            }
-
+        stmt = select(Article.id).where(
+            Article.summary.is_(None),
+            Article.ai_classified_at.is_not(None),
+        )
+        if preferred_category_ids:
+            stmt = stmt.join(
+                ArticleCategory, ArticleCategory.article_id == Article.id,
+            ).where(ArticleCategory.category_id.in_(preferred_category_ids))
         article_ids = db.execute(
-            select(Article.id)
-            .join(ArticleCategory, ArticleCategory.article_id == Article.id)
-            .where(
-                Article.summary.is_(None),
-                Article.ai_classified_at.is_not(None),
-                ArticleCategory.category_id.in_(preferred_category_ids),
-            )
-            .group_by(Article.id)
+            stmt.group_by(Article.id)
             .order_by(func.min(Article.fetched_at).asc())
             .limit(limit),
         ).scalars().all()
@@ -370,20 +369,22 @@ def process_unprocessed_articles(limit: int = 50) -> dict[str, Any]:
                 "articles_queued": 0,
             }
 
-        priorities = dict(
-            db.execute(
-                select(
-                    ArticleCategory.article_id,
-                    func.max(Category.processing_priority),
-                )
-                .join(Category, Category.id == ArticleCategory.category_id)
-                .where(
-                    ArticleCategory.article_id.in_(article_ids),
-                    ArticleCategory.category_id.in_(preferred_category_ids),
-                )
-                .group_by(ArticleCategory.article_id),
-            ).all(),
-        )
+        priorities: dict = {}
+        if preferred_category_ids:
+            priorities = dict(
+                db.execute(
+                    select(
+                        ArticleCategory.article_id,
+                        func.max(Category.processing_priority),
+                    )
+                    .join(Category, Category.id == ArticleCategory.category_id)
+                    .where(
+                        ArticleCategory.article_id.in_(article_ids),
+                        ArticleCategory.category_id.in_(preferred_category_ids),
+                    )
+                    .group_by(ArticleCategory.article_id),
+                ).all(),
+            )
 
         from app.workers.tasks.ai import process_article
 
