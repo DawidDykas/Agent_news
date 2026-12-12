@@ -321,20 +321,25 @@ The UI includes:
 
 ### Screenshots
 
+All screenshots show the signed-in UI of the Docker Compose stack on
+`http://localhost:9191`; every page requires a session, so sign in first.
+
 | Dashboard | Personalized feed |
 | --- | --- |
 | ![Dashboard](docs/screenshots/dashboard.png) | ![Personalized feed](docs/screenshots/feed.png) |
-| **Articles** | **AI settings** |
-| ![Articles](docs/screenshots/articles.png) | ![AI settings](docs/screenshots/settings.png) |
+| **Articles** | **Article detail** |
+| ![Articles](docs/screenshots/articles.png) | ![Article detail](docs/screenshots/article-detail.png) |
 
 <details>
-<summary>More screenshots</summary>
+<summary>More screenshots — sources, categories, summaries, preferences, alerts, settings</summary>
 
 | Sources | Categories |
 | --- | --- |
 | ![Sources](docs/screenshots/sources.png) | ![Categories](docs/screenshots/categories.png) |
-| **Preferences** | **Article detail** |
-| ![Preferences](docs/screenshots/preferences.png) | ![Article detail](docs/screenshots/article-detail.png) |
+| **Summaries** | **Preferences** |
+| ![Summaries](docs/screenshots/summaries.png) | ![Preferences](docs/screenshots/preferences.png) |
+| **Alerts** | **Settings** |
+| ![Alerts](docs/screenshots/alerts.png) | ![Settings](docs/screenshots/settings.png) |
 
 </details>
 
