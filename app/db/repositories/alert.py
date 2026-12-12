@@ -1,11 +1,15 @@
 """Alert queries and resolution helpers."""
 
+import logging
+
 from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
 from app.db.models.alert import Alert, AlertSeverity, AlertType
 from app.db.models.source import Source
 from app.db.repositories.base import BaseRepository
+
+logger = logging.getLogger(__name__)
 
 
 class AlertRepository(BaseRepository[Alert]):
@@ -125,6 +129,12 @@ class AlertRepository(BaseRepository[Alert]):
             ).limit(1),
         ).scalars().first()
         if existing is not None:
+            logger.debug(
+                "Reusing unresolved %s alert %s for source %s",
+                alert_type,
+                existing.id,
+                source_id,
+            )
             return existing
 
         return self.create(

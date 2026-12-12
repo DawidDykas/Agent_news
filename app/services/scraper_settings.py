@@ -4,6 +4,7 @@ The settings page persists these values; workers and the source form read them
 back, falling back to the environment-backed settings when nothing is stored.
 """
 
+import logging
 from dataclasses import dataclass
 
 from sqlalchemy import select
@@ -11,6 +12,8 @@ from sqlalchemy.orm import Session
 
 from app.config import get_settings
 from app.db.models import AppSetting
+
+logger = logging.getLogger(__name__)
 
 FETCH_INTERVAL_KEY = "scraper.default_fetch_interval_minutes"
 USER_AGENT_KEY = "scraper.user_agent"
@@ -41,7 +44,13 @@ def get_scraper_defaults(db: Session) -> ScraperDefaults:
 
     try:
         interval = int(stored.get(FETCH_INTERVAL_KEY, fallback.default_fetch_interval_minutes))
-    except ValueError:
+    except (TypeError, ValueError):
+        logger.warning(
+            "Stored %s=%r is not an integer; falling back to %s",
+            FETCH_INTERVAL_KEY,
+            stored.get(FETCH_INTERVAL_KEY),
+            fallback.default_fetch_interval_minutes,
+        )
         interval = fallback.default_fetch_interval_minutes
 
     return ScraperDefaults(

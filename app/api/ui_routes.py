@@ -1,6 +1,7 @@
 """Server-rendered pages and HTMX partials for the web UI."""
 
 import json
+import logging
 from dataclasses import dataclass
 from datetime import UTC, datetime, timedelta
 from typing import Optional
@@ -32,6 +33,8 @@ from app.services.category_service import CategoryService
 from app.services.preference_service import UserPreferenceService
 from app.services.source_service import SourceService
 from app.ui.i18n import translate_text
+
+logger = logging.getLogger(__name__)
 
 router = APIRouter(tags=["ui"])
 
@@ -266,6 +269,12 @@ async def save_settings(request: Request, db: Session = Depends(get_db)) -> JSON
             schedule.interval_minutes = interval
             schedule.enabled = bool(form.get("report_enabled"))
     db.commit()
+    logger.info(
+        "Settings saved (provider=%s, model=%s, language=%s)",
+        values["ai.default_provider"],
+        values["ai.default_model"],
+        values["ai.summary_language"],
+    )
     return {
         "success": True,
         "message": translate_text("Ustawienia zapisane", _get_ui_language(request, db)),
@@ -302,6 +311,7 @@ async def save_provider_settings(request: Request, db: Session = Depends(get_db)
     from app.ai.providers import provider_is_configured
 
     if not provider_is_configured(provider, get_settings()):
+        logger.warning("Rejected AI provider %s: API key is not configured", provider)
         raise HTTPException(
             status_code=422,
             detail=(
@@ -338,7 +348,10 @@ async def save_provider_settings(request: Request, db: Session = Depends(get_db)
         and saved.get("ai.summary_language") == language
     )
     if not verified:
+        logger.error("AI provider settings did not persist (provider=%s)", provider)
         raise HTTPException(status_code=500, detail="Nie udało się potwierdzić zapisu ustawień AI")
+
+    logger.info("AI provider saved (provider=%s, model=%s, language=%s)", provider, model, language)
 
     return {
         "success": True,
@@ -1020,7 +1033,8 @@ async def categories_seed(
     :returns: Refreshed grid with a toast trigger.
     :rtype: HTMLResponse
     """
-    CategoryService(db).seed_default_categories()
+    seeded = CategoryService(db).seed_default_categories()
+    logger.info("Default categories seeded; %s categories available", len(seeded))
     response = _render_categories_grid(request, db)
     # The grid is replaced in place, so only the toast event is needed; also
     # raising categoriesUpdated would make the grid fetch itself again.
@@ -1059,6 +1073,7 @@ async def article_process(
     from app.workers.tasks.ai import process_article
 
     process_article.delay(str(article.id), force=True)
+    logger.info("Queued article %s for AI processing", article.id)
     return _render_template("partials/article_summary.html", request, {
         "article": _serialize_article(article),
         "key_points": [],
@@ -1318,6 +1333,8 @@ async def feed_partial(
 
     service = ArticleService(db)
     items, total = service.get_feed_articles(user_id, limit=limit, offset=offset, category_id=category)
+    if refresh:
+        logger.debug("Feed refreshed manually for user %s", user_id)
     categories = db.execute(select(Category).where(Category.is_active)).scalars().all()
 
     return _render_template("partials/feed_articles.html", request, {
