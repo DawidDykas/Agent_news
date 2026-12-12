@@ -110,6 +110,26 @@ async function processSelectedArticles() {
     }
 }
 
+function refreshArticlesTable() {
+    const table = document.getElementById('articles-list');
+    if (!table || !window.htmx) return;
+    const params = new URLSearchParams();
+    params.set('limit', '20');
+    params.set('offset', table.dataset.offset || '0');
+    const search = document.getElementById('article-search')?.value.trim();
+    const category = document.getElementById('article-category-filter')?.value;
+    const dateFilter = document.getElementById('article-date-filter')?.value;
+    if (search) params.set('search', search);
+    if (category) params.set('category', category);
+    if (dateFilter) params.set('date_filter', dateFilter);
+    window.htmx.ajax('GET', `/articles/partial?${params.toString()}`, {
+        target: '#articles-list',
+        swap: 'outerHTML',
+    });
+}
+
+document.body.addEventListener('queue:changed', refreshArticlesTable);
+
 function updateArticleSelectionState() {
     const selectAll = document.getElementById('select-all-articles');
     if (!selectAll) return;
