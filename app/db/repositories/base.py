@@ -101,6 +101,29 @@ class BaseRepository[ModelType]:
 
         return items, total
 
+    def paginate_statement(
+        self,
+        stmt: Any,
+        *,
+        offset: int = 0,
+        limit: int = 100,
+    ) -> tuple[list[ModelType], int]:
+        """Return one page of a pre-filtered statement and its total count.
+
+        :param stmt: Select statement with filters and ordering applied.
+        :param offset: Number of rows to skip.
+        :param limit: Maximum rows to return.
+        :returns: Tuple ``(items, total)``.
+        :rtype: tuple[list[ModelType], int]
+        """
+        total = self.session.execute(
+            select(func.count()).select_from(stmt.order_by(None).subquery()),
+        ).scalar_one()
+        items = list(
+            self.session.execute(stmt.offset(offset).limit(limit)).scalars().all(),
+        )
+        return items, total
+
     def create(self, **kwargs) -> ModelType:
         """Insert a row from keyword arguments and flush it.
 

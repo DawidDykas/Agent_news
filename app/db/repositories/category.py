@@ -47,7 +47,7 @@ class CategoryRepository(BaseRepository[Category]):
         if order_column is not None:
             stmt = stmt.order_by(order_column.asc())
 
-        return self.paginate(offset=offset, limit=limit, order_by=order_column)
+        return self.paginate_statement(stmt, offset=offset, limit=limit)
 
     def article_counts(self, category_ids: list) -> dict:
         """Count assigned articles for the given categories.

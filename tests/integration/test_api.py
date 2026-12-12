@@ -347,6 +347,16 @@ class TestCategoriesEndpoints:
         item = next(c for c in response.json() if c["id"] == category_id)
         assert item["article_count"] == 1
 
+    async def test_category_search_filter_is_applied(self, async_client) -> None:
+        name = f"Filtered Cat {uuid.uuid4().hex[:8]}"
+        created = await async_client.post("/api/v1/categories", json={"name": name})
+        assert created.status_code == 201
+
+        response = await async_client.get(f"/api/v1/categories?search={name}")
+
+        assert response.status_code == 200
+        assert [item["name"] for item in response.json()] == [name]
+
     async def test_seed_categories(self, async_client) -> None:
         response = await async_client.post("/api/v1/categories/seed")
         assert response.status_code == 200
@@ -424,6 +434,31 @@ class TestAlertsEndpoints:
         assert response.status_code == 200
         item = next(a for a in response.json() if a["id"] == alert_id)
         assert item["source_name"] == source.json()["name"]
+
+    async def test_alert_filters_are_applied(
+        self, async_client, db_engine,
+    ) -> None:
+        source = await async_client.post(
+            "/api/v1/sources",
+            json={
+                "name": f"Filter Src {uuid.uuid4().hex[:8]}",
+                "url": unique_url("https://example.com/filter-src"),
+            },
+        )
+        assert source.status_code == 201
+        alert_id = insert_alert(db_engine, source.json()["id"])
+
+        filtered = await async_client.get(
+            f"/api/v1/alerts?source_id={source.json()['id']}&is_resolved=false",
+        )
+        resolved = await async_client.get(
+            f"/api/v1/alerts?source_id={source.json()['id']}&is_resolved=true",
+        )
+
+        assert filtered.status_code == 200
+        assert [item["id"] for item in filtered.json()] == [alert_id]
+        assert resolved.status_code == 200
+        assert resolved.json() == []
 
     async def test_unresolved_count(self, async_client) -> None:
         response = await async_client.get("/api/v1/alerts/stats/unresolved-count")

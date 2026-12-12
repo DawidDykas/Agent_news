@@ -53,7 +53,7 @@ class AlertRepository(BaseRepository[Alert]):
         if order_column is not None:
             stmt = stmt.order_by(order_column.desc())
 
-        return self.paginate(offset=offset, limit=limit, order_by=order_column)
+        return self.paginate_statement(stmt, offset=offset, limit=limit)
 
     def source_names(self, source_ids: list) -> dict:
         """Resolve source identifiers to names for a page of alerts.
