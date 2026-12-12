@@ -347,6 +347,7 @@ def process_unprocessed_articles(limit: int = 50) -> dict[str, Any]:
         preferred_category_ids = set(
             db.execute(select(UserPreference.category_id).distinct()).scalars().all(),
         )
+
         stmt = select(Article.id).where(
             Article.summary.is_(None),
             Article.ai_classified_at.is_not(None),
@@ -720,17 +721,18 @@ async def _regenerate_summary_async(
         if not article:
             raise ValueError(f"Article {article_id} not found")
 
+        settings = get_settings()
+        saved = {item.key: item.value for item in db.execute(select(AppSetting)).scalars().all()}
+        provider = provider or saved.get("ai.default_provider", settings.ai.default_provider)
+        model = model or saved.get("ai.default_model", settings.ai.default_model)
+        language = saved.get("ai.summary_language", settings.ai.summary_language)
+
         summary_data = await summarize_article(
             article.title,
             article.content or "",
             provider=provider,
             model=model,
-            language=(
-                {
-                    item.key: item.value
-                    for item in db.execute(select(AppSetting)).scalars().all()
-                }.get("ai.summary_language", get_settings().ai.summary_language)
-            ),
+            language=language,
         )
 
         article.summary = summary_data.get("summary")
