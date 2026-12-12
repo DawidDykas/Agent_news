@@ -4,28 +4,32 @@
 <div class="max-w-4xl mx-auto space-y-6">
   <a href="/articles" class="text-blue-600 hover:underline">&larr; {{ t('Wróć do artykułów') }}</a>
   <article class="bg-white rounded-xl border border-gray-200 p-6 shadow-sm">
-    <div class="flex justify-between gap-4">
-      <div>
-        <h1 class="text-2xl font-bold text-gray-900">{{ article.title }}</h1>
-        <p class="text-sm text-gray-500 mt-2">{{ article.source_name or t("Nieznane źródło") }} · {{ article.fetched_at.strftime('%Y-%m-%d %H:%M') if article.fetched_at else '' }}</p>
+    <div class="flex items-start justify-between gap-6">
+      <div class="min-w-0">
+        <h1 class="text-2xl font-bold leading-tight text-gray-900 text-balance">{{ article.title }}</h1>
+        <p class="mt-2 flex flex-wrap items-center gap-x-2 gap-y-1 text-sm text-gray-500">
+          <span class="font-medium text-gray-700">{{ article.source_name or t("Nieznane źródło") }}</span>
+          <span aria-hidden="true">&middot;</span>
+          <span class="tabular-nums">{{ article.fetched_at.strftime('%Y-%m-%d %H:%M') if article.fetched_at else '' }}</span>
+        </p>
         {% if article.url %}
         <a href="{{ article.url|safe_url }}" target="_blank" rel="noopener noreferrer"
-           class="inline-flex mt-3 text-blue-600 hover:underline">
+           class="mt-3 inline-flex text-blue-600 hover:underline">
           {{ t('Otwórz oryginalny artykuł') }}
         </a>
         {% endif %}
+        <div class="mt-6 max-w-prose whitespace-pre-wrap text-[15px] leading-relaxed text-gray-700">{{ article.content or t("Brak treści.") }}</div>
       </div>
       <button hx-post="/articles/{{ article.id }}/process" hx-target="#processing-result"
-              class="h-fit px-4 py-2 bg-purple-600 text-white rounded-lg hover:bg-purple-700">
+              class="shrink-0 whitespace-nowrap px-4 py-2 bg-purple-600 text-white rounded-lg hover:bg-purple-700">
         {{ t('Przetwórz teraz') }}
       </button>
     </div>
-    <div class="prose max-w-none mt-6 whitespace-pre-wrap">{{ article.content or t("Brak treści.") }}</div>
   </article>
   <section id="processing-result" class="bg-white rounded-xl border border-gray-200 p-6">
     {% if article.summary %}
-    <h2 class="font-semibold text-lg">{{ t('Podsumowanie') }}</h2>
-    <p class="mt-2 text-gray-700">{{ article.summary }}</p>
+    <h2 class="text-lg font-semibold">{{ t('Podsumowanie') }}</h2>
+    <p class="mt-2 max-w-prose leading-relaxed text-gray-700">{{ article.summary }}</p>
     {% else %}
     <p class="text-gray-500">{{ t('Artykuł nie ma jeszcze podsumowania AI.') }}</p>
     {% endif %}

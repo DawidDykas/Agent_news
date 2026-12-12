@@ -5,40 +5,40 @@
      hx-swap="outerHTML"
      hx-include="#source-search, #source-type-filter, #source-status-filter">
     <div class="overflow-x-auto">
-        <table class="w-full">
+        <table class="w-full min-w-[1060px] table-fixed">
             <thead class="bg-gray-50 border-b border-gray-200">
                 <tr>
-                    <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">{{ t('Nazwa') }}</th>
-                    <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">URL</th>
-                    <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">{{ t('Typ') }}</th>
-                    <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">{{ t('Kategoria') }}</th>
-                    <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">{{ t('Status') }}</th>
-                    <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">{{ t('Ostatnio pobrane') }}</th>
-                    <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">{{ t('Błędy') }}</th>
-                    <th class="px-6 py-3 text-right text-xs font-medium text-gray-500 uppercase tracking-wider pr-6">{{ t('Akcje') }}</th>
+                    <th class="w-[17%] px-4 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">{{ t('Nazwa') }}</th>
+                    <th class="px-4 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">URL</th>
+                    <th class="w-[7%] px-4 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">{{ t('Typ') }}</th>
+                    <th class="w-[8%] px-4 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">{{ t('Kategoria') }}</th>
+                    <th class="w-[8%] px-4 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">{{ t('Status') }}</th>
+                    <th class="w-[14%] px-4 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">{{ t('Ostatnio pobrane') }}</th>
+                    <th class="w-[6%] px-4 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">{{ t('Błędy') }}</th>
+                    <th class="w-[20%] px-4 py-3 text-right text-xs font-medium text-gray-500 uppercase tracking-wider">{{ t('Akcje') }}</th>
                 </tr>
             </thead>
             <tbody id="sources-table-body" class="divide-y divide-gray-200">
                 {% if sources %}
                     {% for source in sources %}
                     <tr class="hover:bg-gray-50">
-                        <td class="px-6 py-4">
-                            <div class="font-medium text-gray-900">{{ source.name }}</div>
+                        <td class="px-4 py-3 align-top">
+                            <div class="truncate font-medium text-gray-900" title="{{ source.name }}">{{ source.name }}</div>
                         </td>
-                        <td class="px-6 py-4">
-                            <div class="text-gray-500 text-sm truncate max-w-xs">{{ source.url }}</div>
+                        <td class="px-4 py-3 align-top">
+                            <div class="truncate text-sm text-gray-500" title="{{ source.url }}">{{ source.url }}</div>
                         </td>
-                        <td class="px-6 py-4">
-                            <span class="inline-flex px-2 py-1 text-xs font-medium rounded-full 
+                        <td class="px-4 py-3 align-top">
+                            <span class="inline-flex px-2 py-1 text-xs font-medium rounded-full whitespace-nowrap 
                                 {% if source.source_type == 'rss' %}bg-blue-100 text-blue-700
                                 {% elif source.source_type == 'html' %}bg-purple-100 text-purple-700
                                 {% else %}bg-gray-100 text-gray-700{% endif %}">
                                 {{ source.source_type.upper() }}
                             </span>
                         </td>
-                        <td class="px-6 py-4 text-gray-500 text-sm">{{ source.category or '-' }}</td>
-                        <td class="px-6 py-4">
-                            <span class="inline-flex px-2 py-1 text-xs font-medium rounded-full 
+                        <td class="px-4 py-3 align-top text-sm text-gray-500"><span class="block truncate">{{ source.category or '-' }}</span></td>
+                        <td class="px-4 py-3 align-top">
+                            <span class="inline-flex px-2 py-1 text-xs font-medium rounded-full whitespace-nowrap 
                                 {% if source.status == 'active' %}bg-green-100 text-green-700
                                 {% elif source.status == 'inactive' %}bg-gray-100 text-gray-700
                                 {% else %}bg-red-100 text-red-700{% endif %}">
@@ -47,24 +47,24 @@
                                 {% else %}{{ t("Błąd") }}{% endif %}
                             </span>
                         </td>
-                        <td class="px-6 py-4 text-gray-500 text-sm">
+                        <td class="px-4 py-3 align-top text-sm text-gray-500 whitespace-nowrap tabular-nums">
                             {% if source.last_fetched_at %}
                                 {{ source.last_fetched_at.strftime('%Y-%m-%d %H:%M') }}
                             {% else %}
                                 Nigdy
                             {% endif %}
                         </td>
-                        <td class="px-6 py-4">
+                        <td class="px-4 py-3 align-top whitespace-nowrap">
                             <span class="{% if source.consecutive_failures > 0 %}text-red-600 font-medium{% else %}text-gray-500{% endif %}">
                                 {{ source.consecutive_failures }} / {{ source.max_failures_before_alert }}
                             </span>
                         </td>
-                        <td class="px-6 py-4 text-right pr-6">
-                            <div class="flex items-center justify-end gap-2">
+                        <td class="px-4 py-3 pr-4 text-right align-top whitespace-nowrap">
+                            <div class="flex items-center justify-end gap-1">
                                 <button 
                                     hx-post="/api/v1/sources/{{ source.id }}/fetch"
                                     hx-swap="none"
-                                    class="p-2 text-gray-500 hover:text-blue-600 hover:bg-blue-50 rounded-lg transition-colors"
+                                    class="p-1.5 text-gray-500 hover:text-blue-600 hover:bg-blue-50 rounded-lg transition-colors"
                                     title="{{ t('Pobierz teraz') }}">
                                     <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="2">
                                         <path stroke-linecap="round" stroke-linejoin="round" d="M4 4v15h16M4 4h16v-4" />
@@ -74,7 +74,7 @@
                                     hx-get="/sources/partial?action=test&id={{ source.id }}" 
                                     hx-target="#modal-container" 
                                     hx-swap="innerHTML"
-                                    class="p-2 text-gray-500 hover:text-blue-600 hover:bg-blue-50 rounded-lg transition-colors"
+                                    class="p-1.5 text-gray-500 hover:text-blue-600 hover:bg-blue-50 rounded-lg transition-colors"
                                     title="{{ t('Testuj') }}">
                                     <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="2">
                                         <path stroke-linecap="round" stroke-linejoin="round" d="M9 12l2 2 4-4m6 11l-3-3 2-2m-2 2v-2M12 12h.01" />
@@ -85,7 +85,7 @@
                                     hx-target="#sources-list"
                                     hx-swap="outerHTML"
                                     hx-include="#source-search, #source-type-filter, #source-status-filter"
-                                    class="p-2 text-gray-500 hover:text-green-600 hover:bg-green-50 rounded-lg transition-colors"
+                                    class="p-1.5 text-gray-500 hover:text-green-600 hover:bg-green-50 rounded-lg transition-colors"
                                     title="{% if source.status == 'active' %}{{ t("Dezaktywuj") }}{% else %}{{ t("Aktywuj") }}{% endif %}">
                                     <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="2">
                                         <path stroke-linecap="round" stroke-linejoin="round" d="M12 15v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2h10a2 2 0 002-2v-2M7 7l10-10" />
@@ -95,7 +95,7 @@
                                     hx-get="/sources/partial?action=edit&id={{ source.id }}" 
                                     hx-target="#modal-container" 
                                     hx-swap="innerHTML"
-                                    class="p-2 text-gray-500 hover:text-blue-600 hover:bg-blue-50 rounded-lg transition-colors"
+                                    class="p-1.5 text-gray-500 hover:text-blue-600 hover:bg-blue-50 rounded-lg transition-colors"
                                     title="{{ t('Edytuj') }}">
                                     <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="2">
                                         <path stroke-linecap="round" stroke-linejoin="round" d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z" />
@@ -107,7 +107,7 @@
                                     hx-swap="outerHTML swap:0.3s"
                                     hx-include="#source-search, #source-type-filter, #source-status-filter"
                                     hx-confirm="{{ t('Czy na pewno usunąć to źródło?') }}"
-                                    class="p-2 text-gray-500 hover:text-red-600 hover:bg-red-50 rounded-lg transition-colors"
+                                    class="p-1.5 text-gray-500 hover:text-red-600 hover:bg-red-50 rounded-lg transition-colors"
                                     title="{{ t('Usuń') }}">
                                     <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="2">
                                         <path stroke-linecap="round" stroke-linejoin="round" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16" />

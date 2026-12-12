@@ -1132,7 +1132,10 @@ async def articles_page(request: Request, db: Session = Depends(get_db)) -> HTML
     return _render_template("articles.html", request, {
         "articles": [_serialize_article(a) for a in articles],
         "categories": [_serialize_category(c) for c in categories],
-        "pagination": Pagination(total=total, limit=20, offset=0)
+        "pagination": Pagination(total=total, limit=20, offset=0),
+        "search": "",
+        "category": "",
+        "date_filter": "",
     })
 
 
