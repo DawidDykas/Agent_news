@@ -27,6 +27,23 @@ class LLMProvider(enum.StrEnum):
     OPENCODE = "opencode"
 
 
+def provider_is_configured(provider: LLMProvider | str, settings: Settings) -> bool:
+    """Report whether the provider has an API key (or base URL) to call.
+
+    :param provider: Provider identifier or enum member.
+    :param settings: Application settings holding the credentials.
+    :returns: ``True`` when a request could be attempted.
+    :rtype: bool
+    """
+    resolved = LLMProvider(str(provider))
+    credentials = {
+        LLMProvider.OPENAI: settings.ai.openai_api_key,
+        LLMProvider.ANTHROPIC: settings.ai.anthropic_api_key,
+        LLMProvider.OPENCODE: settings.ai.opencode_api_key,
+    }
+    return bool(credentials[resolved])
+
+
 def _api_key_value(api_key: object) -> object:
     """Return a plain API key string from a secret wrapper or raw value.
 

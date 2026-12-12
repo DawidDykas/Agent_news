@@ -124,6 +124,19 @@ async def save_settings(request: Request, db: Session = Depends(get_db)):
     }
     if values["ai.summary_language"] not in {"en", "pl", "zh"}:
         raise HTTPException(status_code=422, detail="Nieobsługiwany język")
+
+    from app.ai.providers import provider_is_configured
+
+    if values["ai.default_provider"] in {"openai", "anthropic", "opencode"} and not (
+        provider_is_configured(values["ai.default_provider"], app_settings)
+    ):
+        raise HTTPException(
+            status_code=422,
+            detail=(
+                f"Brak klucza API dla dostawcy {values['ai.default_provider']}: "
+                "skonfiguruj zmienną środowiskową i zapisz ponownie"
+            ),
+        )
     summary_interval = int(values["summary.schedule.interval_minutes"])
     if summary_interval < 15:
         raise HTTPException(status_code=422, detail="Interwał podsumowań musi wynosić co najmniej 15 minut")
@@ -221,6 +234,17 @@ async def save_provider_settings(request: Request, db: Session = Depends(get_db)
         raise HTTPException(status_code=422, detail="Model AI jest wymagany")
     if language not in {"en", "pl", "zh"}:
         raise HTTPException(status_code=422, detail="Nieobsługiwany język")
+
+    from app.ai.providers import provider_is_configured
+
+    if not provider_is_configured(provider, get_settings()):
+        raise HTTPException(
+            status_code=422,
+            detail=(
+                f"Brak klucza API dla dostawcy {provider}: "
+                "skonfiguruj zmienną środowiskową i zapisz ponownie"
+            ),
+        )
 
     for key, value in {
         "ai.default_provider": provider,

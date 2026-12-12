@@ -59,9 +59,21 @@ async def test_unknown_language_uses_supported_fallback(client: AsyncClient) -> 
     ],
 )
 async def test_provider_save_message_uses_ui_language(
-    client: AsyncClient, language: str, expected: str,
+    client: AsyncClient, language: str, expected: str, monkeypatch,
 ) -> None:
     """Return the save confirmation in the language selected by the cookie."""
+    from app.api import ui_routes
+
+    class _AI:
+        openai_api_key = "sk-test"
+        anthropic_api_key = ""
+        opencode_api_key = ""
+
+    class _Settings:
+        ai = _AI()
+
+    monkeypatch.setattr(ui_routes, "get_settings", lambda: _Settings())
+
     page = await client.get("/settings", cookies={"agent-news-language": language})
     token = page.cookies.get(COOKIE_NAME)
 
