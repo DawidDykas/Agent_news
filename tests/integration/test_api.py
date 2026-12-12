@@ -314,6 +314,34 @@ class TestCategoriesEndpoints:
         assert "Technology" in names
 
 
+class TestPreferencesEndpoints:
+    async def test_list_selected_categories(self, async_client) -> None:
+        headers = {"X-User-ID": f"prefs-{uuid.uuid4().hex[:8]}"}
+        created = await async_client.post(
+            "/api/v1/categories",
+            json={"name": f"Pref Cat {uuid.uuid4().hex[:8]}"},
+        )
+        assert created.status_code == 201
+        category_id = created.json()["id"]
+
+        draft = await async_client.post(
+            "/api/v1/preferences",
+            json={"category_id": category_id, "weight": 1.5},
+            headers=headers,
+        )
+        assert draft.status_code == 201, draft.text
+
+        try:
+            listed = await async_client.get("/api/v1/preferences/categories", headers=headers)
+            assert listed.status_code == 200, listed.text
+            assert listed.json() == [category_id]
+        finally:
+            deleted = await async_client.delete(
+                f"/api/v1/preferences/{category_id}", headers=headers,
+            )
+            assert deleted.status_code == 204, deleted.text
+
+
 class TestAIEndpoints:
     async def test_provider_catalogue_excludes_ollama(self, async_client) -> None:
         response = await async_client.get("/api/v1/ai/providers")

@@ -85,6 +85,21 @@ def create_preference(
     return service.create_preference(user_id=user_id, data=data)
 
 
+@router.get("/categories", response_model=list[UUID])
+def get_user_categories(
+    user_id: str = Depends(get_current_user_id),
+    service=Depends(get_preference_service),
+):
+    """Return the categories selected by the current user.
+
+    :param user_id: User identifier resolved from ``X-User-ID``.
+    :param service: Preference service dependency.
+    :returns: Preferred category identifiers.
+    :rtype: list[UUID]
+    """
+    return service.get_user_categories(user_id)
+
+
 @router.get("/{category_id}", response_model=UserPreferenceRead)
 def get_preference(
     category_id: UUID,
@@ -135,17 +150,3 @@ def delete_preference(
     """
     service.delete_preference(user_id=user_id, category_id=category_id)
 
-
-@router.get("/categories", response_model=list[UUID])
-def get_user_categories(
-    user_id: str = Depends(get_current_user_id),
-    service=Depends(get_preference_service),
-):
-    """Return the categories selected by the current user.
-
-    :param user_id: User identifier resolved from ``X-User-ID``.
-    :param service: Preference service dependency.
-    :returns: Preferred category identifiers.
-    :rtype: list[UUID]
-    """
-    return service.get_user_categories(user_id)
