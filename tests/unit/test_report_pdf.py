@@ -77,7 +77,7 @@ def test_general_order_is_alphabetical() -> None:
     ]
 
 
-def test_personalized_order_puts_preferred_categories_first() -> None:
+def test_personalized_order_keeps_only_preferred_categories() -> None:
     rows = [
         _summary("World", "", []),
         _summary(None, "", []),
@@ -88,7 +88,21 @@ def test_personalized_order_puts_preferred_categories_first() -> None:
     ordered = _ordered_rows(rows, personalized=True, preferences={"Technology": 7})
 
     assert [row.category.name if row.category else None for row in ordered] == [
-        None, "Technology", "Sport", "World",
+        None, "Technology",
+    ]
+
+
+def test_personalized_without_preferences_falls_back_to_all_categories() -> None:
+    rows = [
+        _summary(None, "", []),
+        _summary("World", "", []),
+        _summary("Technology", "", []),
+    ]
+
+    ordered = _ordered_rows(rows, personalized=True, preferences={})
+
+    assert [row.category.name if row.category else None for row in ordered] == [
+        None, "Technology", "World",
     ]
 
 

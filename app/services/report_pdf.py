@@ -1,8 +1,8 @@
 """PDF rendering for the report e-mail attachments.
 
 Two documents are produced from the same summary rows: the general report keeps
-the alphabetical category order, while the personalized report sorts sections by
-the user's category preferences and highlights their weights.
+every category in alphabetical order, while the personalized report keeps only
+categories with a preference weight and sorts them by it.
 """
 
 from __future__ import annotations
@@ -223,12 +223,12 @@ def _ordered_rows(
 ) -> list[CategorySummary]:
     """Order summary rows for one report variant.
 
-    The overview row always comes first; categories are alphabetical in the
-    general report and sorted by descending preference weight in the
-    personalized report.
+    The overview row always comes first. The general report lists every category
+    alphabetically; the personalized report keeps only categories with a
+    positive preference weight, sorted by that weight.
 
     :param rows: Summary rows for the period.
-    :param personalized: Sort categories by preference weight.
+    :param personalized: Limit and sort categories by preference weight.
     :param preferences: Category name to weight mapping.
     :returns: Ordered rows.
     :rtype: list[CategorySummary]
@@ -237,7 +237,10 @@ def _ordered_rows(
     overview = [row for row in items if row.category is None]
     categories = [row for row in items if row.category is not None]
     weights = preferences or {}
+    active = {name: weight for name, weight in weights.items() if weight > 0}
     if personalized:
+        if active:
+            categories = [row for row in categories if row.category.name in active]
         categories.sort(
             key=lambda row: (-weights.get(row.category.name, 0), row.category.name.casefold()),
         )
@@ -326,7 +329,8 @@ def build_report_pdf(  # noqa: PLR0913
     :param generated_at: Timestamp shown in the header, defaults to now (UTC).
     :param preferences: Category name to weight mapping used by the
         personalized variant.
-    :param personalized: Sort categories by preference weight and show badges.
+    :param personalized: Keep only preferred categories, sorted by weight, and
+        show the weight badge.
     :returns: Complete PDF document bytes.
     :rtype: bytes
     :raises OSError: If a bundled font file cannot be read.
