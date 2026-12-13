@@ -131,9 +131,10 @@ function setActivePreference(value) {
 function refreshArticlesTable(offset = null) {
     const table = document.getElementById('articles-list');
     if (!table || !window.htmx) return;
+    const targetOffset = Number.isInteger(offset) ? offset : Number(table.dataset.offset || 0);
     const params = new URLSearchParams();
     params.set('limit', '20');
-    params.set('offset', String(offset ?? table.dataset.offset ?? '0'));
+    params.set('offset', String(targetOffset));
     const search = document.getElementById('article-search')?.value.trim();
     const category = document.getElementById('article-category-filter')?.value;
     const dateFilter = document.getElementById('article-date-filter')?.value;
@@ -148,7 +149,7 @@ function refreshArticlesTable(offset = null) {
     });
 }
 
-document.body.addEventListener('queue:changed', refreshArticlesTable);
+document.body.addEventListener('queue:changed', () => refreshArticlesTable());
 
 function updateArticleSelectionState() {
     const selectAll = document.getElementById('select-all-articles');
