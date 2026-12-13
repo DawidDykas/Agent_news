@@ -76,6 +76,7 @@ const bootstrap = JSON.parse(document.getElementById('settings-bootstrap')?.text
                 data.set('summary_schedule_enabled', 'true');
             }
             if (document.getElementById('report-enabled-settings').checked) data.set('report_enabled', 'true');
+            if (document.getElementById('email-use-tls').checked) data.set('email_use_tls', 'true');
             const result = document.getElementById('settings-result');
             try {
                 const response = await fetch('/settings/form', {

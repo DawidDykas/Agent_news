@@ -1632,6 +1632,7 @@ async def settings_page(
         "email.username": settings.email.username,
         "email.sender": settings.email.sender,
         "email.recipient": settings.email.recipient,
+        "email.use_tls": "true" if settings.email.use_tls else "false",
     }.items():
         saved.setdefault(key, value)
     schedule = db.execute(select(ReportSchedule).limit(1)).scalar_one_or_none()

@@ -219,6 +219,10 @@
             <input id="email-username" placeholder="{{ t('Użytkownik SMTP') }}" aria-label="{{ t('Użytkownik SMTP') }}" value="{{ saved.get('email.username', '') }}" class="px-3 py-2 border rounded-lg">
             <input id="email-password" type="password" placeholder="{{ t('Hasło SMTP (pozostaw puste bez zmiany)') }}" aria-label="{{ t('Hasło SMTP (pozostaw puste bez zmiany)') }}" class="px-3 py-2 border rounded-lg">
             <input id="email-sender" type="email" placeholder="{{ t('Adres nadawcy') }}" aria-label="{{ t('Adres nadawcy') }}" value="{{ saved.get('email.sender', '') }}" class="px-3 py-2 border rounded-lg">
+            <label class="flex items-center gap-2 text-sm md:col-span-2">
+                <input id="email-use-tls" type="checkbox" {% if saved.get('email.use_tls') == 'true' %}checked{% endif %}>
+                {{ t('Używaj STARTTLS (port 587)') }}
+            </label>
             <input id="report-recipient-settings" type="email" placeholder="{{ t('Adres odbiorcy raportu') }}" aria-label="{{ t('Adres odbiorcy raportu') }}" value="{{ schedule.recipient if schedule else saved.get('email.recipient', '') }}" class="px-3 py-2 border rounded-lg">
             <select id="report-period-settings" aria-label="{{ t('Okres raportu') }}" class="px-3 py-2 border rounded-lg">
                 <option value="24h" {% if not schedule or schedule.period == '24h' %}selected{% endif %}>{{ t('24 godziny') }}</option>

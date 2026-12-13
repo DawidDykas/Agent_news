@@ -274,6 +274,7 @@
   "Użycie AI (tokeny)": "AI usage (tokens)",
   "Użytkownik": "User",
   "Użytkownik SMTP": "SMTP username",
+  "Używaj STARTTLS (port 587)": "Use STARTTLS (port 587)",
   "W kolejce...": "In queue...",
   "W środowisku deweloperskim domyślnie używany jest Mailpit": "Development uses Mailpit by default",
   "W środowisku deweloperskim domyślnie używany jest Mailpit (": "In the development environment, Mailpit is used by default (",

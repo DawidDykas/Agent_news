@@ -122,3 +122,65 @@ async def test_saving_the_form_keeps_the_selected_provider(
     }
     session.close()
     assert after == before
+
+
+@pytest.fixture
+def clean_email_settings(db_engine):
+    """Snapshot and restore every ``email.*`` row touched by the settings form."""
+    session = sessionmaker(bind=db_engine)()
+    previous = {
+        row.key: row.value
+        for row in session.execute(
+            select(AppSetting).where(AppSetting.key.like("email.%")),
+        ).scalars()
+    }
+    session.close()
+    yield
+    session = sessionmaker(bind=db_engine)()
+    session.execute(delete(AppSetting).where(AppSetting.key.like("email.%")))
+    for key, value in previous.items():
+        session.add(AppSetting(key=key, value=value))
+    session.commit()
+    session.close()
+
+
+async def test_email_use_tls_checkbox_round_trip(
+    client, db_engine, clean_email_settings, clean_scraper_settings,
+) -> None:
+    """The SMTP TLS checkbox must persist ``true`` and ``false``."""
+    payload = {
+        "email_host": "smtp.gmail.com",
+        "email_port": "587",
+        "email_username": "sender@example.com",
+        "email_password": "",
+        "email_sender": "sender@example.com",
+        "report_recipient": "receiver@example.com",
+        "fetch_interval_minutes": "60",
+        "user_agent": "AgentNews/1.0",
+    }
+
+    response = await client.post(
+        "/settings/form",
+        data={**payload, "email_use_tls": "true"},
+        headers=await _csrf_header(client),
+    )
+
+    assert response.status_code == 200
+    session = sessionmaker(bind=db_engine)()
+    assert session.get(AppSetting, "email.use_tls").value == "true"
+    session.close()
+
+    page = await client.get("/settings")
+    assert 'id="email-use-tls" type="checkbox" checked' in page.text
+
+    response = await client.post(
+        "/settings/form", data=payload, headers=await _csrf_header(client),
+    )
+
+    assert response.status_code == 200
+    session = sessionmaker(bind=db_engine)()
+    assert session.get(AppSetting, "email.use_tls").value == "false"
+    session.close()
+
+    page = await client.get("/settings")
+    assert 'id="email-use-tls" type="checkbox" checked' not in page.text
