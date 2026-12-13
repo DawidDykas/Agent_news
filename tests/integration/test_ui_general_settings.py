@@ -7,7 +7,7 @@ from httpx import ASGITransport, AsyncClient
 from sqlalchemy import delete, select
 from sqlalchemy.orm import sessionmaker
 
-from app.db.models import AppSetting
+from app.db.models import AppSetting, ReportSchedule
 from app.main import app
 from app.services.scraper_settings import get_scraper_defaults
 from app.ui.csrf import COOKIE_NAME
@@ -145,7 +145,7 @@ def clean_email_settings(db_engine):
 
 
 async def test_email_use_tls_checkbox_round_trip(
-    client, db_engine, clean_email_settings, clean_scraper_settings,
+    client, db_engine, clean_email_settings, clean_report_schedule, clean_scraper_settings,
 ) -> None:
     """The SMTP TLS checkbox must persist ``true`` and ``false``."""
     payload = {
@@ -187,6 +187,36 @@ async def test_email_use_tls_checkbox_round_trip(
 
 
 @pytest.fixture
+def clean_report_schedule(db_engine):
+    """Snapshot and restore the single report schedule row."""
+    session = sessionmaker(bind=db_engine)()
+    row = session.execute(select(ReportSchedule).limit(1)).scalar_one_or_none()
+    previous = None
+    if row is not None:
+        previous = {
+            "recipient": row.recipient,
+            "period": row.period,
+            "interval_minutes": row.interval_minutes,
+            "enabled": row.enabled,
+            "next_send_at": row.next_send_at,
+        }
+    session.close()
+    yield
+    session = sessionmaker(bind=db_engine)()
+    row = session.execute(select(ReportSchedule).limit(1)).scalar_one_or_none()
+    if previous is None:
+        if row is not None:
+            session.delete(row)
+    elif row is None:
+        session.add(ReportSchedule(**previous))
+    else:
+        for key, value in previous.items():
+            setattr(row, key, value)
+    session.commit()
+    session.close()
+
+
+@pytest.fixture
 def clean_report_template(db_engine):
     """Snapshot and restore the selected report template."""
     session = sessionmaker(bind=db_engine)()
@@ -208,7 +238,7 @@ def clean_report_template(db_engine):
 
 
 async def test_report_template_round_trip(
-    client, db_engine, clean_report_template, clean_email_settings, clean_scraper_settings,
+    client, db_engine, clean_report_template, clean_email_settings, clean_report_schedule, clean_scraper_settings,
 ) -> None:
     """The selected report template is stored and rendered as checked."""
     payload = {

@@ -270,7 +270,7 @@
                 <input id="email-use-tls" type="checkbox" {% if saved.get('email.use_tls') == 'true' %}checked{% endif %}>
                 {{ t('Używaj STARTTLS (port 587)') }}
             </label>
-            <input id="report-recipient-settings" type="email" placeholder="{{ t('Adres odbiorcy raportu') }}" aria-label="{{ t('Adres odbiorcy raportu') }}" value="{{ schedule.recipient if schedule else saved.get('email.recipient', '') }}" class="px-3 py-2 border rounded-lg">
+            <input id="report-recipient-settings" type="email" placeholder="{{ t('Adres odbiorcy raportu') }}" aria-label="{{ t('Adres odbiorcy raportu') }}" value="{{ saved.get('email.recipient') or (schedule.recipient if schedule else '') }}" class="px-3 py-2 border rounded-lg">
             <select id="report-period-settings" aria-label="{{ t('Okres raportu') }}" class="px-3 py-2 border rounded-lg">
                 <option value="24h" {% if not schedule or schedule.period == '24h' %}selected{% endif %}>{{ t('24 godziny') }}</option>
                 <option value="7d" {% if schedule and schedule.period == '7d' %}selected{% endif %}>{{ t('7 dni') }}</option>
