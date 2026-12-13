@@ -17,20 +17,27 @@ function fitReportPreview() {
 function wireReportTemplates() {
     const preview = document.getElementById('report-template-preview');
     const openLink = document.getElementById('report-template-open');
+    const panel = document.getElementById('report-template-panel');
     if (!preview) return;
-    const show = (value) => {
+    const show = (value, name) => {
         preview.src = `/settings/report-template/${encodeURIComponent(value)}`;
         if (openLink) openLink.href = preview.src;
+        const label = document.getElementById('selected-template-name');
+        if (label && name) label.textContent = name;
         document.querySelectorAll('.template-card').forEach((card) => {
             const input = card.querySelector('input');
             card.classList.toggle('is-selected', Boolean(input?.checked));
         });
     };
     document.querySelectorAll('input[name="report_template"]').forEach((input) => {
-        input.addEventListener('change', () => show(input.value));
+        input.addEventListener('change', () => {
+            const name = input.closest('.template-card')?.querySelector('.template-name')?.textContent || '';
+            show(input.value, name.trim());
+        });
     });
+    if (panel) panel.addEventListener('toggle', fitReportPreview);
     addEventListener('resize', fitReportPreview);
-    fitReportPreview();
+    if (panel?.open) fitReportPreview();
 }
 
 wireReportTemplates();

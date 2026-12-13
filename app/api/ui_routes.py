@@ -1654,6 +1654,10 @@ async def settings_page(
     selected_template = saved.get("report.template") or DEFAULT_TEMPLATE
     if selected_template not in TEMPLATE_SLUGS:
         selected_template = DEFAULT_TEMPLATE
+    selected_template_name = next(
+        (item.name for item in TEMPLATES if item.slug == selected_template),
+        DEFAULT_TEMPLATE,
+    )
     from app.services.scraper_settings import get_scraper_defaults
 
     scraper_defaults = get_scraper_defaults(db)
@@ -1666,6 +1670,7 @@ async def settings_page(
         schedule=schedule,
         report_templates=TEMPLATES,
         selected_template=selected_template,
+        selected_template_name=selected_template_name,
         opencode_base_url=OPENCODE_BASE_URL,
         scraper_defaults=scraper_defaults,
         password_status=_password_status(pwd, _get_ui_language(request, db)),

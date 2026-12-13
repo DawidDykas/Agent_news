@@ -234,6 +234,8 @@ async def test_report_template_round_trip(
 
     page = await client.get("/settings")
     assert 'name="report_template" value="newspaper" checked' in page.text
+    assert '<details id="report-template-panel"' in page.text
+    assert '<details id="report-template-panel" open' not in page.text
 
 
 async def test_report_template_preview(client) -> None:

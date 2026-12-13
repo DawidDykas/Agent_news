@@ -181,12 +181,16 @@
         </div>
     </div>
 
-    <div class="bg-white rounded-xl border border-gray-200 shadow-sm mt-6">
-        <div class="p-6 border-b border-gray-200">
-            <h2 class="text-lg font-semibold text-gray-900">{{ t('Wygląd raportu PDF') }}</h2>
-            <p class="text-sm text-gray-600 mt-1">{{ t('Wybierz szablon raportu. Podgląd pokazuje bieżące podsumowania z 24 godzin.') }}</p>
-        </div>
-        <div class="p-6">
+    <details id="report-template-panel" class="report-template-panel bg-white rounded-xl border border-gray-200 shadow-sm mt-6">
+        <summary class="p-6 flex items-center justify-between gap-4 cursor-pointer select-none">
+            <span>
+                <span class="block text-lg font-semibold text-gray-900">{{ t('Wygląd raportu PDF') }}</span>
+                <span class="block text-sm text-gray-600 mt-1">{{ t('Wybrany szablon:') }} <span id="selected-template-name" class="font-medium text-gray-900">{{ selected_template_name }}</span></span>
+            </span>
+            <span class="chev text-gray-400 text-xl transition-transform" aria-hidden="true">▾</span>
+        </summary>
+        <div class="px-6 pb-6">
+            <p class="text-sm text-gray-600 mb-4">{{ t('Wybierz szablon raportu. Podgląd pokazuje bieżące podsumowania z 24 godzin.') }}</p>
             <div id="report-preview-wrap">
                 <iframe id="report-template-preview" src="/settings/report-template/{{ selected_template }}"
                         title="{{ t('Podgląd szablonu raportu') }}" loading="lazy"></iframe>
@@ -206,8 +210,11 @@
                 {% endfor %}
             </div>
         </div>
-    </div>
+    </details>
     <style>
+        .report-template-panel>summary{list-style:none}
+        .report-template-panel>summary::-webkit-details-marker{display:none}
+        .report-template-panel[open] .chev{transform:rotate(180deg)}
         .template-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:10px}
         .template-card{position:relative;display:block;border:1px solid #e5e7eb;border-radius:10px;padding:12px 14px;cursor:pointer;background:#fff;transition:border-color .15s,box-shadow .15s}
         .template-card:hover{border-color:#93c5fd}
