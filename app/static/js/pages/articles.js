@@ -110,18 +110,38 @@ async function processSelectedArticles() {
     }
 }
 
-function refreshArticlesTable() {
+function preferenceValue() {
+    return document.getElementById('article-preference-filter')?.value || '';
+}
+
+function setActivePreference(value) {
+    document.querySelectorAll('[data-preference-tab]').forEach(tab => {
+        const active = tab.dataset.preferenceTab === value;
+        tab.setAttribute('aria-selected', active ? 'true' : 'false');
+        tab.classList.toggle('bg-blue-600', active);
+        tab.classList.toggle('text-white', active);
+        tab.classList.toggle('border-blue-600', active);
+        tab.classList.toggle('bg-white', !active);
+        tab.classList.toggle('text-gray-700', !active);
+        tab.classList.toggle('border-gray-300', !active);
+        tab.classList.toggle('hover:bg-gray-50', !active);
+    });
+}
+
+function refreshArticlesTable(offset = null) {
     const table = document.getElementById('articles-list');
     if (!table || !window.htmx) return;
     const params = new URLSearchParams();
     params.set('limit', '20');
-    params.set('offset', table.dataset.offset || '0');
+    params.set('offset', String(offset ?? table.dataset.offset ?? '0'));
     const search = document.getElementById('article-search')?.value.trim();
     const category = document.getElementById('article-category-filter')?.value;
     const dateFilter = document.getElementById('article-date-filter')?.value;
+    const preference = preferenceValue();
     if (search) params.set('search', search);
     if (category) params.set('category', category);
     if (dateFilter) params.set('date_filter', dateFilter);
+    if (preference) params.set('preference', preference);
     window.htmx.ajax('GET', `/articles/partial?${params.toString()}`, {
         target: '#articles-list',
         swap: 'outerHTML',
@@ -161,6 +181,15 @@ if (document.readyState === 'loading') {
 }
 
 document.addEventListener('click', event => {
+    const preferenceTab = event.target.closest('[data-preference-tab]');
+    if (preferenceTab) {
+        const value = preferenceTab.dataset.preferenceTab || '';
+        const filter = document.getElementById('article-preference-filter');
+        if (filter) filter.value = value;
+        setActivePreference(value);
+        refreshArticlesTable(0);
+        return;
+    }
     const trigger = event.target.closest('[data-action]');
     if (!trigger) return;
     if (trigger.dataset.action === 'process-article') {

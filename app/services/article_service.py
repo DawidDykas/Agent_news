@@ -3,12 +3,12 @@
 import re
 from uuid import UUID
 
-from sqlalchemy import Select, func, select, text
+from sqlalchemy import Select, exists, func, select, text
 from sqlalchemy.orm import Session, joinedload
 
 from app.core.exceptions import NotFoundError
 from app.core.pagination import Page
-from app.db.models import Article, ArticleCategory, Summary
+from app.db.models import Article, ArticleCategory, Summary, UserPreference
 from app.schemas.article import ArticleDetail, ArticleFeedItem
 
 DATE_FILTER_PATTERN = re.compile(r"^(\d{1,4})d$")
@@ -111,20 +111,23 @@ class ArticleService:
         search: str | None = None,
         category: str | None = None,
         date_filter: str | None = None,
+        preference_filter: str | None = None,
     ) -> tuple[list[Article], int]:
         """Return one page of all articles with optional filters.
 
-        This listing ignores personal preferences; ``/feed`` is the
-        preference-aware view.
+        This listing ignores personal preferences by default; ``/feed`` is the
+        preference-aware view. ``preference_filter`` is a UI-only tab filter
+        that keeps or removes articles matching any stored preference.
 
         :param limit: Maximum rows to return.
         :param offset: Number of rows to skip.
         :param search: Optional case-insensitive title fragment.
         :param category: Optional category identifier.
         :param date_filter: Optional ``Nd`` window such as ``7d``.
+        :param preference_filter: Optional ``preferred`` or ``excluded`` tab.
         :returns: Tuple ``(items, total)``.
         :rtype: tuple[list[Article], int]
-        :raises ValueError: If the category or date filter is malformed.
+        :raises ValueError: If a filter value is malformed.
         """
         stmt = (
             select(Article)
@@ -153,6 +156,23 @@ class ArticleService:
             stmt = stmt.where(
                 Article.fetched_at >= func.now() - text(f"INTERVAL '{days} days'"),
             )
+
+        if preference_filter:
+            preferred_exists = exists().where(
+                ArticleCategory.article_id == Article.id,
+                ArticleCategory.category_id.in_(
+                    select(UserPreference.category_id),
+                ),
+            )
+            if preference_filter == "preferred":
+                stmt = stmt.where(preferred_exists)
+            elif preference_filter == "excluded":
+                stmt = stmt.where(
+                    Article.ai_classified_at.is_not(None),
+                    ~preferred_exists,
+                )
+            else:
+                raise ValueError("preference must be 'preferred' or 'excluded'")
 
         total = self.session.execute(
             select(func.count()).select_from(stmt.order_by(None).subquery()),

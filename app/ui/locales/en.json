@@ -370,5 +370,7 @@
   "Poza preferencjami": "Outside preferences",
   "Kategoria poza Twoimi preferencjami — bez automatycznego podsumowania": "Category outside your preferences - no automatic summary",
   " · klasyfikacja: {count}": " · classifying: {count}",
-  " · poza preferencjami: {count}": " · outside preferences: {count}"
+  " · poza preferencjami: {count}": " · outside preferences: {count}",
+  "Z preferencji": "In preferences",
+  "Filtruj według preferencji": "Filter by preferences"
 }

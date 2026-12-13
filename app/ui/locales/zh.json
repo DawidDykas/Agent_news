@@ -370,5 +370,7 @@
   "Poza preferencjami": "偏好之外",
   "Kategoria poza Twoimi preferencjami — bez automatycznego podsumowania": "该分类不在您的偏好中 - 不自动生成摘要",
   " · klasyfikacja: {count}": " · 分类中：{count}",
-  " · poza preferencjami: {count}": " · 偏好之外：{count}"
+  " · poza preferencjami: {count}": " · 偏好之外：{count}",
+  "Z preferencji": "偏好内",
+  "Filtruj według preferencji": "按偏好筛选"
 }

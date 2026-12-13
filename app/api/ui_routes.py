@@ -1236,15 +1236,20 @@ async def preferences_form(
 
 
 @router.get("/articles", response_class=HTMLResponse)
-async def articles_page(request: Request, db: Session = Depends(get_db)) -> HTMLResponse:
+async def articles_page(
+    request: Request,
+    preference: Optional[str] = None,
+    db: Session = Depends(get_db),
+) -> HTMLResponse:
     """Render the articles management page.
 
     :param request: Incoming request.
+    :param preference: Optional preference tab filter.
     :param db: Request-scoped session.
     :returns: HTML page.
     :rtype: HTMLResponse
     """
-    articles, total = await get_articles_list(db)
+    articles, total = await get_articles_list(db, preference=preference)
     categories = db.execute(select(Category).where(Category.is_active)).scalars().all()
     preferred = {str(item) for item in preferred_category_ids(db)}
     return _render_template("articles.html", request, {
@@ -1254,6 +1259,7 @@ async def articles_page(request: Request, db: Session = Depends(get_db)) -> HTML
         "search": "",
         "category": "",
         "date_filter": "",
+        "preference": preference or "",
     })
 
 
@@ -1266,6 +1272,7 @@ async def articles_partial(
     search: Optional[str] = None,
     category: Optional[str] = None,
     date_filter: Optional[str] = None,
+    preference: Optional[str] = None,
     action: Optional[str] = None
 ) -> Response:
     """Render the articles table or queue batch AI processing.
@@ -1277,6 +1284,7 @@ async def articles_partial(
     :param search: Optional title fragment.
     :param category: Optional category identifier.
     :param date_filter: Optional day filter such as ``7d``.
+    :param preference: Optional preference tab filter.
     :param action: Optional action name.
     :returns: HTML fragment or JSON action result.
     :rtype: HTMLResponse
@@ -1287,7 +1295,9 @@ async def articles_partial(
         from fastapi.responses import JSONResponse
         return JSONResponse({"message": f"Przetwarzanie batchowe rozpoczęte dla {limit} artykułów"})
 
-    articles, total = await get_articles_list(db, limit, offset, search, category, date_filter)
+    articles, total = await get_articles_list(
+        db, limit, offset, search, category, date_filter, preference,
+    )
     categories = db.execute(select(Category).where(Category.is_active)).scalars().all()
     preferred = {str(item) for item in preferred_category_ids(db)}
 
@@ -1299,7 +1309,8 @@ async def articles_partial(
         "pagination": pagination,
         "search": search or "",
         "category": category or "",
-        "date_filter": date_filter or ""
+        "date_filter": date_filter or "",
+        "preference": preference or "",
     })
 
 
@@ -1896,7 +1907,8 @@ async def get_articles_list(
     offset: int = 0,
     search: Optional[str] = None,
     category: Optional[str] = None,
-    date_filter: Optional[str] = None
+    date_filter: Optional[str] = None,
+    preference: Optional[str] = None,
 ) -> tuple[list[Article], int]:
     """Return one page of articles with UI filters.
 
@@ -1906,6 +1918,7 @@ async def get_articles_list(
     :param search: Optional title fragment.
     :param category: Optional category identifier.
     :param date_filter: Optional day filter such as ``7d``.
+    :param preference: Optional preference tab filter.
     :returns: Tuple ``(items, total)``.
     :rtype: tuple[list[Article], int]
     :raises HTTPException: If a filter value is malformed.
@@ -1919,6 +1932,7 @@ async def get_articles_list(
             search=search,
             category=category,
             date_filter=date_filter,
+            preference_filter=preference,
         )
     except ValueError as exc:
         raise HTTPException(status_code=422, detail=str(exc)) from exc
