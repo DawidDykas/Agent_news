@@ -20,6 +20,7 @@ from app.db.models import (
 from app.db.repositories.alert import AlertRepository
 from app.db.session import SessionLocal
 from app.services.report_pdf import build_report_pdf
+from app.services.report_templates import DEFAULT_TEMPLATE, category_preference_weights
 from app.workers.celery_app import celery_app
 
 logger = logging.getLogger(__name__)
@@ -574,25 +575,6 @@ async def _generate_category_summaries_async(
         db.close()
 
 
-def _preference_weights(db) -> dict[str, int]:
-    """Aggregate category preference weights across all users.
-
-    :param db: Active database session.
-    :returns: Category name to a capped 0-10 weight mapping.
-    :rtype: dict[str, int]
-    """
-    rows = db.execute(
-        select(Category.name, UserPreference.weight).join(
-            Category, Category.id == UserPreference.category_id,
-        ),
-    ).all()
-    weights: dict[str, int] = {}
-    for name, weight in rows:
-        key = str(name)
-        weights[key] = min(10, weights.get(key, 0) + int(weight))
-    return weights
-
-
 def _build_report_message(
     summaries: list[CategorySummary],
     period: str,
@@ -600,6 +582,7 @@ def _build_report_message(
     sender: str,
     language: str,
     preferences: dict[str, int] | None = None,
+    template: str = DEFAULT_TEMPLATE,
 ) -> EmailMessage:
     """Build the multipart report e-mail with two PDF attachments.
 
@@ -609,9 +592,10 @@ def _build_report_message(
     :param sender: ``From`` address.
     :param language: Language used for the PDF labels.
     :param preferences: Category name to weight mapping for the personalized PDF.
+    :param template: Report layout slug used for both attachments.
     :returns: Message ready for delivery.
     :rtype: email.message.EmailMessage
-    :raises OSError: If a bundled PDF font cannot be read.
+    :raises OSError: If WeasyPrint or its system libraries are unavailable.
     """
     message = EmailMessage()
     message["Subject"] = f"Agent News - raport {period}"
@@ -623,7 +607,9 @@ def _build_report_message(
     ) or "Brak podsumowań dla wybranego okresu.")
     safe_period = "".join(ch for ch in period if ch.isalnum() or ch in "-_") or "report"
     message.add_attachment(
-        build_report_pdf(summaries, period=period, language=language),
+        build_report_pdf(
+            summaries, period=period, language=language, template=template,
+        ),
         maintype="application",
         subtype="pdf",
         filename=f"agent-news-report-{safe_period}.pdf",
@@ -635,6 +621,7 @@ def _build_report_message(
             language=language,
             preferences=preferences,
             personalized=True,
+            template=template,
         ),
         maintype="application",
         subtype="pdf",
@@ -678,7 +665,8 @@ def send_report_email(recipient: str | None = None, period: str = "24h") -> dict
             recipient,
             saved.get("email.sender") or settings.email.sender,
             saved.get("ai.summary_language", settings.ai.summary_language),
-            _preference_weights(db),
+            category_preference_weights(db),
+            saved.get("report.template") or DEFAULT_TEMPLATE,
         )
         host = saved.get("email.host") or settings.email.host
         port = int(saved.get("email.port") or settings.email.port)

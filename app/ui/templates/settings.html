@@ -183,6 +183,46 @@
 
     <div class="bg-white rounded-xl border border-gray-200 shadow-sm mt-6">
         <div class="p-6 border-b border-gray-200">
+            <h2 class="text-lg font-semibold text-gray-900">{{ t('Wygląd raportu PDF') }}</h2>
+            <p class="text-sm text-gray-600 mt-1">{{ t('Wybierz szablon raportu. Podgląd pokazuje bieżące podsumowania z 24 godzin.') }}</p>
+        </div>
+        <div class="p-6">
+            <div id="report-preview-wrap">
+                <iframe id="report-template-preview" src="/settings/report-template/{{ selected_template }}"
+                        title="{{ t('Podgląd szablonu raportu') }}" loading="lazy"></iframe>
+            </div>
+            <div class="mt-3 flex flex-wrap items-center gap-3 text-sm">
+                <a id="report-template-open" href="/settings/report-template/{{ selected_template }}"
+                   target="_blank" rel="noopener" class="text-blue-600 hover:underline">{{ t('Otwórz podgląd w nowej karcie') }}</a>
+                <span class="text-gray-500">{{ t('Wybrany szablon zapisujesz przyciskiem „Zapisz ustawienia”.') }}</span>
+            </div>
+            <div class="template-grid mt-5" role="radiogroup" aria-label="{{ t('Szablon raportu') }}">
+                {% for tpl in report_templates %}
+                <label class="template-card{% if tpl.slug == selected_template %} is-selected{% endif %}">
+                    <input type="radio" name="report_template" value="{{ tpl.slug }}" {% if tpl.slug == selected_template %}checked{% endif %}>
+                    <span class="template-name">{{ tpl.name }}</span>
+                    <span class="template-desc">{{ tpl.description }}</span>
+                </label>
+                {% endfor %}
+            </div>
+        </div>
+    </div>
+    <style>
+        .template-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:10px}
+        .template-card{position:relative;display:block;border:1px solid #e5e7eb;border-radius:10px;padding:12px 14px;cursor:pointer;background:#fff;transition:border-color .15s,box-shadow .15s}
+        .template-card:hover{border-color:#93c5fd}
+        .template-card.is-selected{border-color:#2563eb;box-shadow:0 0 0 2px rgba(37,99,235,.18)}
+        .template-card input{position:absolute;opacity:0;pointer-events:none}
+        .template-name{display:block;font-weight:600;font-size:13px;color:#111827}
+        .template-desc{display:block;margin-top:4px;font-size:11.5px;line-height:1.4;color:#6b7280}
+        .dark .template-card{background:#1f2937;border-color:#374151}
+        .dark .template-name{color:#f3f4f6}
+        #report-preview-wrap{position:relative;width:100%;max-width:620px;margin:0 auto;overflow:hidden;border:1px solid #e5e7eb;border-radius:12px;background:#fff;box-shadow:0 10px 30px rgba(15,23,42,.08);aspect-ratio:794/1123}
+        #report-template-preview{position:absolute;top:0;left:0;display:block;width:794px;height:1123px;border:0;transform-origin:top left}
+    </style>
+
+    <div class="bg-white rounded-xl border border-gray-200 shadow-sm mt-6">
+        <div class="p-6 border-b border-gray-200">
             <h2 class="text-lg font-semibold text-gray-900">{{ t('Raporty e-mail') }}</h2>
             <p class="text-sm text-gray-600 mt-1">{{ t('Wygeneruj podsumowania i wyślij je na wskazany adres.') }}</p>
         </div>

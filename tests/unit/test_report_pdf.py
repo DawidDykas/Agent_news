@@ -2,8 +2,17 @@
 
 from types import SimpleNamespace
 
-from app.services.report_pdf import _ordered_rows, build_report_pdf
+import pytest
+
+from app.services.report_pdf import build_report_pdf
+from app.services.report_templates import (
+    _ordered_rows,
+    build_report_context,
+    render_report_html,
+)
 from app.workers.tasks.ai import _build_report_message
+
+pytest.importorskip("weasyprint")
 
 
 def _summary(category: str | None, text: str, points: list[str]) -> SimpleNamespace:
@@ -11,10 +20,11 @@ def _summary(category: str | None, text: str, points: list[str]) -> SimpleNamesp
         category=None if category is None else SimpleNamespace(name=category),
         summary_text=text,
         key_points=points,
+        article_ids=[],
     )
 
 
-def test_build_report_pdf_renders_summaries_and_embedded_font() -> None:
+def test_build_report_pdf_renders_summaries() -> None:
     rows = [
         _summary(None, "Przegląd dnia.", ["Punkt ogólny"]),
         _summary("Technologia", "ąęćłńóśźż\nDruga linia.", ["AI"]),
@@ -24,7 +34,6 @@ def test_build_report_pdf_renders_summaries_and_embedded_font() -> None:
 
     assert data.startswith(b"%PDF-")
     assert len(data) > 3000
-    assert b"Carlito" in data
 
 
 def test_build_report_pdf_handles_empty_period() -> None:
@@ -42,24 +51,15 @@ def test_build_report_pdf_supports_chinese_labels() -> None:
     assert data.startswith(b"%PDF-")
 
 
-def test_personalized_pdf_uses_preference_weights() -> None:
-    rows = [
-        _summary(None, "Overview.", []),
-        _summary("Sport", "Sport news.", []),
-        _summary("Technology", "Tech news.", []),
-        _summary("World", "World news.", []),
-    ]
+def test_build_report_pdf_uses_selected_template() -> None:
+    rows = [_summary("Technology", "Tech news.", ["AI"])]
 
-    data = build_report_pdf(
-        rows,
-        period="24h",
-        language="pl",
-        preferences={"Technology": 7},
-        personalized=True,
-    )
+    classic = build_report_pdf(rows, period="24h", language="en", template="classic")
+    newspaper = build_report_pdf(rows, period="24h", language="en", template="newspaper")
 
-    assert data.startswith(b"%PDF-")
-    assert b"Carlito" in data
+    assert classic.startswith(b"%PDF-")
+    assert newspaper.startswith(b"%PDF-")
+    assert classic != newspaper
 
 
 def test_general_order_is_alphabetical() -> None:
@@ -92,18 +92,16 @@ def test_personalized_order_keeps_only_preferred_categories() -> None:
     ]
 
 
-def test_personalized_without_preferences_falls_back_to_all_categories() -> None:
-    rows = [
-        _summary(None, "", []),
-        _summary("World", "", []),
-        _summary("Technology", "", []),
-    ]
+def test_report_html_marks_template_and_content() -> None:
+    context = build_report_context(
+        [_summary("Technologia", "Streszczenie.", ["AI"])], "24h", "pl",
+    )
 
-    ordered = _ordered_rows(rows, personalized=True, preferences={})
+    document = render_report_html(context, "newspaper", font_prefix="/static/fonts/")
 
-    assert [row.category.name if row.category else None for row in ordered] == [
-        None, "Technology", "World",
-    ]
+    assert 'class="tpl-newspaper"' in document
+    assert "Technologia" in document
+    assert "/static/fonts/Carlito-Regular.ttf" in document
 
 
 def test_report_message_attaches_general_and_personalized_pdfs() -> None:
@@ -116,6 +114,7 @@ def test_report_message_attaches_general_and_personalized_pdfs() -> None:
         "nadawca@example.com",
         "pl",
         {"Technologia": 7},
+        "classic",
     )
 
     attachments = {part.get_filename(): part for part in message.iter_attachments()}

@@ -347,5 +347,11 @@
   "⚠ Błędy:": "⚠ Errors:",
   "⚠ Błędy: ": "⚠ Errors: ",
   "中文": "Chinese",
-  "Jak często pobierać to źródło (1-10080 minut)": "How often to fetch this source (1-10080 minutes)"
+  "Jak często pobierać to źródło (1-10080 minut)": "How often to fetch this source (1-10080 minutes)",
+  "Wygląd raportu PDF": "PDF report appearance",
+  "Wybierz szablon raportu. Podgląd pokazuje bieżące podsumowania z 24 godzin.": "Pick a report template. The preview shows the current 24-hour summaries.",
+  "Podgląd szablonu raportu": "Report template preview",
+  "Otwórz podgląd w nowej karcie": "Open the preview in a new tab",
+  "Wybrany szablon zapisujesz przyciskiem „Zapisz ustawienia”.": "Save the selected template with the \"Save settings\" button.",
+  "Szablon raportu": "Report template"
 }

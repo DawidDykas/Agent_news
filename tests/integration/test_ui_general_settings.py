@@ -184,3 +184,64 @@ async def test_email_use_tls_checkbox_round_trip(
 
     page = await client.get("/settings")
     assert 'id="email-use-tls" type="checkbox" checked' not in page.text
+
+
+@pytest.fixture
+def clean_report_template(db_engine):
+    """Snapshot and restore the selected report template."""
+    session = sessionmaker(bind=db_engine)()
+    row = session.get(AppSetting, "report.template")
+    previous = row.value if row else None
+    session.close()
+    yield
+    session = sessionmaker(bind=db_engine)()
+    row = session.get(AppSetting, "report.template")
+    if previous is None:
+        if row is not None:
+            session.delete(row)
+    elif row is not None:
+        row.value = previous
+    else:
+        session.add(AppSetting(key="report.template", value=previous))
+    session.commit()
+    session.close()
+
+
+async def test_report_template_round_trip(
+    client, db_engine, clean_report_template, clean_email_settings, clean_scraper_settings,
+) -> None:
+    """The selected report template is stored and rendered as checked."""
+    payload = {
+        "email_host": "smtp.gmail.com",
+        "email_port": "587",
+        "email_username": "sender@example.com",
+        "email_password": "",
+        "email_sender": "sender@example.com",
+        "report_recipient": "receiver@example.com",
+        "fetch_interval_minutes": "60",
+        "user_agent": "AgentNews/1.0",
+        "report_template": "newspaper",
+    }
+
+    response = await client.post(
+        "/settings/form", data=payload, headers=await _csrf_header(client),
+    )
+
+    assert response.status_code == 200
+    session = sessionmaker(bind=db_engine)()
+    assert session.get(AppSetting, "report.template").value == "newspaper"
+    session.close()
+
+    page = await client.get("/settings")
+    assert 'name="report_template" value="newspaper" checked' in page.text
+
+
+async def test_report_template_preview(client) -> None:
+    """The preview route renders the selected layout and rejects unknown slugs."""
+    response = await client.get("/settings/report-template/newspaper")
+
+    assert response.status_code == 200
+    assert 'class="tpl-newspaper"' in response.text
+
+    missing = await client.get("/settings/report-template/does-not-exist")
+    assert missing.status_code == 404

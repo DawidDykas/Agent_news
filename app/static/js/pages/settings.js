@@ -5,6 +5,36 @@ import { showToast } from '../core/toast.js';
 
 const bootstrap = JSON.parse(document.getElementById('settings-bootstrap')?.textContent || '{}');
 
+function fitReportPreview() {
+    const wrap = document.getElementById('report-preview-wrap');
+    const preview = document.getElementById('report-template-preview');
+    if (!wrap || !preview) return;
+    const scale = wrap.clientWidth / 794;
+    preview.style.transform = `scale(${scale})`;
+    wrap.style.height = `${Math.round(1123 * scale)}px`;
+}
+
+function wireReportTemplates() {
+    const preview = document.getElementById('report-template-preview');
+    const openLink = document.getElementById('report-template-open');
+    if (!preview) return;
+    const show = (value) => {
+        preview.src = `/settings/report-template/${encodeURIComponent(value)}`;
+        if (openLink) openLink.href = preview.src;
+        document.querySelectorAll('.template-card').forEach((card) => {
+            const input = card.querySelector('input');
+            card.classList.toggle('is-selected', Boolean(input?.checked));
+        });
+    };
+    document.querySelectorAll('input[name="report_template"]').forEach((input) => {
+        input.addEventListener('change', () => show(input.value));
+    });
+    addEventListener('resize', fitReportPreview);
+    fitReportPreview();
+}
+
+wireReportTemplates();
+
     async function sendReport() {
         const recipient = document.getElementById('report-recipient').value;
         const period = document.getElementById('report-period').value;
@@ -67,6 +97,7 @@ const bootstrap = JSON.parse(document.getElementById('settings-bootstrap')?.text
                 report_recipient: document.getElementById('report-recipient-settings').value,
                 report_period: document.getElementById('report-period-settings').value,
                 report_interval_minutes: document.getElementById('report-interval-settings').value,
+                report_template: document.querySelector('input[name="report_template"]:checked')?.value || '',
                 summary_schedule_period: document.getElementById('summary-schedule-period').value,
                 summary_schedule_interval_minutes: document.getElementById('summary-schedule-interval').value,
                 fetch_interval_minutes: document.getElementById('fetch-interval-minutes').value,

@@ -43,6 +43,14 @@ from app.db.repositories.user import UserRepository
 from app.services.alert_service import AlertService
 from app.services.category_service import CategoryService
 from app.services.preference_service import UserPreferenceService
+from app.services.report_templates import (
+    DEFAULT_TEMPLATE,
+    TEMPLATE_SLUGS,
+    TEMPLATES,
+    build_report_context,
+    category_preference_weights,
+    render_report_html,
+)
 from app.services.source_service import SourceService
 from app.ui.i18n import translate_text
 
@@ -337,6 +345,11 @@ async def save_settings(request: Request, db: Session = Depends(get_db)) -> JSON
         "email.recipient": recipient or str(
             saved_settings.get("email.recipient") or app_settings.email.recipient
         ),
+        "report.template": str(
+            form.get("report_template")
+            or saved_settings.get("report.template")
+            or DEFAULT_TEMPLATE
+        ),
         "summary.schedule.enabled": "true" if form.get("summary_schedule_enabled") else "false",
         "summary.schedule.period": str(form.get("summary_schedule_period") or "24h"),
         "summary.schedule.interval_minutes": str(form.get("summary_schedule_interval_minutes") or 1440),
@@ -354,6 +367,8 @@ async def save_settings(request: Request, db: Session = Depends(get_db)) -> JSON
     }
     if values["ai.summary_language"] not in {"en", "pl", "zh"}:
         raise HTTPException(status_code=422, detail="Nieobsługiwany język")
+    if values["report.template"] not in TEMPLATE_SLUGS:
+        raise HTTPException(status_code=422, detail="Nieobsługiwany szablon raportu")
 
     from app.ai.providers import provider_is_configured
 
@@ -1636,6 +1651,9 @@ async def settings_page(
     }.items():
         saved.setdefault(key, value)
     schedule = db.execute(select(ReportSchedule).limit(1)).scalar_one_or_none()
+    selected_template = saved.get("report.template") or DEFAULT_TEMPLATE
+    if selected_template not in TEMPLATE_SLUGS:
+        selected_template = DEFAULT_TEMPLATE
     from app.services.scraper_settings import get_scraper_defaults
 
     scraper_defaults = get_scraper_defaults(db)
@@ -1646,6 +1664,8 @@ async def settings_page(
         settings=settings,
         saved=saved,
         schedule=schedule,
+        report_templates=TEMPLATES,
+        selected_template=selected_template,
         opencode_base_url=OPENCODE_BASE_URL,
         scraper_defaults=scraper_defaults,
         password_status=_password_status(pwd, _get_ui_language(request, db)),
@@ -1653,6 +1673,46 @@ async def settings_page(
         current_user=getattr(request.state, "user", None),
     )
     return HTMLResponse(content=html)
+
+
+@router.get("/settings/report-template/{slug}", response_class=HTMLResponse)
+async def report_template_preview(
+    slug: str,
+    period: str = Query("24h", pattern="^(24h|7d)$"),
+    personalized: bool = Query(False),
+    db: Session = Depends(get_db),
+) -> HTMLResponse:
+    """Render one report layout as a live preview.
+
+    :param slug: Template slug from the settings picker.
+    :param period: Summary window, ``24h`` or ``7d``.
+    :param personalized: Preview the preference-filtered variant.
+    :param db: Request-scoped session.
+    :returns: Standalone HTML document for the preview iframe.
+    :rtype: HTMLResponse
+    :raises HTTPException: If the template slug is unknown.
+    """
+    if slug not in TEMPLATE_SLUGS:
+        raise HTTPException(status_code=404, detail="Nieznany szablon raportu")
+    settings = get_settings()
+    saved = {item.key: item.value for item in db.execute(select(AppSetting)).scalars().all()}
+    summaries = db.execute(
+        select(CategorySummary).where(CategorySummary.period == period),
+    ).scalars().all()
+    context = build_report_context(
+        summaries,
+        period,
+        language=saved.get("ai.summary_language", settings.ai.summary_language),
+        preferences=category_preference_weights(db),
+        personalized=personalized,
+    )
+    html_page = render_report_html(
+        context,
+        slug,
+        font_prefix="/static/fonts/",
+        print_mode=False,
+    )
+    return HTMLResponse(content=html_page)
 
 
 async def get_dashboard_stats(db: Session) -> DashboardStats:
