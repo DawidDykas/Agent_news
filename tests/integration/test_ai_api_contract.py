@@ -1,5 +1,8 @@
 """Contract details of the AI and alert API endpoints."""
 
+import uuid
+from datetime import UTC, datetime
+
 import pytest
 from httpx import ASGITransport, AsyncClient
 from sqlalchemy import select
@@ -72,4 +75,55 @@ async def test_providers_reports_the_stored_default(client, auth_cookies, db_eng
             if row:
                 row.value = value
         session.commit()
+        session.close()
+
+
+def test_queue_status_only_counts_eligible_categories(
+    db_engine, admin_user_id, source,
+) -> None:
+    """Articles outside every preference are not reported as queued work."""
+    from app.db.models import Article, ArticleCategory, Category, UserPreference
+    from app.services.article_queue import count_articles_awaiting_summary
+
+    session = sessionmaker(bind=db_engine)()
+    baseline = count_articles_awaiting_summary(session)
+    marker = uuid.uuid4().hex[:8]
+    preferred = Category(name=f"queue-preferred-{marker}")
+    other = Category(name=f"queue-other-{marker}")
+    session.add_all([preferred, other])
+    session.flush()
+    session.add(UserPreference(
+        user_id=admin_user_id, category_id=str(preferred.id), weight=5,
+    ))
+    articles = [
+        Article(
+            source_id=str(source.id),
+            title=f"Preferred {marker}",
+            url=f"https://example.test/{marker}/preferred",
+            content="body",
+            fetched_at=datetime.now(UTC),
+        ),
+        Article(
+            source_id=str(source.id),
+            title=f"Other {marker}",
+            url=f"https://example.test/{marker}/other",
+            content="body",
+            fetched_at=datetime.now(UTC),
+        ),
+    ]
+    session.add_all(articles)
+    session.flush()
+    session.add_all([
+        ArticleCategory(
+            article_id=str(articles[0].id), category_id=str(preferred.id), assigned_by="test",
+        ),
+        ArticleCategory(
+            article_id=str(articles[1].id), category_id=str(other.id), assigned_by="test",
+        ),
+    ])
+    session.flush()
+    try:
+        assert count_articles_awaiting_summary(session) == baseline + 1
+    finally:
+        session.rollback()
         session.close()
