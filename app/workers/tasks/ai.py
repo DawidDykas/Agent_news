@@ -506,6 +506,7 @@ async def _generate_category_summaries_async(
         saved = {item.key: item.value for item in db.execute(select(AppSetting)).scalars().all()}
         provider = saved.get("ai.default_provider", settings.ai.default_provider)
         model = saved.get("ai.default_model", settings.ai.default_model)
+        language = saved.get("ai.summary_language", settings.ai.summary_language)
         categories = db.execute(select(Category).where(Category.is_active)).scalars().all()
         since = __import__("datetime").datetime.now(__import__("datetime").UTC)
         if period == "24h":
@@ -532,7 +533,12 @@ async def _generate_category_summaries_async(
                 )
             ).scalar_one_or_none()
             article_ids = sorted(str(article.id) for article in articles)
-            if existing and not force and existing.article_ids == article_ids:
+            if (
+                existing
+                and not force
+                and existing.article_ids == article_ids
+                and existing.language == language
+            ):
                 continue
             content = "\n\n".join(f"{a.title}\n{a.summary or a.content or ''}" for a in articles)
             result = await summarize_article(
@@ -540,12 +546,13 @@ async def _generate_category_summaries_async(
                 content[:2800],
                 provider=provider,
                 model=model,
-                language=saved.get("ai.summary_language", settings.ai.summary_language),
+                language=language,
             )
             if existing:
                 existing.summary_text = result.get("summary", "")
                 existing.key_points = result.get("key_points", [])
                 existing.article_ids = article_ids
+                existing.language = language
             else:
                 db.add(CategorySummary(
                     category_id=category.id,
@@ -553,6 +560,7 @@ async def _generate_category_summaries_async(
                     summary_text=result.get("summary", ""),
                     key_points=result.get("key_points", []),
                     article_ids=article_ids,
+                    language=language,
                 ))
         # Single-admin install: blend every stored preference into one weighting.
         preference_weights: dict[str, int] = {}
@@ -603,7 +611,12 @@ async def _generate_category_summaries_async(
                     CategorySummary.period == period,
                 )
             ).scalar_one_or_none()
-            if existing and not force and existing.article_ids == aggregate_article_ids:
+            if (
+                existing
+                and not force
+                and existing.article_ids == aggregate_article_ids
+                and existing.language == language
+            ):
                 db.commit()
                 return {
                     "status": "skipped",
@@ -616,12 +629,13 @@ async def _generate_category_summaries_async(
                 aggregate_input[:2800],
                 provider=provider,
                 model=model,
-                language=saved.get("ai.summary_language", settings.ai.summary_language),
+                language=language,
             )
             if existing:
                 existing.summary_text = result.get("summary", "")
                 existing.key_points = result.get("key_points", [])
                 existing.article_ids = aggregate_article_ids
+                existing.language = language
             else:
                 db.add(CategorySummary(
                     category_id=None,
@@ -629,6 +643,7 @@ async def _generate_category_summaries_async(
                     summary_text=result.get("summary", ""),
                     key_points=result.get("key_points", []),
                     article_ids=aggregate_article_ids,
+                    language=language,
                 ))
         db.commit()
         return {"status": "success", "period": period, "categories_processed": len(categories)}
@@ -691,7 +706,27 @@ def _build_report_message(
     return message
 
 
-@celery_app.task(name="app.workers.tasks.ai.send_report_email")
+def _summaries_need_language_refresh(
+    summaries: list[CategorySummary],
+    language: str,
+) -> bool:
+    """Return whether report summaries were generated in another language.
+
+    :param summaries: Report rows for one period.
+    :param language: Current global summary language.
+    :returns: ``True`` when a summary is missing a language or uses another one.
+    :rtype: bool
+    """
+    return not summaries or any(
+        (summary.language or "") != language for summary in summaries
+    )
+
+
+@celery_app.task(
+    name="app.workers.tasks.ai.send_report_email",
+    time_limit=1800,
+    soft_time_limit=1740,
+)
 def send_report_email(recipient: str | None = None, period: str = "24h") -> dict[str, Any]:
     """Render and send the e-mail report for one period.
 
@@ -714,18 +749,30 @@ def send_report_email(recipient: str | None = None, period: str = "24h") -> dict
         ).scalars().all()
         settings = get_settings()
         saved = {item.key: item.value for item in db.execute(select(AppSetting)).scalars().all()}
+        language = saved.get("ai.summary_language", settings.ai.summary_language)
         recipient = recipient or saved.get("email.recipient") or settings.email.recipient
         if not recipient:
             schedule = db.execute(select(ReportSchedule).limit(1)).scalar_one_or_none()
             recipient = schedule.recipient if schedule else None
         if not recipient:
             raise ValueError("Brak adresu odbiorcy raportu (ustaw SMTP_TO)")
+        if _summaries_need_language_refresh(summaries, language):
+            logger.info(
+                "Refreshing report summaries for period=%s language=%s",
+                period,
+                language,
+            )
+            asyncio.run(_generate_category_summaries_async(period, force=False))
+            db.expire_all()
+            summaries = db.execute(
+                select(CategorySummary).where(CategorySummary.period == period)
+            ).scalars().all()
         message = _build_report_message(
             summaries,
             period,
             recipient,
             saved.get("email.sender") or settings.email.sender,
-            saved.get("ai.summary_language", settings.ai.summary_language),
+            language,
             category_preference_weights(db),
             saved.get("report.template") or DEFAULT_TEMPLATE,
         )
