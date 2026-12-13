@@ -11,7 +11,7 @@ from tests.integration.worker_test_support import article_url, now
 
 
 class TestArticleProcessing:
-    def test_force_bypasses_preference_filter(
+    def test_non_preferred_category_is_processed_without_force(
         self, session, session_factory, source, summarize_calls, monkeypatch,
     ) -> None:
         marker = uuid.uuid4().hex[:8]
@@ -47,13 +47,9 @@ class TestArticleProcessing:
 
         monkeypatch.setattr(ai_tasks, "SessionLocal", session_factory)
 
-        skipped = asyncio.run(ai_tasks._process_article_async(str(article.id)))
-        assert skipped["status"] == "skipped"
-        assert skipped["reason"] == "not_in_preferences"
-        assert summarize_calls == []
+        result = asyncio.run(ai_tasks._process_article_async(str(article.id)))
 
-        forced = asyncio.run(ai_tasks._process_article_async(str(article.id), force=True))
-        assert forced["status"] == "success"
+        assert result["status"] == "success"
         assert len(summarize_calls) == 1
 
         session.expire_all()
@@ -150,3 +146,66 @@ class TestArticleProcessing:
         assert result["status"] == "completed"
         assert result["articles_queued"] >= 1
         assert str(article.id) in queued
+
+
+class TestUnprocessedQueue:
+    def test_queue_includes_categories_outside_preferences(
+        self, session, session_factory, source, monkeypatch,
+    ) -> None:
+        marker = uuid.uuid4().hex[:8]
+        preferred = Category(name=f"queue-pref-{marker}")
+        other = Category(name=f"queue-other-{marker}")
+        session.add_all([preferred, other])
+        session.flush()
+        session.add(UserPreference(
+            user_id=f"queue-user-{marker}",
+            category_id=str(preferred.id),
+            weight=5,
+        ))
+        article = Article(
+            source_id=str(source.id),
+            title=f"Outside preferences {marker}",
+            url=article_url(),
+            content="body",
+            fetched_at=now(),
+            ai_classified_at=now(),
+        )
+        session.add(article)
+        session.flush()
+        session.add(ArticleCategory(
+            article_id=str(article.id),
+            category_id=str(other.id),
+            assigned_by="test",
+        ))
+        session.commit()
+        article_id = str(article.id)
+
+        queued: list[str] = []
+
+        class FakeTask:
+            def apply_async(self, args, priority=0) -> None:
+                queued.append(args[0])
+
+        class FakeLock:
+            def delete(self, key: str) -> None:
+                return None
+
+        async def fake_classify(limit: int) -> int:
+            return 0
+
+        monkeypatch.setattr(ai_tasks, "SessionLocal", session_factory)
+        monkeypatch.setattr(ai_tasks, "process_article", FakeTask())
+        monkeypatch.setattr(ai_tasks, "_classification_lock", lambda: (FakeLock(), "k", True))
+        monkeypatch.setattr(ai_tasks, "_classify_pending_titles", fake_classify)
+
+        try:
+            result = ai_tasks.process_unprocessed_articles(limit=50)
+        finally:
+            session.execute(delete(ArticleCategory).where(ArticleCategory.article_id == article_id))
+            session.execute(delete(Article).where(Article.id == article_id))
+            session.execute(delete(UserPreference).where(UserPreference.user_id == f"queue-user-{marker}"))
+            session.execute(delete(Category).where(Category.id.in_([str(preferred.id), str(other.id)])))
+            session.commit()
+
+        assert result["status"] == "completed"
+        assert article_id in queued
