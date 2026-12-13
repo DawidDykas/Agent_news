@@ -2,6 +2,93 @@
 
 
 
+## v0.2.0 (2026-12-13)
+
+### Documentation
+
+* docs: document 50-title classification batches ([`71220b9`](https://github.com/DawidDykas/Agent_news/commit/71220b9d91b03c6a4b2c458971960b595cd7999d))
+
+### Feature
+
+* feat(fetch): skip duplicate article titles within seven days
+
+Incoming titles are normalized and compared with recent articles using a blended sequence/token similarity probability. Matches at or above 0.85 are skipped and logged with their probability; differing numeric tokens are capped below the threshold so date-stamped posts stay separate. ([`91e887c`](https://github.com/DawidDykas/Agent_news/commit/91e887c9b571a9cd76f36295245684eb613f6548))
+
+* feat(articles): add preference tabs for in/out of preference articles
+
+The Articles page gains All / In preferences / Outside preferences tabs backed by an exists subquery over user_preferences. The active tab survives search, category, date and pagination via a hidden preference field. ([`eeb2b9f`](https://github.com/DawidDykas/Agent_news/commit/eeb2b9fd4504f18349a25933734d10fea85cce61))
+
+* feat(ai): classify titles in 50-title batches and summarize only relevant categories
+
+Title classification now sends 50 titles per model call instead of one call per article, and fetch no longer queues per-article processing. Only articles whose categories intersect user preferences are summarized; excluded articles are classified, counted separately and labelled in the Articles table. ([`ee95e15`](https://github.com/DawidDykas/Agent_news/commit/ee95e1566f49d56fba2861e11baec2ae1d6694bd))
+
+* feat(ai): summarize every article regardless of feed preferences
+
+The automatic pipeline queued only articles in preferred categories, leaving 30 of 121 articles without summaries. process_article and process_unprocessed now handle every classified article; preferences continue to drive the feed and personalized report. queue-status again counts all unsummarized articles. ([`908d9ad`](https://github.com/DawidDykas/Agent_news/commit/908d9ad003d1afdb1ee99c1fb6d5b3e788c7b2f7))
+
+* feat(settings): restructure the SMTP and report schedule cards
+
+Split the combined card into SMTP server, report schedule and automatic summaries sections with visible labels, a grouped send-times panel showing slots side by side, and a shared save bar. ([`a8cd37b`](https://github.com/DawidDykas/Agent_news/commit/a8cd37b19a5628d947f143b1f45a8523c579a0d7))
+
+* feat(reports): polish the Gradient Glass report layout
+
+Make the gradient cover the full A4 page through a fixed print background, inset the content from the edges, and give the glass cards more contrast. Add an In this report index with per-category story counts so the overview page no longer ends in a large empty band. ([`64591e1`](https://github.com/DawidDykas/Agent_news/commit/64591e1bb62d4dbf2cac8e2a5251ffe7691dc407))
+
+* feat(settings): edit multiple daily report times
+
+The settings page now lists every schedule as an HH:MM row with add/remove controls instead of a single interval field. Saving reconciles rows by local time, stores next_send_at in the REPORT__TIMEZONE zone (Europe/Warsaw by default), and daily advancement keeps the requested local hour across DST changes. ([`56639bf`](https://github.com/DawidDykas/Agent_news/commit/56639bff0f6619de6386440264c15521d91ba4ee))
+
+* feat(settings): collapse the report template picker by default
+
+Wrap the template gallery in a native details element so the section stays collapsed until opened, showing the selected template name in the summary. Opening or resizing re-fits the preview iframe, and changing the radio updates the summary label. ([`fe86926`](https://github.com/DawidDykas/Agent_news/commit/fe869263ab77adde2cab5b5662235380a8b6462d))
+
+* feat(reports): add 20 selectable report templates with live preview
+
+Move report rendering to HTML/CSS and WeasyPrint so the settings preview and the e-mail PDFs share one source. Settings gains a template gallery with a scaled preview iframe, persisted as app_settings.report.template and applied to both attachments. The Docker runtime and CI install the pango/font packages, Carlito moves to /static/fonts, and the 20 layouts include print overrides for grid, float and vertical-text variants. ([`af5e93b`](https://github.com/DawidDykas/Agent_news/commit/af5e93bde83d3dbe647781564c1f601b385013e2))
+
+* feat(reports): attach general and personalized PDF reports
+
+send_report_email now attaches two PDFs: the alphabetical general report and a personalized variant that sorts sections by category preference weight and shows each weight. The layout uses a coloured header card, rounded section cards with accent bars and justified body text. Aggregate summary generation now blends every stored preference instead of the dead anonymous-only lookup. ([`7bb8df0`](https://github.com/DawidDykas/Agent_news/commit/7bb8df0b20d118cf70dbb26a8c891306adc5148d))
+
+* feat(reports): attach a styled PDF to report e-mails
+
+Render the period summaries with ReportLab into an A4 PDF (title, meta line, category sections, key points, page footers) and attach it in send_report_email. Carlito is bundled for Polish diacritics; Chinese reports use ReportLab&#39;s built-in CID font. The message builder is split out and covered by tests/unit/test_report_pdf.py. ([`6a86fb8`](https://github.com/DawidDykas/Agent_news/commit/6a86fb87c57b2efe81f41dfe7258986b03c44d9d))
+
+### Fix
+
+* fix(reports): regenerate report summaries when the language changes
+
+CategorySummary now records the language used to generate it. Summary caching includes that language, and send_report_email regenerates stale report rows with the current global ai.summary_language before rendering the PDF, so dynamic sections match the static labels. ([`36cdf89`](https://github.com/DawidDykas/Agent_news/commit/36cdf8975de955c753f84c0569f2150009af04da))
+
+* fix(articles): stop passing the queue event as a pagination offset
+
+The queue:changed listener handed its CustomEvent to refreshArticlesTable, producing /articles/partial?offset=[object CustomEvent] and repeated 422 responses. The listener now calls the function without arguments and the offset is validated as an integer. ([`bbe9b33`](https://github.com/DawidDykas/Agent_news/commit/bbe9b334d4a97fae3b3dc28220218921e1c58b24))
+
+* fix(ai): count only preference-eligible articles in the queue status
+
+The Articles counter reported every article without a summary (41), including categories the automatic pipeline deliberately skips. Count only articles in categories present in user preferences, falling back to all articles when no preferences exist. ([`cc6e790`](https://github.com/DawidDykas/Agent_news/commit/cc6e790dbf8d972224f6f746e1686b7cec191b80))
+
+* fix(settings): keep stored SMTP and summary values on partial saves
+
+Fields omitted by a partial form no longer blank email.host, email.port, email.username, email.sender, email.use_tls or the summary schedule. The UI sends explicit true/false values for the three checkboxes, and a regression test covers a form that submits only scraper fields. ([`34690cd`](https://github.com/DawidDykas/Agent_news/commit/34690cd1fe2560b2f74bb1e4e315d0e2ba0c2a6d))
+
+* fix(reports): count unique stories in the report header
+
+The header summed article_ids from the overview and every category, double counting the digest (302 instead of 82). Count the unique union, and for the personalized report ignore the global overview so the number reflects only the preferred categories. ([`5d2e7ef`](https://github.com/DawidDykas/Agent_news/commit/5d2e7ef2eb7c7264aba70db91131b4b1d2148865))
+
+* fix(settings): prefer the configured report recipient over the schedule
+
+The settings field read report_schedules.recipient first, so an old schedule address overwrote app_settings.email.recipient on save. Render the configured address first and add a fixture that snapshots and restores the single report schedule row in the settings tests. ([`bbff5ff`](https://github.com/DawidDykas/Agent_news/commit/bbff5ffc902e913f9aa67641a0eeaab5a5bf6eb9))
+
+* fix(reports): limit the personalized PDF to preferred categories
+
+The personalized attachment listed every category because _ordered_rows only re-sorted them. When any preference weight is positive, keep just those categories; fall back to the full list when no preferences exist. The general report is unchanged. ([`298f749`](https://github.com/DawidDykas/Agent_news/commit/298f7498d1766f6bb74e5ca27a0dff7e92a6c430))
+
+* fix(settings): persist the SMTP STARTTLS checkbox
+
+The settings form never sent email_use_tls, so every save forced app_settings.email.use_tls to &#34;false&#34; and broke STARTTLS providers such as Gmail. Add the checkbox, submit it only when checked, and fall back to the configured value when the row is absent. The new integration test covers both directions and restores email.* rows. ([`5fe55bf`](https://github.com/DawidDykas/Agent_news/commit/5fe55bfa054aad8376e76aa26684ee745216df0c))
+
+
 ## v0.1.1 (2026-12-12)
 
 ### Chore
