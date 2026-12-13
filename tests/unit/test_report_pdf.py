@@ -15,12 +15,17 @@ from app.workers.tasks.ai import _build_report_message
 pytest.importorskip("weasyprint")
 
 
-def _summary(category: str | None, text: str, points: list[str]) -> SimpleNamespace:
+def _summary(
+    category: str | None,
+    text: str,
+    points: list[str],
+    article_ids: list[str] | None = None,
+) -> SimpleNamespace:
     return SimpleNamespace(
         category=None if category is None else SimpleNamespace(name=category),
         summary_text=text,
         key_points=points,
-        article_ids=[],
+        article_ids=article_ids or [],
     )
 
 
@@ -129,3 +134,28 @@ def test_report_message_attaches_general_and_personalized_pdfs() -> None:
         assert payload is not None and payload.startswith(b"%PDF-")
         payloads[name] = payload
     assert payloads["agent-news-report-24h.pdf"] != payloads["agent-news-personalized-24h.pdf"]
+
+
+def test_story_count_uses_unique_article_ids() -> None:
+    rows = [
+        _summary(None, "", [], ["1", "2"]),
+        _summary("Technology", "", [], ["2", "3"]),
+        _summary("World", "", [], ["3", "4"]),
+    ]
+
+    context = build_report_context(rows, "24h", "en")
+
+    assert "4 stories" in context["meta"]
+
+
+def test_personalized_story_count_ignores_the_global_overview() -> None:
+    rows = [
+        _summary(None, "", [], ["1", "2", "3"]),
+        _summary("Technology", "", [], ["2"]),
+    ]
+
+    context = build_report_context(
+        rows, "24h", "en", preferences={"Technology": 7}, personalized=True,
+    )
+
+    assert "1 stories" in context["meta"]

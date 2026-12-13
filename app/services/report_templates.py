@@ -273,7 +273,12 @@ def build_report_context(  # noqa: PLR0913
             "points": [str(point) for point in (row.key_points or []) if str(point).strip()],
             "badge": labels["preference_badge"].format(weight=weight) if weight > 0 else "",
         })
-    stories = sum(len(getattr(row, "article_ids", []) or []) for row in rows)
+    counted_rows = category_rows if personalized else rows
+    stories = len({
+        str(article_id)
+        for row in counted_rows
+        for article_id in (getattr(row, "article_ids", []) or [])
+    })
     overview = None
     if overview_row is not None:
         overview = {
