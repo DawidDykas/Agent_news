@@ -14,6 +14,7 @@ from app.db.repositories.alert import AlertRepository
 from app.db.repositories.source import SourceRepository
 from app.db.session import SessionLocal
 from app.scrapers import ScrapedArticle, ScraperRegistry
+from app.services.article_dedup import find_duplicate_article
 from app.services.scraper_settings import get_scraper_defaults
 from app.workers.celery_app import celery_app
 
@@ -171,6 +172,16 @@ def _store_article(
             len(scraped.content.split()) if scraped.content else existing.word_count
         )
         return existing, False
+
+    duplicate, similarity = find_duplicate_article(db, scraped.title)
+    if duplicate is not None:
+        logger.info(
+            "Skipping duplicate title %.0f%% similar to article %s: %s",
+            similarity * 100,
+            duplicate.id,
+            scraped.title,
+        )
+        return duplicate, False
 
     article = Article(
         source_id=source_id,
