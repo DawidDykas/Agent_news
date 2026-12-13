@@ -109,6 +109,24 @@ def test_report_html_marks_template_and_content() -> None:
     assert "/static/fonts/Carlito-Regular.ttf" in document
 
 
+def test_gradient_report_lists_contents_with_story_counts() -> None:
+    context = build_report_context(
+        [
+            _summary("Technology", "Tech.", [], ["1", "2"]),
+            _summary("World", "World.", [], ["3"]),
+        ],
+        "24h",
+        "en",
+    )
+
+    document = render_report_html(context, "gradient")
+
+    assert 'class="toc"' in document
+    assert "In this report" in document
+    assert "2 stories" in document
+    assert 'class="toc"' not in render_report_html(context, "classic")
+
+
 def test_report_message_attaches_general_and_personalized_pdfs() -> None:
     rows = [_summary("Technologia", "Streszczenie.", ["AI", "Chmura"])]
 
