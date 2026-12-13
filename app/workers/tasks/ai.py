@@ -4,6 +4,7 @@ import asyncio
 import logging
 import time
 from datetime import UTC, datetime
+from email.message import EmailMessage
 from typing import Any
 
 from sqlalchemy import func, select
@@ -18,6 +19,7 @@ from app.db.models import (
 )
 from app.db.repositories.alert import AlertRepository
 from app.db.session import SessionLocal
+from app.services.report_pdf import build_report_pdf
 from app.workers.celery_app import celery_app
 
 logger = logging.getLogger(__name__)
@@ -571,17 +573,56 @@ async def _generate_category_summaries_async(
         db.close()
 
 
+def _build_report_message(
+    summaries: list[CategorySummary],
+    period: str,
+    recipient: str,
+    sender: str,
+    language: str,
+) -> EmailMessage:
+    """Build the multipart report e-mail with the PDF attachment.
+
+    :param summaries: Summary rows for the period.
+    :param period: Summary window such as ``24h`` or ``7d``.
+    :param recipient: Destination address.
+    :param sender: ``From`` address.
+    :param language: Language used for the PDF labels.
+    :returns: Message ready for delivery.
+    :rtype: email.message.EmailMessage
+    :raises OSError: If a bundled PDF font cannot be read.
+    """
+    message = EmailMessage()
+    message["Subject"] = f"Agent News - raport {period}"
+    message["From"] = sender
+    message["To"] = recipient
+    message.set_content("\n\n".join(
+        f"{s.category.name if s.category else 'Wszystkie'}\n{s.summary_text}"
+        for s in summaries
+    ) or "Brak podsumowań dla wybranego okresu.")
+    safe_period = "".join(ch for ch in period if ch.isalnum() or ch in "-_") or "report"
+    message.add_attachment(
+        build_report_pdf(summaries, period=period, language=language),
+        maintype="application",
+        subtype="pdf",
+        filename=f"agent-news-report-{safe_period}.pdf",
+    )
+    return message
+
+
 @celery_app.task(name="app.workers.tasks.ai.send_report_email")
 def send_report_email(recipient: str | None = None, period: str = "24h") -> dict[str, Any]:
     """Render and send the e-mail report for one period.
+
+    The message carries the summaries as plain text plus a styled PDF
+    attachment.
 
     :param recipient: Optional recipient override.
     :param period: Summary window such as ``24h`` or ``7d``.
     :returns: Delivery result payload.
     :rtype: dict
     :raises ValueError: If no recipient is configured.
+    :raises OSError: If a bundled PDF font cannot be read.
     """
-    from email.message import EmailMessage
     import smtplib
 
     db = SessionLocal()
@@ -597,14 +638,13 @@ def send_report_email(recipient: str | None = None, period: str = "24h") -> dict
             recipient = schedule.recipient if schedule else None
         if not recipient:
             raise ValueError("Brak adresu odbiorcy raportu (ustaw SMTP_TO)")
-        message = EmailMessage()
-        message["Subject"] = f"Agent News - raport {period}"
-        message["From"] = saved.get("email.sender") or settings.email.sender
-        message["To"] = recipient
-        message.set_content("\n\n".join(
-            f"{s.category.name if s.category else 'Wszystkie'}\n{s.summary_text}"
-            for s in summaries
-        ) or "Brak podsumowań dla wybranego okresu.")
+        message = _build_report_message(
+            summaries,
+            period,
+            recipient,
+            saved.get("email.sender") or settings.email.sender,
+            saved.get("ai.summary_language", settings.ai.summary_language),
+        )
         host = saved.get("email.host") or settings.email.host
         port = int(saved.get("email.port") or settings.email.port)
         username = saved.get("email.username") or settings.email.username
