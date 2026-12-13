@@ -359,5 +359,12 @@
   "Każdy wiersz to jedna dobowa wysyłka. Strefa:": "每一行代表一次每日发送。时区：",
   "Godzina wysyłki raportu": "报告发送时间",
   "Usuń godzinę": "删除时间",
-  "Dodaj godzinę": "添加时间"
+  "Dodaj godzinę": "添加时间",
+  "Serwer SMTP": "SMTP 服务器",
+  "Harmonogram raportów": "报告计划",
+  "Automatyczne podsumowania": "自动摘要",
+  "Raporty są wysyłane na wskazany adres o wybranych godzinach.": "报告将按选定时间发送到下方填写的地址。",
+  "Generuj podsumowania w aplikacji według harmonogramu.": "按计划生成应用内摘要。",
+  "Hasło SMTP": "SMTP 密码",
+  "Pozostaw puste bez zmiany": "留空则不修改"
 }

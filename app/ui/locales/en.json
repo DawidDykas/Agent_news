@@ -359,5 +359,12 @@
   "Każdy wiersz to jedna dobowa wysyłka. Strefa:": "Each row is one daily send. Time zone:",
   "Godzina wysyłki raportu": "Report send time",
   "Usuń godzinę": "Remove time",
-  "Dodaj godzinę": "Add time"
+  "Dodaj godzinę": "Add time",
+  "Serwer SMTP": "SMTP server",
+  "Harmonogram raportów": "Report schedule",
+  "Automatyczne podsumowania": "Automatic summaries",
+  "Raporty są wysyłane na wskazany adres o wybranych godzinach.": "Reports are sent to the address below at the selected times.",
+  "Generuj podsumowania w aplikacji według harmonogramu.": "Generate in-app summaries on a schedule.",
+  "Hasło SMTP": "SMTP password",
+  "Pozostaw puste bez zmiany": "Leave blank to keep current"
 }
