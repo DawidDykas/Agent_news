@@ -327,6 +327,28 @@ async def save_settings(request: Request, db: Session = Depends(get_db)) -> JSON
         item.key: item.value for item in db.execute(select(AppSetting)).scalars().all()
     }
     recipient = str(form.get("report_recipient") or "").strip()
+
+    def _submitted(name: str, fallback: str) -> str:
+        if name in form:
+            return str(form.get(name) or "").strip()
+        return fallback
+
+    email_use_tls_raw = form.get("email_use_tls")
+    if email_use_tls_raw is None:
+        email_use_tls = (
+            saved_settings.get("email.use_tls") or str(app_settings.email.use_tls)
+        ).lower()
+    else:
+        email_use_tls = (
+            "true" if str(email_use_tls_raw).lower() in {"true", "on", "1"} else "false"
+        )
+    summary_enabled_raw = form.get("summary_schedule_enabled")
+    if summary_enabled_raw is None:
+        summary_enabled = saved_settings.get("summary.schedule.enabled", "false")
+    else:
+        summary_enabled = (
+            "true" if str(summary_enabled_raw).lower() in {"true", "on", "1"} else "false"
+        )
     values = {
         "ai.default_provider": str(
             form.get("default_provider")
@@ -341,12 +363,21 @@ async def save_settings(request: Request, db: Session = Depends(get_db)) -> JSON
             form.get("model_language")
             or saved_settings.get("ai.summary_language", app_settings.ai.summary_language)
         ),
-        "email.host": str(form.get("email_host") or app_settings.email.host).strip(),
-        "email.port": str(form.get("email_port") or app_settings.email.port),
-        "email.username": str(form.get("email_username") or "").strip(),
+        "email.host": _submitted(
+            "email_host", saved_settings.get("email.host") or app_settings.email.host,
+        ),
+        "email.port": _submitted(
+            "email_port", saved_settings.get("email.port") or str(app_settings.email.port),
+        ),
+        "email.username": _submitted(
+            "email_username",
+            saved_settings.get("email.username") or app_settings.email.username,
+        ),
         "email.password": str(form.get("email_password") or ""),
-        "email.sender": str(form.get("email_sender") or "").strip(),
-        "email.use_tls": "true" if form.get("email_use_tls") else "false",
+        "email.sender": _submitted(
+            "email_sender", saved_settings.get("email.sender") or app_settings.email.sender,
+        ),
+        "email.use_tls": email_use_tls,
         "email.recipient": recipient or str(
             saved_settings.get("email.recipient") or app_settings.email.recipient
         ),
@@ -355,9 +386,15 @@ async def save_settings(request: Request, db: Session = Depends(get_db)) -> JSON
             or saved_settings.get("report.template")
             or DEFAULT_TEMPLATE
         ),
-        "summary.schedule.enabled": "true" if form.get("summary_schedule_enabled") else "false",
-        "summary.schedule.period": str(form.get("summary_schedule_period") or "24h"),
-        "summary.schedule.interval_minutes": str(form.get("summary_schedule_interval_minutes") or 1440),
+        "summary.schedule.enabled": summary_enabled,
+        "summary.schedule.period": _submitted(
+            "summary_schedule_period",
+            saved_settings.get("summary.schedule.period", "24h"),
+        ) or "24h",
+        "summary.schedule.interval_minutes": _submitted(
+            "summary_schedule_interval_minutes",
+            saved_settings.get("summary.schedule.interval_minutes", "1440"),
+        ) or "1440",
         "scraper.default_fetch_interval_minutes": str(
             form.get("fetch_interval_minutes") or saved_settings.get(
                 "scraper.default_fetch_interval_minutes",
@@ -451,8 +488,18 @@ async def save_settings(request: Request, db: Session = Depends(get_db)) -> JSON
                 value=next_run_at,
             ))
     if recipient:
-        report_period = str(form.get("report_period") or "24h")
-        report_enabled = bool(form.get("report_enabled"))
+        current_schedule = db.execute(
+            select(ReportSchedule).limit(1),
+        ).scalar_one_or_none()
+        report_period = _submitted(
+            "report_period",
+            current_schedule.period if current_schedule else "24h",
+        ) or "24h"
+        report_enabled_raw = form.get("report_enabled")
+        if report_enabled_raw is None:
+            report_enabled = bool(current_schedule.enabled) if current_schedule else False
+        else:
+            report_enabled = str(report_enabled_raw).lower() in {"true", "on", "1"}
         raw_times = [
             str(value).strip()
             for value in form.getlist("report_times")
@@ -505,7 +552,7 @@ async def save_settings(request: Request, db: Session = Depends(get_db)) -> JSON
                     status_code=422,
                     detail="Interwał raportu musi wynosić co najmniej 15 minut",
                 )
-            schedule = db.execute(select(ReportSchedule).limit(1)).scalar_one_or_none()
+            schedule = current_schedule
             if not schedule:
                 schedule = ReportSchedule(
                     recipient=recipient, period=report_period,

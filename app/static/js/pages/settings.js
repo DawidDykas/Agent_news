@@ -145,11 +145,9 @@ wireReportTimes();
             document.querySelectorAll('input[name="report_times"]').forEach((input) => {
                 if (input.value) data.append('report_times', input.value);
             });
-            if (document.getElementById('summary-schedule-enabled').checked) {
-                data.set('summary_schedule_enabled', 'true');
-            }
-            if (document.getElementById('report-enabled-settings').checked) data.set('report_enabled', 'true');
-            if (document.getElementById('email-use-tls').checked) data.set('email_use_tls', 'true');
+            data.set('summary_schedule_enabled', document.getElementById('summary-schedule-enabled').checked ? 'true' : 'false');
+            data.set('report_enabled', document.getElementById('report-enabled-settings').checked ? 'true' : 'false');
+            data.set('email_use_tls', document.getElementById('email-use-tls').checked ? 'true' : 'false');
             const result = document.getElementById('settings-result');
             try {
                 const response = await fetch('/settings/form', {

@@ -176,7 +176,9 @@ async def test_email_use_tls_checkbox_round_trip(
     assert 'id="email-use-tls" type="checkbox" checked' in page.text
 
     response = await client.post(
-        "/settings/form", data=payload, headers=await _csrf_header(client),
+        "/settings/form",
+        data={**payload, "email_use_tls": "false"},
+        headers=await _csrf_header(client),
     )
 
     assert response.status_code == 200
@@ -291,8 +293,7 @@ def _report_form(times: list[str], *, enabled: bool = True) -> list[tuple[str, s
         ("user_agent", "AgentNews/1.0"),
     ]
     pairs.extend(("report_times", value) for value in times)
-    if enabled:
-        pairs.append(("report_enabled", "true"))
+    pairs.append(("report_enabled", "true" if enabled else "false"))
     return pairs
 
 
@@ -346,3 +347,39 @@ async def test_report_times_validation(
     response = await _post_report_form(client, _report_form(times))
 
     assert response.status_code == 422
+
+
+async def test_partial_settings_save_preserves_smtp_values(
+    client, db_engine, clean_email_settings, clean_scraper_settings,
+) -> None:
+    """A form that omits SMTP fields must not blank the stored values."""
+    stored = {
+        "email.host": "smtp.example.com",
+        "email.port": "2525",
+        "email.username": "keep@example.com",
+        "email.sender": "keep@example.com",
+        "email.use_tls": "true",
+    }
+    session = sessionmaker(bind=db_engine)()
+    for key, value in stored.items():
+        row = session.get(AppSetting, key)
+        if row is None:
+            session.add(AppSetting(key=key, value=value))
+        else:
+            row.value = value
+    session.commit()
+    session.close()
+
+    response = await client.post(
+        "/settings/form",
+        data={"fetch_interval_minutes": "60", "user_agent": "AgentNews/1.0", "report_recipient": ""},
+        headers=await _csrf_header(client),
+    )
+
+    assert response.status_code == 200
+    session = sessionmaker(bind=db_engine)()
+    after = {
+        key: session.get(AppSetting, key).value for key in stored
+    }
+    session.close()
+    assert after == stored
