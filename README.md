@@ -206,8 +206,9 @@ persistent volumes. This deletes stored application data.
 ## AI processing pipeline
 
 1. **Fetch** — Celery fetches due sources and stores new articles.
-2. **Classify titles** — unclassified articles are sent to the configured model
-   using their title only. The resulting categories are persisted.
+2. **Classify titles in batches** — up to 50 unclassified titles are sent to
+   the configured model in one call, using titles only. The resulting
+   categories are persisted.
 3. **Apply preferences** — the worker checks whether an article's categories
    intersect the configured user preferences.
 4. **Summarize relevant articles** — only matching articles are summarized.
