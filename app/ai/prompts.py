@@ -31,6 +31,28 @@ classification_prompt = ChatPromptTemplate.from_messages(
     ],
 )
 
+BATCH_CLASSIFICATION_SYSTEM = """You are an expert at categorizing news articles by title.
+Assign every numbered title to one or more categories from the provided list.
+Use only category names from the list; never invent categories or topics.
+Return JSON with one item per input index, in the same order:
+{{"items":[{{"index":1,"categories":[{{"name":"Technology","confidence":0.95}}]}}]}}
+Use an empty categories list when no category fits. Include every index exactly once."""
+
+BATCH_CLASSIFICATION_USER = """Titles:
+{titles}
+
+Available categories:
+{categories}
+
+Return ONLY valid JSON."""
+
+batch_classification_prompt = ChatPromptTemplate.from_messages(
+    [
+        ("system", BATCH_CLASSIFICATION_SYSTEM),
+        ("user", BATCH_CLASSIFICATION_USER),
+    ],
+)
+
 
 SUMMARIZATION_SYSTEM = """You are an expert at creating accurate, comprehensive news summaries.
 The entire response, including summary and every key_points item, MUST be written in {language}.

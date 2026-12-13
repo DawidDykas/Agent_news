@@ -3,15 +3,15 @@
 import asyncio
 import uuid
 
-from sqlalchemy import delete, select
+from sqlalchemy import delete, select, update
 
-from app.db.models import Article, ArticleCategory, Category, UserPreference
+from app.db.models import Article, ArticleCategory, Category, Summary, UserPreference
 from app.workers.tasks import ai as ai_tasks
 from tests.integration.worker_test_support import article_url, now
 
 
 class TestArticleProcessing:
-    def test_non_preferred_category_is_processed_without_force(
+    def test_non_preferred_category_is_skipped_without_force(
         self, session, session_factory, source, summarize_calls, monkeypatch,
     ) -> None:
         marker = uuid.uuid4().hex[:8]
@@ -47,13 +47,26 @@ class TestArticleProcessing:
 
         monkeypatch.setattr(ai_tasks, "SessionLocal", session_factory)
 
-        result = asyncio.run(ai_tasks._process_article_async(str(article.id)))
+        article_id = str(article.id)
+        result = asyncio.run(ai_tasks._process_article_async(article_id))
 
-        assert result["status"] == "success"
+        assert result["status"] == "skipped"
+        assert result["reason"] == "not_in_preferences"
+        assert summarize_calls == []
+
+        forced = asyncio.run(ai_tasks._process_article_async(article_id, force=True))
+        assert forced["status"] == "success"
         assert len(summarize_calls) == 1
 
         session.expire_all()
-        assert session.get(Article, article.id).summary == "Generated"
+        assert session.get(Article, article_id).summary == "Generated"
+
+        session.execute(delete(Summary).where(Summary.article_id == article_id))
+        session.execute(delete(ArticleCategory).where(ArticleCategory.article_id == article_id))
+        session.execute(delete(Article).where(Article.id == article_id))
+        session.execute(delete(UserPreference).where(UserPreference.user_id == f"worker-test-{marker}"))
+        session.execute(delete(Category).where(Category.id.in_([str(preferred.id), str(assigned.id)])))
+        session.commit()
 
     def test_same_category_is_processed_without_force(
         self, session, session_factory, source, summarize_calls, monkeypatch,
@@ -138,7 +151,7 @@ class TestArticleProcessing:
         monkeypatch.setattr(ai_tasks, "_classify_pending_titles", fake_classify)
 
         try:
-            result = ai_tasks.process_unprocessed_articles(limit=50)
+            result = ai_tasks.process_unprocessed_articles(limit=1000)
         finally:
             session.add_all(UserPreference(**row) for row in saved)
             session.commit()
@@ -149,7 +162,7 @@ class TestArticleProcessing:
 
 
 class TestUnprocessedQueue:
-    def test_queue_includes_categories_outside_preferences(
+    def test_queue_skips_categories_outside_preferences(
         self, session, session_factory, source, monkeypatch,
     ) -> None:
         marker = uuid.uuid4().hex[:8]
@@ -162,7 +175,15 @@ class TestUnprocessedQueue:
             category_id=str(preferred.id),
             weight=5,
         ))
-        article = Article(
+        preferred_article = Article(
+            source_id=str(source.id),
+            title=f"Inside preferences {marker}",
+            url=article_url(),
+            content="body",
+            fetched_at=now(),
+            ai_classified_at=now(),
+        )
+        other_article = Article(
             source_id=str(source.id),
             title=f"Outside preferences {marker}",
             url=article_url(),
@@ -170,15 +191,23 @@ class TestUnprocessedQueue:
             fetched_at=now(),
             ai_classified_at=now(),
         )
-        session.add(article)
+        session.add_all([preferred_article, other_article])
         session.flush()
-        session.add(ArticleCategory(
-            article_id=str(article.id),
-            category_id=str(other.id),
-            assigned_by="test",
-        ))
+        session.add_all([
+            ArticleCategory(
+                article_id=str(preferred_article.id),
+                category_id=str(preferred.id),
+                assigned_by="test",
+            ),
+            ArticleCategory(
+                article_id=str(other_article.id),
+                category_id=str(other.id),
+                assigned_by="test",
+            ),
+        ])
         session.commit()
-        article_id = str(article.id)
+        preferred_id = str(preferred_article.id)
+        other_id = str(other_article.id)
 
         queued: list[str] = []
 
@@ -199,13 +228,82 @@ class TestUnprocessedQueue:
         monkeypatch.setattr(ai_tasks, "_classify_pending_titles", fake_classify)
 
         try:
-            result = ai_tasks.process_unprocessed_articles(limit=50)
+            result = ai_tasks.process_unprocessed_articles(limit=1000)
         finally:
-            session.execute(delete(ArticleCategory).where(ArticleCategory.article_id == article_id))
-            session.execute(delete(Article).where(Article.id == article_id))
+            session.execute(delete(ArticleCategory).where(ArticleCategory.article_id.in_([preferred_id, other_id])))
+            session.execute(delete(Article).where(Article.id.in_([preferred_id, other_id])))
             session.execute(delete(UserPreference).where(UserPreference.user_id == f"queue-user-{marker}"))
             session.execute(delete(Category).where(Category.id.in_([str(preferred.id), str(other.id)])))
             session.commit()
 
         assert result["status"] == "completed"
-        assert article_id in queued
+        assert preferred_id in queued
+        assert other_id not in queued
+
+
+class TestBatchClassification:
+    def test_titles_are_classified_in_batches(
+        self, session, session_factory, source, monkeypatch,
+    ) -> None:
+        marker = uuid.uuid4().hex[:8]
+        category = Category(name=f"batch-category-{marker}")
+        session.add(category)
+        session.flush()
+
+        stale_ids = session.execute(
+            select(Article.id).where(Article.ai_classified_at.is_(None)),
+        ).scalars().all()
+        if stale_ids:
+            session.execute(
+                update(Article)
+                .where(Article.id.in_(stale_ids))
+                .values(ai_classified_at=now()),
+            )
+
+        articles = [
+            Article(
+                source_id=str(source.id),
+                title=f"Batch title {marker} {index}",
+                url=article_url(),
+                content="body",
+                fetched_at=now(),
+            )
+            for index in range(3)
+        ]
+        session.add_all(articles)
+        session.commit()
+        article_ids = [str(article.id) for article in articles]
+
+        calls: list[int] = []
+
+        async def fake_batch(titles, categories, provider=None, model=None):
+            calls.append(len(titles))
+            return {
+                index: [{"name": category.name, "confidence": 0.9}]
+                for index in range(1, len(titles) + 1)
+            }
+
+        monkeypatch.setattr(ai_tasks, "SessionLocal", session_factory)
+        monkeypatch.setattr(ai_tasks, "CLASSIFICATION_BATCH_SIZE", 2)
+        monkeypatch.setattr(ai_tasks, "classify_articles_batch", fake_batch)
+
+        try:
+            classified = asyncio.run(ai_tasks._classify_pending_titles(limit=3))
+        finally:
+            session.execute(delete(ArticleCategory).where(ArticleCategory.article_id.in_(article_ids)))
+            session.execute(delete(Article).where(Article.id.in_(article_ids)))
+            session.execute(delete(Category).where(Category.id == str(category.id)))
+            if stale_ids:
+                session.execute(
+                    update(Article)
+                    .where(Article.id.in_(stale_ids))
+                    .values(ai_classified_at=None),
+                )
+            session.commit()
+            session.expire_all()
+
+        assert classified == 3
+        assert calls == [2, 1]
+        assert session.execute(
+            select(ArticleCategory).where(ArticleCategory.article_id.in_(article_ids)),
+        ).scalars().all() == []

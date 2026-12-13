@@ -366,5 +366,9 @@
   "Raporty są wysyłane na wskazany adres o wybranych godzinach.": "报告将按选定时间发送到下方填写的地址。",
   "Generuj podsumowania w aplikacji według harmonogramu.": "按计划生成应用内摘要。",
   "Hasło SMTP": "SMTP 密码",
-  "Pozostaw puste bez zmiany": "留空则不修改"
+  "Pozostaw puste bez zmiany": "留空则不修改",
+  "Poza preferencjami": "偏好之外",
+  "Kategoria poza Twoimi preferencjami — bez automatycznego podsumowania": "该分类不在您的偏好中 - 不自动生成摘要",
+  " · klasyfikacja: {count}": " · 分类中：{count}",
+  " · poza preferencjami: {count}": " · 偏好之外：{count}"
 }

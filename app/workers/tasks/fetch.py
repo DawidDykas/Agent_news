@@ -95,14 +95,13 @@ async def _fetch_source_async(source_id: str, force: bool = False) -> dict[str, 
         db.commit()
 
         if new_article_ids:
-            from app.workers.tasks.ai import process_article
+            from app.workers.tasks.ai import process_unprocessed_articles
 
             try:
-                for article_id in new_article_ids:
-                    process_article.delay(article_id)
+                process_unprocessed_articles.delay()
             except Exception:  # noqa: BLE001
                 logger.warning(
-                    "Could not queue AI processing for %s new articles from %s",
+                    "Could not queue batched AI processing for %s new articles from %s",
                     len(new_article_ids),
                     source.name,
                     exc_info=True,

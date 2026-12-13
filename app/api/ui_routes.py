@@ -48,6 +48,7 @@ from app.services.report_schedule import (
     next_daily_send_at,
     parse_report_time,
 )
+from app.services.article_queue import preferred_category_ids
 from app.services.report_templates import (
     DEFAULT_TEMPLATE,
     TEMPLATE_SLUGS,
@@ -1245,8 +1246,9 @@ async def articles_page(request: Request, db: Session = Depends(get_db)) -> HTML
     """
     articles, total = await get_articles_list(db)
     categories = db.execute(select(Category).where(Category.is_active)).scalars().all()
+    preferred = {str(item) for item in preferred_category_ids(db)}
     return _render_template("articles.html", request, {
-        "articles": [_serialize_article(a) for a in articles],
+        "articles": [_serialize_article(a, preferred) for a in articles],
         "categories": [_serialize_category(c) for c in categories],
         "pagination": Pagination(total=total, limit=20, offset=0),
         "search": "",
@@ -1287,11 +1289,12 @@ async def articles_partial(
 
     articles, total = await get_articles_list(db, limit, offset, search, category, date_filter)
     categories = db.execute(select(Category).where(Category.is_active)).scalars().all()
+    preferred = {str(item) for item in preferred_category_ids(db)}
 
     pagination = Pagination(total=total, limit=limit, offset=offset)
 
     return _render_template("partials/articles_table.html", request, {
-        "articles": [_serialize_article(a) for a in articles],
+        "articles": [_serialize_article(a, preferred) for a in articles],
         "categories": [_serialize_category(c) for c in categories],
         "pagination": pagination,
         "search": search or "",
@@ -1968,14 +1971,39 @@ def _serialize_category(category: Category) -> dict:
         "updated_at": category.updated_at,
     }
 
-def _serialize_article(article: Article) -> dict:
+def _serialize_article(
+    article: Article,
+    preferred_ids: set[str] | None = None,
+) -> dict:
     """Convert an article into a template-friendly dictionary.
 
     :param article: Article instance.
+    :param preferred_ids: Category identifiers from user preferences; ``None``
+        skips the preference-based processing state.
     :returns: Serialized fields including the latest summary and categories.
     :rtype: dict
     """
     latest_summary = article.summaries.order_by(Summary.created_at.desc()).first()
+    categories = [
+        {
+            "id": ac.category.id,
+            "name": ac.category.name,
+            "color": ac.category.color,
+            "icon": ac.category.icon,
+            "is_active": ac.category.is_active,
+        }
+        for ac in article.categories
+        if ac.category
+    ]
+    category_ids = {str(category["id"]) for category in categories}
+    if article.summary:
+        ai_state = "done"
+    elif not categories or article.ai_classified_at is None:
+        ai_state = "pending"
+    elif preferred_ids and not category_ids & preferred_ids:
+        ai_state = "skipped"
+    else:
+        ai_state = "pending"
     return {
         "id": article.id,
         "source_id": article.source_id,
@@ -1993,17 +2021,8 @@ def _serialize_article(article: Article) -> dict:
         "word_count": article.word_count,
         "raw_html": article.raw_html,
         "article_meta": article.article_meta,
-        "categories": [
-            {
-                "id": ac.category.id,
-                "name": ac.category.name,
-                "color": ac.category.color,
-                "icon": ac.category.icon,
-                "is_active": ac.category.is_active,
-            }
-            for ac in article.categories
-            if ac.category
-        ],
+        "categories": categories,
+        "ai_state": ai_state,
         "created_at": article.created_at,
         "updated_at": article.updated_at,
     }

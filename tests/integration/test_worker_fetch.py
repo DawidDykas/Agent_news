@@ -78,12 +78,12 @@ class TestFetchQueueing:
         queued: list[str] = []
 
         class FakeTask:
-            def delay(self, article_id: str) -> None:
-                queued.append(article_id)
+            def delay(self) -> None:
+                queued.append("batch")
 
         monkeypatch.setattr(fetch_tasks, "ScraperRegistry", FakeRegistry)
         monkeypatch.setattr(fetch_tasks, "SessionLocal", session_factory)
-        monkeypatch.setattr(ai_tasks, "process_article", FakeTask())
+        monkeypatch.setattr(ai_tasks, "process_unprocessed_articles", FakeTask())
 
         existing = session.get(AppSetting, "scraper.user_agent")
         previous_value = existing.value if existing else None
@@ -116,7 +116,7 @@ class TestFetchQueueing:
                 Article.source_id == str(source.id),
             ),
         ).scalars().all()
-        assert [str(article.id) for article in created] == queued
+        assert queued == ["batch"]
 
     def test_fetch_failure_is_raised_and_recorded(
         self, session, session_factory, source, monkeypatch,

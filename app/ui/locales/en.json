@@ -366,5 +366,9 @@
   "Raporty są wysyłane na wskazany adres o wybranych godzinach.": "Reports are sent to the address below at the selected times.",
   "Generuj podsumowania w aplikacji według harmonogramu.": "Generate in-app summaries on a schedule.",
   "Hasło SMTP": "SMTP password",
-  "Pozostaw puste bez zmiany": "Leave blank to keep current"
+  "Pozostaw puste bez zmiany": "Leave blank to keep current",
+  "Poza preferencjami": "Outside preferences",
+  "Kategoria poza Twoimi preferencjami — bez automatycznego podsumowania": "Category outside your preferences - no automatic summary",
+  " · klasyfikacja: {count}": " · classifying: {count}",
+  " · poza preferencjami: {count}": " · outside preferences: {count}"
 }

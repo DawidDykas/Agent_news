@@ -8,8 +8,9 @@ from email.message import EmailMessage
 from typing import Any
 
 from sqlalchemy import func, select
+from sqlalchemy.orm import Session
 
-from app.ai.classifier import classify_article
+from app.ai.classifier import classify_article, classify_articles_batch
 from app.ai.providers import ProviderNotConfiguredError
 from app.ai.summarizer import summarize_article
 from app.config import get_settings
@@ -27,6 +28,7 @@ from app.workers.celery_app import celery_app
 logger = logging.getLogger(__name__)
 ARTICLE_LOCK_TTL_SECONDS = 1800
 SUMMARY_LOCK_TTL_SECONDS = 1800
+CLASSIFICATION_BATCH_SIZE = 50
 
 
 def _article_lock(article_id: str):
@@ -104,7 +106,8 @@ def process_article(self, article_id: str, force: bool = False) -> dict[str, Any
 async def _process_article_async(article_id: str, force: bool = False) -> dict[str, Any]:
     """Classify and summarize one article.
 
-    Every article is summarized regardless of the user's feed preferences.
+    Articles outside the user's preferred categories are skipped unless
+    ``force`` is set.
 
     :param article_id: Article identifier.
     :param force: Reprocess even when a summary already exists.
@@ -182,6 +185,22 @@ async def _process_article_async(article_id: str, force: bool = False) -> dict[s
             article.ai_classified_at = datetime.now(UTC)
             db.commit()
 
+        preferred_category_ids = set(
+            db.execute(select(UserPreference.category_id).distinct()).scalars().all(),
+        )
+        article_category_ids = {category.id for category in article_categories}
+        if (
+            not force
+            and preferred_category_ids
+            and not article_category_ids & preferred_category_ids
+        ):
+            return {
+                "status": "skipped",
+                "reason": "not_in_preferences",
+                "article_id": article_id,
+                "categories": [c.name for c in article_categories],
+            }
+
         summary_data = await summarize_article(
             article.title,
             article.content or "",
@@ -235,8 +254,88 @@ async def _process_article_async(article_id: str, force: bool = False) -> dict[s
         db.close()
 
 
+async def _classify_article_chunk(
+    db: Session,
+    chunk: list[Article],
+    category_list: list[dict],
+    categories_by_name: dict[str, Category],
+    provider: str,
+    model: str,
+) -> int:
+    """Classify one chunk of titles in a single model call.
+
+    :param db: Active database session.
+    :param chunk: Articles to classify.
+    :param category_list: Category dictionaries for the prompt.
+    :param categories_by_name: Category lookup by name.
+    :param provider: AI provider name.
+    :param model: AI model name.
+    :returns: Number of articles classified in this chunk.
+    :rtype: int
+    """
+    chunk_ids = [article.id for article in chunk]
+    categorized_ids = set(
+        db.execute(
+            select(ArticleCategory.article_id)
+            .where(ArticleCategory.article_id.in_(chunk_ids))
+            .distinct(),
+        ).scalars().all(),
+    )
+
+    pending = []
+    classified = 0
+    for article in chunk:
+        if article.id in categorized_ids:
+            article.ai_classified_at = datetime.now(UTC)
+            classified += 1
+        else:
+            pending.append(article)
+    if not pending:
+        db.commit()
+        return classified
+
+    logger.info("Classifying %s article titles in one batch", len(pending))
+    results = await classify_articles_batch(
+        [article.title for article in pending],
+        category_list,
+        provider=provider,
+        model=model,
+    )
+
+    for offset, article in enumerate(pending, start=1):
+        assignments = results.get(offset)
+        if assignments is None:
+            continue
+        for cat_data in assignments:
+            category = categories_by_name.get(cat_data["name"])
+            if category is None:
+                continue
+            existing = db.execute(
+                select(ArticleCategory).where(
+                    ArticleCategory.article_id == article.id,
+                    ArticleCategory.category_id == category.id,
+                ),
+            ).scalar_one_or_none()
+            if not existing:
+                db.add(
+                    ArticleCategory(
+                        article_id=article.id,
+                        category_id=category.id,
+                        confidence=cat_data["confidence"],
+                        assigned_by="ai",
+                    ),
+                )
+        article.ai_classified_at = datetime.now(UTC)
+        classified += 1
+    db.commit()
+    return classified
+
+
 async def _classify_pending_titles(limit: int) -> int:
     """Classify titles for articles that have no classification timestamp.
+
+    Titles are submitted to the model in batches of
+    :data:`CLASSIFICATION_BATCH_SIZE` to keep classification cheap.
 
     :param limit: Maximum articles to classify.
     :returns: Number of articles classified.
@@ -258,6 +357,7 @@ async def _classify_pending_titles(limit: int) -> int:
             {"name": c.name, "description": c.description, "keywords": c.keywords}
             for c in categories
         ]
+        categories_by_name = {c.name: c for c in categories}
 
         articles = db.execute(
             select(Article)
@@ -266,48 +366,22 @@ async def _classify_pending_titles(limit: int) -> int:
             .limit(limit),
         ).scalars().all()
 
-        for article in articles:
+        for start in range(0, len(articles), CLASSIFICATION_BATCH_SIZE):
+            chunk = articles[start:start + CLASSIFICATION_BATCH_SIZE]
             try:
-                has_categories = db.execute(
-                    select(ArticleCategory.category_id)
-                    .where(ArticleCategory.article_id == article.id)
-                    .limit(1),
-                ).first()
-                if not has_categories:
-                    classification = await classify_article(
-                        article.title,
-                        "",
-                        category_list,
-                        provider=provider,
-                        model=model,
-                    )
-                    for cat_data in classification:
-                        category = next((c for c in categories if c.name == cat_data["name"]), None)
-                        if not category:
-                            continue
-                        existing = db.execute(
-                            select(ArticleCategory).where(
-                                ArticleCategory.article_id == article.id,
-                                ArticleCategory.category_id == category.id,
-                            ),
-                        ).scalar_one_or_none()
-                        if not existing:
-                            db.add(
-                                ArticleCategory(
-                                    article_id=article.id,
-                                    category_id=category.id,
-                                    confidence=cat_data["confidence"],
-                                    assigned_by="ai",
-                                ),
-                            )
-                article.ai_classified_at = datetime.now(UTC)
-                db.commit()
-                classified += 1
+                classified += await _classify_article_chunk(
+                    db,
+                    chunk,
+                    category_list,
+                    categories_by_name,
+                    provider,
+                    model,
+                )
             except Exception:
                 db.rollback()
                 logger.exception(
-                    "Title classification failed for article %s",
-                    article.id,
+                    "Batch title classification failed for %s articles",
+                    len(chunk),
                 )
 
         return classified
@@ -317,27 +391,41 @@ async def _classify_pending_titles(limit: int) -> int:
 
 @celery_app.task(name="app.workers.tasks.ai.process_unprocessed")
 def process_unprocessed_articles(limit: int = 50) -> dict[str, Any]:
-    """Classify pending titles and queue summarization for unprocessed articles.
+    """Classify pending titles and queue summaries for preferred categories.
 
-    Every classified article without a summary is queued.
+    Articles outside the user's preferred categories are classified but not
+    summarized; when no preferences exist every classified article is queued.
 
     :param limit: Maximum articles to classify and queue.
     :returns: Batch result payload.
     :rtype: dict
     """
     client, lock_key, lock_acquired = _classification_lock()
+    if not lock_acquired:
+        return {
+            "status": "busy",
+            "classified": 0,
+            "articles_found": 0,
+            "articles_queued": 0,
+        }
     try:
-        classified = asyncio.run(_classify_pending_titles(limit)) if lock_acquired else 0
+        classified = asyncio.run(_classify_pending_titles(limit))
     finally:
-        if lock_acquired:
-            client.delete(lock_key)
+        client.delete(lock_key)
 
     db = SessionLocal()
     try:
+        preferred_category_ids = set(
+            db.execute(select(UserPreference.category_id).distinct()).scalars().all(),
+        )
         stmt = select(Article.id).where(
             Article.summary.is_(None),
             Article.ai_classified_at.is_not(None),
         )
+        if preferred_category_ids:
+            stmt = stmt.join(
+                ArticleCategory, ArticleCategory.article_id == Article.id,
+            ).where(ArticleCategory.category_id.in_(preferred_category_ids))
         article_ids = db.execute(
             stmt.group_by(Article.id)
             .order_by(func.min(Article.fetched_at).asc())

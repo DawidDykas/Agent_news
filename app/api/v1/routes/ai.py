@@ -138,18 +138,17 @@ def get_task_status(
 
 @router.get("/queue-status")
 def get_processing_queue_status():
-    """Count articles that still have no summary.
+    """Count classification and summarization work.
 
-    :returns: Mapping with a ``remaining`` count.
+    :returns: Mapping with ``remaining``, ``excluded`` and ``classifying``.
     :rtype: dict
     """
-    from app.db.models import Article
     from app.db.session import SessionLocal
+    from app.services.article_queue import count_processing_backlog
 
     db = SessionLocal()
     try:
-        remaining = db.query(Article).filter(Article.summary.is_(None)).count()
-        return {"remaining": remaining}
+        return count_processing_backlog(db)
     finally:
         db.close()
 

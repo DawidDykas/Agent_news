@@ -75,10 +75,10 @@ async def test_providers_reports_the_stored_default(client, auth_cookies, db_eng
         session.close()
 
 
-async def test_queue_status_counts_all_unsummarized_articles(
+async def test_queue_status_splits_backlog_buckets(
     client, auth_cookies, db_engine,
 ) -> None:
-    """Every article without a summary is reported as pending work."""
+    """The status endpoint partitions every unsummarized article."""
     from app.db.models import Article
 
     client.cookies.update(auth_cookies)
@@ -89,4 +89,6 @@ async def test_queue_status_counts_all_unsummarized_articles(
     session.close()
 
     assert response.status_code == 200
-    assert response.json()["remaining"] == expected
+    data = response.json()
+    assert {"remaining", "excluded", "classifying"} <= set(data)
+    assert data["remaining"] + data["excluded"] + data["classifying"] == expected

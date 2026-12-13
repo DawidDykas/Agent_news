@@ -1,8 +1,15 @@
 import { t } from '../core/i18n.js';
 let queueStatusTimer;
 let lastKnownCount = null;
-function queueStatusText(count) {
-    return t('Pozostało w kolejce: {count}', { count });
+function queueStatusText(data) {
+    let text = t('Pozostało w kolejce: {count}', { count: Number(data.remaining || 0) });
+    if (Number(data.classifying || 0) > 0) {
+        text += t(' · klasyfikacja: {count}', { count: Number(data.classifying) });
+    }
+    if (Number(data.excluded || 0) > 0) {
+        text += t(' · poza preferencjami: {count}', { count: Number(data.excluded) });
+    }
+    return text;
 }
 
 export function startQueueStatusPolling() {
@@ -14,7 +21,7 @@ export function startQueueStatusPolling() {
             if (!response.ok) throw new Error(t("Nie udało się pobrać stanu kolejki"));
             const data = await response.json();
             const count = Number(data.remaining || 0);
-            counter.textContent = queueStatusText(count);
+            counter.textContent = queueStatusText(data);
             // Rows are server-rendered; tell the table to refetch when the
             // queue drains so statuses change without a page reload.
             if (lastKnownCount !== null && lastKnownCount !== count) {
