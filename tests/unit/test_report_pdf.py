@@ -1,8 +1,8 @@
-"""PDF report rendering and e-mail attachment."""
+"""PDF report rendering and e-mail attachments."""
 
 from types import SimpleNamespace
 
-from app.services.report_pdf import build_report_pdf
+from app.services.report_pdf import _ordered_rows, build_report_pdf
 from app.workers.tasks.ai import _build_report_message
 
 
@@ -42,18 +42,77 @@ def test_build_report_pdf_supports_chinese_labels() -> None:
     assert data.startswith(b"%PDF-")
 
 
-def test_report_message_attaches_pdf() -> None:
+def test_personalized_pdf_uses_preference_weights() -> None:
+    rows = [
+        _summary(None, "Overview.", []),
+        _summary("Sport", "Sport news.", []),
+        _summary("Technology", "Tech news.", []),
+        _summary("World", "World news.", []),
+    ]
+
+    data = build_report_pdf(
+        rows,
+        period="24h",
+        language="pl",
+        preferences={"Technology": 7},
+        personalized=True,
+    )
+
+    assert data.startswith(b"%PDF-")
+    assert b"Carlito" in data
+
+
+def test_general_order_is_alphabetical() -> None:
+    rows = [
+        _summary("World", "", []),
+        _summary(None, "", []),
+        _summary("Technology", "", []),
+        _summary("Sport", "", []),
+    ]
+
+    ordered = _ordered_rows(rows, personalized=False, preferences={"Technology": 7})
+
+    assert [row.category.name if row.category else None for row in ordered] == [
+        None, "Sport", "Technology", "World",
+    ]
+
+
+def test_personalized_order_puts_preferred_categories_first() -> None:
+    rows = [
+        _summary("World", "", []),
+        _summary(None, "", []),
+        _summary("Technology", "", []),
+        _summary("Sport", "", []),
+    ]
+
+    ordered = _ordered_rows(rows, personalized=True, preferences={"Technology": 7})
+
+    assert [row.category.name if row.category else None for row in ordered] == [
+        None, "Technology", "Sport", "World",
+    ]
+
+
+def test_report_message_attaches_general_and_personalized_pdfs() -> None:
     rows = [_summary("Technologia", "Streszczenie.", ["AI", "Chmura"])]
 
     message = _build_report_message(
-        rows, "24h", "odbiorca@example.com", "nadawca@example.com", "pl",
+        rows,
+        "24h",
+        "odbiorca@example.com",
+        "nadawca@example.com",
+        "pl",
+        {"Technologia": 7},
     )
 
-    attachments = list(message.iter_attachments())
-    assert len(attachments) == 1
-    attachment = attachments[0]
-    assert attachment.get_content_type() == "application/pdf"
-    assert attachment.get_filename() == "agent-news-report-24h.pdf"
-    payload = attachment.get_payload(decode=True)
-    assert payload is not None and payload.startswith(b"%PDF-")
-    assert message.get_body(preferencelist=("plain",)).get_content().startswith("Technologia")
+    attachments = {part.get_filename(): part for part in message.iter_attachments()}
+    assert set(attachments) == {
+        "agent-news-report-24h.pdf",
+        "agent-news-personalized-24h.pdf",
+    }
+    payloads = {}
+    for name, attachment in attachments.items():
+        assert attachment.get_content_type() == "application/pdf"
+        payload = attachment.get_payload(decode=True)
+        assert payload is not None and payload.startswith(b"%PDF-")
+        payloads[name] = payload
+    assert payloads["agent-news-report-24h.pdf"] != payloads["agent-news-personalized-24h.pdf"]

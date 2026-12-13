@@ -1,4 +1,9 @@
-"""PDF rendering for the e-mail report attachment."""
+"""PDF rendering for the report e-mail attachments.
+
+Two documents are produced from the same summary rows: the general report keeps
+the alphabetical category order, while the personalized report sorts sections by
+the user's category preferences and highlights their weights.
+"""
 
 from __future__ import annotations
 
@@ -9,17 +14,24 @@ from typing import TYPE_CHECKING
 from xml.sax.saxutils import escape
 
 from reportlab.lib import colors
-from reportlab.lib.enums import TA_LEFT
+from reportlab.lib.enums import TA_JUSTIFY, TA_LEFT
 from reportlab.lib.pagesizes import A4
 from reportlab.lib.styles import ParagraphStyle
 from reportlab.lib.units import mm
 from reportlab.pdfbase import pdfmetrics
 from reportlab.pdfbase.cidfonts import UnicodeCIDFont
 from reportlab.pdfbase.ttfonts import TTFont
-from reportlab.platypus import HRFlowable, Paragraph, SimpleDocTemplate, Spacer
+from reportlab.platypus import (
+    HRFlowable,
+    Paragraph,
+    SimpleDocTemplate,
+    Spacer,
+    Table,
+    TableStyle,
+)
 
 if TYPE_CHECKING:
-    from collections.abc import Callable, Iterable
+    from collections.abc import Callable, Iterable, Mapping
 
     from reportlab.pdfgen.canvas import Canvas
 
@@ -27,34 +39,56 @@ if TYPE_CHECKING:
 
 _FONT_DIR = Path(__file__).resolve().parents[1] / "assets" / "fonts"
 _REGISTERED: set[str] = set()
+_CONTENT_WIDTH = A4[0] - 40 * mm
+
+_HERO_BG = colors.HexColor("#1d4ed8")
+_HERO_META = colors.HexColor("#dbeafe")
+_CARD_BG = colors.HexColor("#f8fafc")
+_CARD_BORDER = colors.HexColor("#e2e8f0")
+_TEXT = colors.HexColor("#1f2937")
+_MUTED = colors.HexColor("#64748b")
+_OVERVIEW_ACCENT = colors.HexColor("#7c3aed")
+_CATEGORY_ACCENT = colors.HexColor("#2563eb")
 
 _LABELS: dict[str, dict[str, str]] = {
     "en": {
-        "title": "Agent News report",
+        "general_title": "Agent News report",
+        "personalized_title": "Personalized report",
         "period": "Period",
         "generated": "Generated",
         "overview": "Overview",
         "key_points": "Key points",
         "empty": "No summaries for the selected period.",
         "page": "Page {page}",
+        "preferences": "Preferences",
+        "no_preferences": "No category preferences configured.",
+        "preference_badge": "Preference: {weight}/10",
     },
     "pl": {
-        "title": "Raport Agent News",
+        "general_title": "Raport Agent News",
+        "personalized_title": "Raport spersonalizowany",
         "period": "Okres",
         "generated": "Wygenerowano",
         "overview": "Podsumowanie ogólne",
         "key_points": "Najważniejsze punkty",
         "empty": "Brak podsumowań dla wybranego okresu.",
         "page": "Strona {page}",
+        "preferences": "Preferencje",
+        "no_preferences": "Brak zdefiniowanych preferencji kategorii.",
+        "preference_badge": "Preferencja: {weight}/10",
     },
     "zh": {
-        "title": "Agent News 报告",
+        "general_title": "Agent News 报告",
+        "personalized_title": "个性化报告",
         "period": "周期",
         "generated": "生成时间",
         "overview": "总览",
         "key_points": "要点",
         "empty": "所选时间段没有摘要。",
         "page": "第 {page} 页",
+        "preferences": "偏好",
+        "no_preferences": "未设置分类偏好。",
+        "preference_badge": "偏好: {weight}/10",
     },
 }
 
@@ -109,71 +143,147 @@ def _styles(body_font: str, bold_font: str, language: str) -> dict[str, Paragrap
     :rtype: dict[str, ParagraphStyle]
     """
     styles = {
-        "title": ParagraphStyle(
-            "ReportTitle",
+        "hero_title": ParagraphStyle(
+            "ReportHeroTitle",
             fontName=bold_font,
-            fontSize=22,
-            leading=26,
-            textColor=colors.HexColor("#111827"),
-            spaceAfter=4,
+            fontSize=20,
+            leading=24,
+            textColor=colors.white,
+            spaceAfter=3,
         ),
-        "meta": ParagraphStyle(
-            "ReportMeta",
+        "hero_meta": ParagraphStyle(
+            "ReportHeroMeta",
             fontName=body_font,
-            fontSize=9.5,
-            leading=13,
-            textColor=colors.HexColor("#6b7280"),
-            spaceAfter=6,
+            fontSize=9,
+            leading=12.5,
+            textColor=_HERO_META,
         ),
         "section": ParagraphStyle(
             "ReportSection",
             fontName=bold_font,
-            fontSize=13.5,
-            leading=17,
-            textColor=colors.HexColor("#1d4ed8"),
-            spaceBefore=12,
-            spaceAfter=4,
+            fontSize=13,
+            leading=16,
+            textColor=_CATEGORY_ACCENT,
+            spaceAfter=3,
+        ),
+        "badge": ParagraphStyle(
+            "ReportBadge",
+            fontName=body_font,
+            fontSize=8.5,
+            leading=11,
+            textColor=_CATEGORY_ACCENT,
+            spaceAfter=2,
         ),
         "body": ParagraphStyle(
             "ReportBody",
             fontName=body_font,
             fontSize=10.5,
             leading=15.5,
-            textColor=colors.HexColor("#1f2937"),
-            alignment=TA_LEFT,
-            spaceAfter=4,
+            textColor=_TEXT,
+            alignment=TA_JUSTIFY,
+            spaceAfter=2,
         ),
         "label": ParagraphStyle(
             "ReportLabel",
             fontName=bold_font,
-            fontSize=9.5,
-            leading=13,
-            textColor=colors.HexColor("#374151"),
-            spaceBefore=4,
+            fontSize=9,
+            leading=12,
+            textColor=_MUTED,
+            spaceBefore=5,
             spaceAfter=2,
         ),
         "bullet": ParagraphStyle(
             "ReportBullet",
             fontName=body_font,
             fontSize=9.5,
-            leading=13,
-            textColor=colors.HexColor("#374151"),
-            leftIndent=10,
-            bulletIndent=0,
-            spaceAfter=2,
+            leading=13.5,
+            textColor=_TEXT,
+            alignment=TA_LEFT,
+            leftIndent=12,
+            spaceAfter=1.5,
         ),
         "empty": ParagraphStyle(
             "ReportEmpty",
             fontName=body_font,
             fontSize=10.5,
             leading=15,
-            textColor=colors.HexColor("#6b7280"),
+            textColor=_MUTED,
         ),
     }
     if language == "zh":
         for style in styles.values():
             style.wordWrap = "CJK"
     return styles
+
+
+def _ordered_rows(
+    rows: Iterable[CategorySummary],
+    personalized: bool,
+    preferences: Mapping[str, int] | None,
+) -> list[CategorySummary]:
+    """Order summary rows for one report variant.
+
+    The overview row always comes first; categories are alphabetical in the
+    general report and sorted by descending preference weight in the
+    personalized report.
+
+    :param rows: Summary rows for the period.
+    :param personalized: Sort categories by preference weight.
+    :param preferences: Category name to weight mapping.
+    :returns: Ordered rows.
+    :rtype: list[CategorySummary]
+    """
+    items = list(rows)
+    overview = [row for row in items if row.category is None]
+    categories = [row for row in items if row.category is not None]
+    weights = preferences or {}
+    if personalized:
+        categories.sort(
+            key=lambda row: (-weights.get(row.category.name, 0), row.category.name.casefold()),
+        )
+    else:
+        categories.sort(key=lambda row: row.category.name.casefold())
+    return overview + categories
+
+
+def _preference_line(preferences: Mapping[str, int] | None, labels: dict[str, str]) -> str:
+    """Render the preference summary shown in the personalized header.
+
+    :param preferences: Category name to weight mapping.
+    :param labels: Localized label set.
+    :returns: Header line, or a placeholder when no preferences exist.
+    :rtype: str
+    """
+    active = sorted(
+        ((name, weight) for name, weight in (preferences or {}).items() if weight > 0),
+        key=lambda item: (-item[1], item[0].casefold()),
+    )
+    if not active:
+        return f"{labels['preferences']}: {labels['no_preferences']}"
+    listed = ", ".join(f"{name} {weight}/10" for name, weight in active[:6])
+    return f"{labels['preferences']}: {listed}"
+
+
+def _card(flowables: list, accent: colors.Color) -> Table:
+    """Wrap flowables in a rounded, tinted section card.
+
+    :param flowables: Card content.
+    :param accent: Colour of the left accent bar.
+    :returns: Styled single-cell table.
+    :rtype: Table
+    """
+    card = Table([[flowables]], colWidths=[_CONTENT_WIDTH])
+    card.setStyle(TableStyle([
+        ("BACKGROUND", (0, 0), (-1, -1), _CARD_BG),
+        ("BOX", (0, 0), (-1, -1), 0.5, _CARD_BORDER),
+        ("LINEBEFORE", (0, 0), (0, -1), 3, accent),
+        ("ROUNDEDCORNERS", [7, 7, 7, 7]),
+        ("LEFTPADDING", (0, 0), (-1, -1), 12),
+        ("RIGHTPADDING", (0, 0), (-1, -1), 12),
+        ("TOPPADDING", (0, 0), (-1, -1), 10),
+        ("BOTTOMPADDING", (0, 0), (-1, -1), 10),
+    ]))
+    return card
 
 
 def _footer(labels: dict[str, str], body_font: str) -> Callable[[Canvas, object], None]:
@@ -188,7 +298,7 @@ def _footer(labels: dict[str, str], body_font: str) -> Callable[[Canvas, object]
     def draw(canvas: Canvas, doc: object) -> None:
         canvas.saveState()
         canvas.setFont(body_font, 8)
-        canvas.setFillColor(colors.HexColor("#9ca3af"))
+        canvas.setFillColor(colors.HexColor("#94a3b8"))
         canvas.drawCentredString(
             A4[0] / 2,
             10 * mm,
@@ -199,11 +309,13 @@ def _footer(labels: dict[str, str], body_font: str) -> Callable[[Canvas, object]
     return draw
 
 
-def build_report_pdf(
+def build_report_pdf(  # noqa: PLR0913
     summaries: Iterable[CategorySummary],
     period: str,
     language: str = "en",
     generated_at: datetime | None = None,
+    preferences: Mapping[str, int] | None = None,
+    personalized: bool = False,
 ) -> bytes:
     """Render category summaries as a styled A4 PDF document.
 
@@ -212,6 +324,9 @@ def build_report_pdf(
     :param period: Summary window such as ``24h`` or ``7d``.
     :param language: Language used for headings and labels.
     :param generated_at: Timestamp shown in the header, defaults to now (UTC).
+    :param preferences: Category name to weight mapping used by the
+        personalized variant.
+    :param personalized: Sort categories by preference weight and show badges.
     :returns: Complete PDF document bytes.
     :rtype: bytes
     :raises OSError: If a bundled font file cannot be read.
@@ -220,13 +335,73 @@ def build_report_pdf(
     body_font, bold_font = _register_fonts(language)
     styles = _styles(body_font, bold_font, language)
     generated = generated_at or datetime.now(UTC)
-    rows = list(summaries)
-    overview = [row for row in rows if row.category is None]
-    categories = sorted(
-        (row for row in rows if row.category is not None),
-        key=lambda row: row.category.name.casefold(),
-    )
+    title = labels["personalized_title"] if personalized else labels["general_title"]
 
+    header_content = [
+        Paragraph(escape(title), styles["hero_title"]),
+        Paragraph(
+            escape(
+                f"{labels['period']}: {period} · "
+                f"{labels['generated']}: {generated.strftime('%Y-%m-%d %H:%M UTC')}",
+            ),
+            styles["hero_meta"],
+        ),
+    ]
+    if personalized:
+        header_content.append(
+            Paragraph(escape(_preference_line(preferences, labels)), styles["hero_meta"]),
+        )
+    header = Table([[header_content]], colWidths=[_CONTENT_WIDTH])
+    header.setStyle(TableStyle([
+        ("BACKGROUND", (0, 0), (-1, -1), _HERO_BG),
+        ("ROUNDEDCORNERS", [9, 9, 9, 9]),
+        ("LEFTPADDING", (0, 0), (-1, -1), 16),
+        ("RIGHTPADDING", (0, 0), (-1, -1), 16),
+        ("TOPPADDING", (0, 0), (-1, -1), 14),
+        ("BOTTOMPADDING", (0, 0), (-1, -1), 14),
+    ]))
+
+    story: list = [header, Spacer(1, 12)]
+    rows = _ordered_rows(summaries, personalized, preferences)
+    weights = preferences or {}
+    section_styles = {
+        True: ParagraphStyle(
+            "ReportSectionOverview", parent=styles["section"], textColor=_OVERVIEW_ACCENT,
+        ),
+        False: ParagraphStyle(
+            "ReportSectionCategory", parent=styles["section"], textColor=_CATEGORY_ACCENT,
+        ),
+    }
+
+    if not rows:
+        story.append(_card([Paragraph(escape(labels["empty"]), styles["empty"])], _MUTED))
+        story.append(Spacer(1, 8))
+
+    for row in rows:
+        is_overview = row.category is None
+        heading = labels["overview"] if is_overview else row.category.name
+        accent = _OVERVIEW_ACCENT if is_overview else _CATEGORY_ACCENT
+        content: list = [Paragraph(escape(heading), section_styles[is_overview])]
+        weight = weights.get(heading, 0) if personalized and not is_overview else 0
+        if weight > 0:
+            content.append(
+                Paragraph(
+                    escape(labels["preference_badge"].format(weight=weight)),
+                    styles["badge"],
+                ),
+            )
+        text = (row.summary_text or "").strip()
+        if text:
+            content.append(Paragraph(escape(text).replace("\n", "<br/>"), styles["body"]))
+        points = [str(point) for point in (row.key_points or []) if str(point).strip()]
+        if points:
+            content.append(Paragraph(escape(labels["key_points"]), styles["label"]))
+            for point in points:
+                content.append(Paragraph(f"• {escape(point)}", styles["bullet"]))
+        story.append(_card(content, accent))
+        story.append(Spacer(1, 8))
+
+    story.append(HRFlowable(width="100%", thickness=0.5, color=_CARD_BORDER))
     buffer = io.BytesIO()
     document = SimpleDocTemplate(
         buffer,
@@ -234,41 +409,11 @@ def build_report_pdf(
         leftMargin=20 * mm,
         rightMargin=20 * mm,
         topMargin=18 * mm,
-        bottomMargin=18 * mm,
-        title=labels["title"],
+        bottomMargin=20 * mm,
+        title=title,
         author="Agent News",
-        subject=f"{labels['title']} · {period}",
+        subject=f"{title} · {period}",
     )
-
-    story: list = [
-        Paragraph(escape(labels["title"]), styles["title"]),
-        Paragraph(
-            escape(
-                f"{labels['period']}: {period} · "
-                f"{labels['generated']}: {generated.strftime('%Y-%m-%d %H:%M UTC')}",
-            ),
-            styles["meta"],
-        ),
-        HRFlowable(width="100%", thickness=1, color=colors.HexColor("#e5e7eb")),
-    ]
-
-    if not rows:
-        story.append(Spacer(1, 8))
-        story.append(Paragraph(escape(labels["empty"]), styles["empty"]))
-
-    for row in overview + categories:
-        heading = labels["overview"] if row.category is None else row.category.name
-        text = (row.summary_text or "").strip()
-        story.append(Paragraph(escape(heading), styles["section"]))
-        if text:
-            story.append(Paragraph(escape(text).replace("\n", "<br/>"), styles["body"]))
-        points = [str(point) for point in (row.key_points or []) if str(point).strip()]
-        if points:
-            story.append(Paragraph(escape(labels["key_points"]), styles["label"]))
-            for point in points:
-                story.append(Paragraph(f"• {escape(point)}", styles["bullet"]))
-        story.append(Spacer(1, 6))
-
     footer = _footer(labels, body_font)
     document.build(story, onFirstPage=footer, onLaterPages=footer)
     return buffer.getvalue()

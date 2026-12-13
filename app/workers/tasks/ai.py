@@ -492,12 +492,13 @@ async def _generate_category_summaries_async(
                     key_points=result.get("key_points", []),
                     article_ids=article_ids,
                 ))
-        preferences = db.execute(
-            select(UserPreference).where(UserPreference.user_id == "anonymous")
-        ).scalars().all()
-        preference_weights = {
-            str(preference.category_id): preference.weight for preference in preferences
-        }
+        # Single-admin install: blend every stored preference into one weighting.
+        preference_weights: dict[str, int] = {}
+        for category_id, weight in db.execute(
+            select(UserPreference.category_id, UserPreference.weight),
+        ).all():
+            key = str(category_id)
+            preference_weights[key] = min(10, preference_weights.get(key, 0) + int(weight))
         weighted = []
         for category in categories:
             category_summary = db.execute(
@@ -573,20 +574,41 @@ async def _generate_category_summaries_async(
         db.close()
 
 
+def _preference_weights(db) -> dict[str, int]:
+    """Aggregate category preference weights across all users.
+
+    :param db: Active database session.
+    :returns: Category name to a capped 0-10 weight mapping.
+    :rtype: dict[str, int]
+    """
+    rows = db.execute(
+        select(Category.name, UserPreference.weight).join(
+            Category, Category.id == UserPreference.category_id,
+        ),
+    ).all()
+    weights: dict[str, int] = {}
+    for name, weight in rows:
+        key = str(name)
+        weights[key] = min(10, weights.get(key, 0) + int(weight))
+    return weights
+
+
 def _build_report_message(
     summaries: list[CategorySummary],
     period: str,
     recipient: str,
     sender: str,
     language: str,
+    preferences: dict[str, int] | None = None,
 ) -> EmailMessage:
-    """Build the multipart report e-mail with the PDF attachment.
+    """Build the multipart report e-mail with two PDF attachments.
 
     :param summaries: Summary rows for the period.
     :param period: Summary window such as ``24h`` or ``7d``.
     :param recipient: Destination address.
     :param sender: ``From`` address.
     :param language: Language used for the PDF labels.
+    :param preferences: Category name to weight mapping for the personalized PDF.
     :returns: Message ready for delivery.
     :rtype: email.message.EmailMessage
     :raises OSError: If a bundled PDF font cannot be read.
@@ -606,6 +628,18 @@ def _build_report_message(
         subtype="pdf",
         filename=f"agent-news-report-{safe_period}.pdf",
     )
+    message.add_attachment(
+        build_report_pdf(
+            summaries,
+            period=period,
+            language=language,
+            preferences=preferences,
+            personalized=True,
+        ),
+        maintype="application",
+        subtype="pdf",
+        filename=f"agent-news-personalized-{safe_period}.pdf",
+    )
     return message
 
 
@@ -613,8 +647,8 @@ def _build_report_message(
 def send_report_email(recipient: str | None = None, period: str = "24h") -> dict[str, Any]:
     """Render and send the e-mail report for one period.
 
-    The message carries the summaries as plain text plus a styled PDF
-    attachment.
+    The message carries the summaries as plain text plus a general PDF and a
+    preference-ordered personalized PDF.
 
     :param recipient: Optional recipient override.
     :param period: Summary window such as ``24h`` or ``7d``.
@@ -644,6 +678,7 @@ def send_report_email(recipient: str | None = None, period: str = "24h") -> dict
             recipient,
             saved.get("email.sender") or settings.email.sender,
             saved.get("ai.summary_language", settings.ai.summary_language),
+            _preference_weights(db),
         )
         host = saved.get("email.host") or settings.email.host
         port = int(saved.get("email.port") or settings.email.port)
