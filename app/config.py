@@ -191,6 +191,14 @@ class SecuritySettings(BaseSettings):
         return self.secret_key.get_secret_value() in PLACEHOLDER_SECRET_KEYS
 
 
+class ReportSettings(BaseSettings):
+    """Report scheduling settings."""
+
+    model_config = SettingsConfigDict(env_prefix="REPORT__")
+
+    timezone: str = "Europe/Warsaw"
+
+
 class Settings(BaseSettings):
     """Root application settings with nested configuration groups."""
 
@@ -216,6 +224,7 @@ class Settings(BaseSettings):
     ai: AISettings = AISettings()
     scraper: ScraperSettings = ScraperSettings()
     email: EmailSettings = EmailSettings()
+    report: ReportSettings = ReportSettings()
 
     smtp_host: str | None = Field(default=None, exclude=True)
     smtp_port: int | None = Field(default=None, exclude=True)

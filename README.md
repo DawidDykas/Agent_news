@@ -282,6 +282,7 @@ Common settings:
 | `EMAIL__HOST` / `EMAIL__PORT` | SMTP server and port |
 | `EMAIL__USERNAME` / `EMAIL__PASSWORD` | SMTP credentials |
 | `EMAIL__SENDER` / `EMAIL__RECIPIENT` | Report sender and recipient |
+| `REPORT__TIMEZONE` | IANA timezone for report send times (default `Europe/Warsaw`) |
 | `CELERY_AUTOSCALE_MIN` / `CELERY_AUTOSCALE_MAX` | Worker process range (autoscale) |
 | `CELERY_WORKER_PREFETCH_MULTIPLIER` | Tasks reserved per process (1 for autoscale) |
 

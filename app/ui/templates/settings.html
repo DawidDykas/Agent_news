@@ -275,7 +275,19 @@
                 <option value="24h" {% if not schedule or schedule.period == '24h' %}selected{% endif %}>{{ t('24 godziny') }}</option>
                 <option value="7d" {% if schedule and schedule.period == '7d' %}selected{% endif %}>{{ t('7 dni') }}</option>
             </select>
-            <input id="report-interval-settings" aria-label="{{ t('Interwał raportu (minuty)') }}" type="number" min="15" value="{{ schedule.interval_minutes if schedule else 1440 }}" class="px-3 py-2 border rounded-lg">
+            <div class="md:col-span-2">
+                <label class="block text-sm font-medium text-gray-700 mb-1">{{ t('Godziny wysyłki raportów') }}</label>
+                <p class="text-xs text-gray-500 mb-2">{{ t('Każdy wiersz to jedna dobowa wysyłka. Strefa:') }} <code>{{ report_timezone }}</code></p>
+                <div id="report-times" class="space-y-2">
+                    {% for item in report_times %}
+                    <div class="report-time-row flex items-center gap-2">
+                        <input type="time" name="report_times" value="{{ item }}" aria-label="{{ t('Godzina wysyłki raportu') }}" required class="px-3 py-2 border rounded-lg">
+                        <button type="button" data-action="remove-report-time" aria-label="{{ t('Usuń godzinę') }}" class="px-3 py-2 border rounded-lg text-gray-600 hover:bg-gray-50">×</button>
+                    </div>
+                    {% endfor %}
+                </div>
+                <button type="button" data-action="add-report-time" class="mt-2 px-3 py-2 border rounded-lg text-sm text-blue-700 hover:bg-blue-50">+ {{ t('Dodaj godzinę') }}</button>
+            </div>
                 <select id="summary-schedule-period" aria-label="{{ t('Okres podsumowań') }}" class="px-3 py-2 border rounded-lg">
                     <option value="24h" {% if saved.get('summary.schedule.period', '24h') == '24h' %}selected{% endif %}>{{ t('Podsumowania z 24 godzin') }}</option>
                     <option value="7d" {% if saved.get('summary.schedule.period') == '7d' %}selected{% endif %}>{{ t('Podsumowania z 7 dni') }}</option>
@@ -286,7 +298,7 @@
                        class="px-3 py-2 border rounded-lg">
         </div>
         <label class="flex items-center gap-2 mt-4 text-sm">
-            <input id="report-enabled-settings" type="checkbox" {% if schedule and schedule.enabled %}checked{% endif %}> {{ t('Wysyłaj automatycznie według harmonogramu') }}
+            <input id="report-enabled-settings" type="checkbox" {% if report_enabled %}checked{% endif %}> {{ t('Wysyłaj automatycznie według harmonogramu') }}
         </label>
         <label class="flex items-center gap-2 mt-3 text-sm">
             <input id="summary-schedule-enabled" type="checkbox"

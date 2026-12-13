@@ -20,6 +20,7 @@ from app.db.models import (
 from app.db.repositories.alert import AlertRepository
 from app.db.session import SessionLocal
 from app.services.report_pdf import build_report_pdf
+from app.services.report_schedule import advance_report_schedule
 from app.services.report_templates import DEFAULT_TEMPLATE, category_preference_weights
 from app.workers.celery_app import celery_app
 
@@ -693,10 +694,12 @@ def send_due_reports() -> dict[str, Any]:
     :returns: Queue result payload.
     :rtype: dict
     """
-    from datetime import UTC, datetime, timedelta
+    from datetime import UTC, datetime
+
     db = SessionLocal()
     try:
         now = datetime.now(UTC)
+        report_timezone = get_settings().report.timezone
         schedules = db.execute(
             select(ReportSchedule).where(
                 ReportSchedule.enabled, ReportSchedule.next_send_at <= now
@@ -714,7 +717,12 @@ def send_due_reports() -> dict[str, Any]:
                 generate_category_summaries.si(schedule.period),
                 send_report_email.si(schedule.recipient, schedule.period),
             ).delay()
-            schedule.next_send_at = now + timedelta(minutes=schedule.interval_minutes)
+            schedule.next_send_at = advance_report_schedule(
+                schedule.next_send_at,
+                schedule.interval_minutes,
+                report_timezone,
+                now,
+            )
         db.commit()
         return {"status": "queued", "reports": len(schedules)}
     finally:

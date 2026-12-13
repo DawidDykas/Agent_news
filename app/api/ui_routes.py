@@ -43,6 +43,11 @@ from app.db.repositories.user import UserRepository
 from app.services.alert_service import AlertService
 from app.services.category_service import CategoryService
 from app.services.preference_service import UserPreferenceService
+from app.services.report_schedule import (
+    format_report_time,
+    next_daily_send_at,
+    parse_report_time,
+)
 from app.services.report_templates import (
     DEFAULT_TEMPLATE,
     TEMPLATE_SLUGS,
@@ -436,7 +441,6 @@ async def save_settings(request: Request, db: Session = Depends(get_db)) -> JSON
     if values["summary.schedule.enabled"] == "true" and (
         schedule_changed or not db.get(AppSetting, "summary.schedule.next_run_at")
     ):
-        from datetime import UTC, datetime, timedelta
         next_run = db.get(AppSetting, "summary.schedule.next_run_at")
         next_run_at = (datetime.now(UTC) + timedelta(minutes=summary_interval)).isoformat()
         if next_run:
@@ -447,23 +451,73 @@ async def save_settings(request: Request, db: Session = Depends(get_db)) -> JSON
                 value=next_run_at,
             ))
     if recipient:
-        interval = int(form.get("report_interval_minutes") or 1440)
-        if interval < 15:
-            raise HTTPException(status_code=422, detail="Interwał raportu musi wynosić co najmniej 15 minut")
-        schedule = db.execute(select(ReportSchedule).limit(1)).scalar_one_or_none()
-        from datetime import UTC, datetime, timedelta
-        if not schedule:
-            schedule = ReportSchedule(
-                recipient=recipient, period=str(form.get("report_period") or "24h"),
-                interval_minutes=interval, enabled=bool(form.get("report_enabled")),
-                next_send_at=datetime.now(UTC) + timedelta(minutes=interval),
-            )
-            db.add(schedule)
+        report_period = str(form.get("report_period") or "24h")
+        report_enabled = bool(form.get("report_enabled"))
+        raw_times = [
+            str(value).strip()
+            for value in form.getlist("report_times")
+            if str(value).strip()
+        ]
+        report_timezone = app_settings.report.timezone
+        now = datetime.now(UTC)
+        if raw_times:
+            times: list[str] = []
+            for value in raw_times:
+                try:
+                    parse_report_time(value)
+                except ValueError:
+                    raise HTTPException(
+                        status_code=422, detail="Nieprawidłowa godzina raportu",
+                    ) from None
+                times.append(value)
+            if len(set(times)) != len(times):
+                raise HTTPException(
+                    status_code=422, detail="Godziny raportów muszą być unikalne",
+                )
+            schedules = db.execute(select(ReportSchedule)).scalars().all()
+            by_time = {
+                format_report_time(item.next_send_at, report_timezone): item
+                for item in schedules
+            }
+            for value in times:
+                next_send_at = next_daily_send_at(value, report_timezone, now)
+                schedule = by_time.pop(value, None)
+                if schedule is not None:
+                    schedule.recipient = recipient
+                    schedule.period = report_period
+                    schedule.interval_minutes = 1440
+                    schedule.enabled = report_enabled
+                    schedule.next_send_at = next_send_at
+                else:
+                    db.add(ReportSchedule(
+                        recipient=recipient,
+                        period=report_period,
+                        interval_minutes=1440,
+                        enabled=report_enabled,
+                        next_send_at=next_send_at,
+                    ))
+            for extra in by_time.values():
+                db.delete(extra)
         else:
-            schedule.recipient = recipient
-            schedule.period = str(form.get("report_period") or "24h")
-            schedule.interval_minutes = interval
-            schedule.enabled = bool(form.get("report_enabled"))
+            interval = int(form.get("report_interval_minutes") or 1440)
+            if interval < 15:
+                raise HTTPException(
+                    status_code=422,
+                    detail="Interwał raportu musi wynosić co najmniej 15 minut",
+                )
+            schedule = db.execute(select(ReportSchedule).limit(1)).scalar_one_or_none()
+            if not schedule:
+                schedule = ReportSchedule(
+                    recipient=recipient, period=report_period,
+                    interval_minutes=interval, enabled=report_enabled,
+                    next_send_at=now + timedelta(minutes=interval),
+                )
+                db.add(schedule)
+            else:
+                schedule.recipient = recipient
+                schedule.period = report_period
+                schedule.interval_minutes = interval
+                schedule.enabled = report_enabled
     db.commit()
     logger.info(
         "Settings saved (provider=%s, model=%s, language=%s)",
@@ -1650,7 +1704,18 @@ async def settings_page(
         "email.use_tls": "true" if settings.email.use_tls else "false",
     }.items():
         saved.setdefault(key, value)
-    schedule = db.execute(select(ReportSchedule).limit(1)).scalar_one_or_none()
+    schedules = db.execute(
+        select(ReportSchedule).order_by(ReportSchedule.next_send_at),
+    ).scalars().all()
+    schedule = schedules[0] if schedules else None
+    report_timezone = settings.report.timezone
+    report_times = [
+        format_report_time(item.next_send_at, report_timezone) for item in schedules
+    ]
+    report_times.sort()
+    if not report_times:
+        report_times = ["08:00"]
+    report_enabled = any(item.enabled for item in schedules)
     selected_template = saved.get("report.template") or DEFAULT_TEMPLATE
     if selected_template not in TEMPLATE_SLUGS:
         selected_template = DEFAULT_TEMPLATE
@@ -1668,6 +1733,10 @@ async def settings_page(
         settings=settings,
         saved=saved,
         schedule=schedule,
+        schedules=schedules,
+        report_times=report_times,
+        report_timezone=report_timezone,
+        report_enabled=report_enabled,
         report_templates=TEMPLATES,
         selected_template=selected_template,
         selected_template_name=selected_template_name,

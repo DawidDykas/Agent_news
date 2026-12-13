@@ -42,6 +42,39 @@ function wireReportTemplates() {
 
 wireReportTemplates();
 
+function wireReportTimes() {
+    const list = document.getElementById('report-times');
+    if (!list) return;
+    const sync = () => {
+        const rows = list.querySelectorAll('.report-time-row');
+        rows.forEach((row) => {
+            const button = row.querySelector('[data-action="remove-report-time"]');
+            if (button) button.disabled = rows.length <= 1;
+        });
+    };
+    document.addEventListener('click', (event) => {
+        const add = event.target.closest('[data-action="add-report-time"]');
+        if (add) {
+            const rows = list.querySelectorAll('.report-time-row');
+            const clone = rows[rows.length - 1]?.cloneNode(true);
+            if (!clone) return;
+            const input = clone.querySelector('input[type="time"]');
+            if (input) input.value = '12:00';
+            list.appendChild(clone);
+            sync();
+            return;
+        }
+        const remove = event.target.closest('[data-action="remove-report-time"]');
+        if (remove && list.querySelectorAll('.report-time-row').length > 1) {
+            remove.closest('.report-time-row')?.remove();
+            sync();
+        }
+    });
+    sync();
+}
+
+wireReportTimes();
+
     async function sendReport() {
         const recipient = document.getElementById('report-recipient').value;
         const period = document.getElementById('report-period').value;
@@ -103,12 +136,14 @@ wireReportTemplates();
                 email_sender: document.getElementById('email-sender').value,
                 report_recipient: document.getElementById('report-recipient-settings').value,
                 report_period: document.getElementById('report-period-settings').value,
-                report_interval_minutes: document.getElementById('report-interval-settings').value,
                 report_template: document.querySelector('input[name="report_template"]:checked')?.value || '',
                 summary_schedule_period: document.getElementById('summary-schedule-period').value,
                 summary_schedule_interval_minutes: document.getElementById('summary-schedule-interval').value,
                 fetch_interval_minutes: document.getElementById('fetch-interval-minutes').value,
                 user_agent: document.getElementById('scraper-user-agent').value,
+            });
+            document.querySelectorAll('input[name="report_times"]').forEach((input) => {
+                if (input.value) data.append('report_times', input.value);
             });
             if (document.getElementById('summary-schedule-enabled').checked) {
                 data.set('summary_schedule_enabled', 'true');

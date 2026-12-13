@@ -1,6 +1,7 @@
 """General scraper settings are stored, rendered and consumed."""
 
 import uuid
+from urllib.parse import urlencode
 
 import pytest
 from httpx import ASGITransport, AsyncClient
@@ -9,6 +10,7 @@ from sqlalchemy.orm import sessionmaker
 
 from app.db.models import AppSetting, ReportSchedule
 from app.main import app
+from app.services.report_schedule import format_report_time
 from app.services.scraper_settings import get_scraper_defaults
 from app.ui.csrf import COOKIE_NAME
 
@@ -188,30 +190,27 @@ async def test_email_use_tls_checkbox_round_trip(
 
 @pytest.fixture
 def clean_report_schedule(db_engine):
-    """Snapshot and restore the single report schedule row."""
+    """Snapshot and restore every report schedule row."""
     session = sessionmaker(bind=db_engine)()
-    row = session.execute(select(ReportSchedule).limit(1)).scalar_one_or_none()
-    previous = None
-    if row is not None:
-        previous = {
+    previous = [
+        {
+            "id": row.id,
             "recipient": row.recipient,
             "period": row.period,
             "interval_minutes": row.interval_minutes,
             "enabled": row.enabled,
             "next_send_at": row.next_send_at,
         }
+        for row in session.execute(select(ReportSchedule)).scalars().all()
+    ]
     session.close()
     yield
     session = sessionmaker(bind=db_engine)()
-    row = session.execute(select(ReportSchedule).limit(1)).scalar_one_or_none()
-    if previous is None:
-        if row is not None:
-            session.delete(row)
-    elif row is None:
-        session.add(ReportSchedule(**previous))
-    else:
-        for key, value in previous.items():
-            setattr(row, key, value)
+    for row in session.execute(select(ReportSchedule)).scalars().all():
+        session.delete(row)
+    session.flush()
+    for item in previous:
+        session.add(ReportSchedule(**item))
     session.commit()
     session.close()
 
@@ -277,3 +276,73 @@ async def test_report_template_preview(client) -> None:
 
     missing = await client.get("/settings/report-template/does-not-exist")
     assert missing.status_code == 404
+
+
+def _report_form(times: list[str], *, enabled: bool = True) -> list[tuple[str, str]]:
+    pairs = [
+        ("email_host", "smtp.gmail.com"),
+        ("email_port", "587"),
+        ("email_username", "sender@example.com"),
+        ("email_password", ""),
+        ("email_sender", "sender@example.com"),
+        ("report_recipient", "receiver@example.com"),
+        ("report_period", "24h"),
+        ("fetch_interval_minutes", "60"),
+        ("user_agent", "AgentNews/1.0"),
+    ]
+    pairs.extend(("report_times", value) for value in times)
+    if enabled:
+        pairs.append(("report_enabled", "true"))
+    return pairs
+
+
+async def _post_report_form(client, pairs):
+    headers = await _csrf_header(client)
+    headers["Content-Type"] = "application/x-www-form-urlencoded"
+    return await client.post("/settings/form", content=urlencode(pairs), headers=headers)
+
+
+async def test_report_times_round_trip(
+    client, db_engine, clean_email_settings, clean_report_schedule, clean_scraper_settings,
+) -> None:
+    """Two daily times are stored and rendered as editable rows."""
+    response = await _post_report_form(client, _report_form(["06:00", "20:00"]))
+
+    assert response.status_code == 200
+    session = sessionmaker(bind=db_engine)()
+    rows = session.execute(select(ReportSchedule)).scalars().all()
+    times = sorted(format_report_time(row.next_send_at, "Europe/Warsaw") for row in rows)
+    assert times == ["06:00", "20:00"]
+    assert all(row.interval_minutes == 1440 and row.enabled for row in rows)
+    session.close()
+
+    page = await client.get("/settings")
+    assert page.text.count('name="report_times"') == 2
+    assert 'name="report_times" value="06:00"' in page.text
+    assert 'name="report_times" value="20:00"' in page.text
+
+
+async def test_report_times_remove_slot(
+    client, db_engine, clean_email_settings, clean_report_schedule, clean_scraper_settings,
+) -> None:
+    """Saving fewer times deletes the dropped slot."""
+    await _post_report_form(client, _report_form(["06:00", "20:00"]))
+    response = await _post_report_form(client, _report_form(["06:00"], enabled=False))
+
+    assert response.status_code == 200
+    session = sessionmaker(bind=db_engine)()
+    rows = session.execute(select(ReportSchedule)).scalars().all()
+    assert len(rows) == 1
+    assert format_report_time(rows[0].next_send_at, "Europe/Warsaw") == "06:00"
+    assert rows[0].enabled is False
+    session.close()
+
+
+@pytest.mark.parametrize("times", [["25:00"], ["06:00", "06:00"]])
+async def test_report_times_validation(
+    client, clean_report_schedule, times,
+) -> None:
+    """Malformed or duplicate times are rejected."""
+    response = await _post_report_form(client, _report_form(times))
+
+    assert response.status_code == 422
